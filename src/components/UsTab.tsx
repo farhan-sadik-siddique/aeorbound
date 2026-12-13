@@ -1,0 +1,588 @@
+import { useEffect, useState } from 'react';
+import {
+  Calendar,
+  Gift,
+  Lock,
+  Plus,
+  Trash2,
+  Check,
+  User,
+  AlertCircle,
+  LogOut,
+  Shield,
+} from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { getTodayIso } from '../data/prompts';
+import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../types';
+
+interface UsTabProps {
+  coupleId: string;
+  me: Profile;
+  partner: Profile | null;
+  onProfileUpdated: (p: Profile) => void;
+  onLeaveSpace: () => void;
+  onSignOut: () => void;
+}
+
+function daysUntilNextOccurrence(iso: string, recurring: boolean): number {
+  const today = new Date(`${getTodayIso()}T00:00:00`);
+  const base = new Date(`${iso}T00:00:00`);
+  if (!recurring) {
+    return Math.ceil((base.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  }
+  const next = new Date(today.getFullYear(), base.getMonth(), base.getDate());
+  if (next.getTime() < today.getTime()) {
+    next.setFullYear(today.getFullYear() + 1);
+  }
+  return Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+const KNOW_ME_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
+  { key: 'allergies', label: 'Allergies / Never Give Me', placeholder: 'Peanuts, lilies, etc.' },
+  { key: 'favorite_food', label: 'Go-To Comfort Food', placeholder: 'Kacchi, ramen, dark chocolate...' },
+  { key: 'coffee_order', label: 'Coffee / Drink Order', placeholder: 'Iced caramel latte, less ice...' },
+  { key: 'favorite_flowers', label: 'Favorite Flowers', placeholder: 'White roses, sunflowers...' },
+  { key: 'favorite_color', label: 'Favorite Colors', placeholder: 'Midnight purple, sage, gold...' },
+  { key: 'comfort_movie_song', label: 'Comfort Movie / Song', placeholder: 'Title...' },
+  { key: 'love_language', label: 'Love Language', placeholder: 'Quality time & words of affirmation' },
+  { key: 'ring_size', label: 'Ring Size', placeholder: 'e.g., 6' },
+  { key: 'clothing_size', label: 'Clothing Size', placeholder: 'e.g., M' },
+  { key: 'shoe_size', label: 'Shoe Size', placeholder: 'e.g., EU 38' },
+];
+
+export function UsTab({
+  coupleId,
+  me,
+  partner,
+  onProfileUpdated,
+  onLeaveSpace,
+  onSignOut,
+}: UsTabProps) {
+  const [subTab, setSubTab] = useState<'days' | 'knowme' | 'vault'>('days');
+
+  // Milestones
+  const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
+  const [mTitle, setMTitle] = useState('');
+  const [mDate, setMDate] = useState('');
+  const [mCategory, setMCategory] = useState('anniversary');
+  const [mRecurring, setMRecurring] = useState(true);
+
+  // Know Me
+  const [knowOwner, setKnowOwner] = useState<'partner' | 'me'>(partner ? 'partner' : 'me');
+  const [knowDraft, setKnowDraft] = useState<KnowMeData>(me.know_me || {});
+  const [birthdayDraft, setBirthdayDraft] = useState(me.birthday || '');
+  const [knowSaved, setKnowSaved] = useState(false);
+
+  // Secret Gift Vault (Strictly owner-only)
+  const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+  const [vTitle, setVTitle] = useState('');
+  const [vBudget, setVBudget] = useState('');
+  const [vOccasion, setVOccasion] = useState('');
+  const [vNotes, setVNotes] = useState('');
+
+  useEffect(() => {
+    setKnowDraft(me.know_me || {});
+    setBirthdayDraft(me.birthday || '');
+  }, [me]);
+
+  useEffect(() => {
+    void loadUsData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coupleId, me.id]);
+
+  async function loadUsData() {
+    const [mRes, vRes] = await Promise.all([
+      supabase
+        .from('milestones')
+        .select('*')
+        .eq('couple_id', coupleId)
+        .order('milestone_date', { ascending: true }),
+      supabase
+        .from('vault_items')
+        .select('*')
+        .eq('owner_id', me.id)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (mRes.data) setMilestones(mRes.data as MilestoneItem[]);
+    if (vRes.data) setVaultItems(vRes.data as VaultItem[]);
+  }
+
+  async function handleAddMilestone(e: React.FormEvent) {
+    e.preventDefault();
+    if (!mTitle.trim() || !mDate) return;
+    const { data, error } = await supabase
+      .from('milestones')
+      .insert({
+        couple_id: coupleId,
+        created_by: me.id,
+        title: mTitle.trim(),
+        milestone_date: mDate,
+        category: mCategory,
+        recurring: mRecurring,
+      })
+      .select()
+      .single();
+    if (!error && data) {
+      setMilestones((prev) => [...prev, data as MilestoneItem]);
+      setMTitle('');
+      setMDate('');
+    }
+  }
+
+  async function handleDeleteMilestone(id: string) {
+    await supabase.from('milestones').delete().eq('id', id);
+    setMilestones((prev) => prev.filter((m) => m.id !== id));
+  }
+
+  async function handleSaveKnowMe(e: React.FormEvent) {
+    e.preventDefault();
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({
+        birthday: birthdayDraft || null,
+        know_me: knowDraft,
+      })
+      .eq('id', me.id)
+      .select()
+      .single();
+    if (!error && data) {
+      onProfileUpdated(data as Profile);
+      setKnowSaved(true);
+      window.setTimeout(() => setKnowSaved(false), 1800);
+    }
+  }
+
+  async function handleAddVaultItem(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vTitle.trim()) return;
+    const { data, error } = await supabase
+      .from('vault_items')
+      .insert({
+        owner_id: me.id,
+        title: vTitle.trim(),
+        budget: vBudget.trim() || null,
+        occasion: vOccasion.trim() || null,
+        notes: vNotes.trim() || null,
+      })
+      .select()
+      .single();
+    if (!error && data) {
+      setVaultItems((prev) => [data as VaultItem, ...prev]);
+      setVTitle('');
+      setVBudget('');
+      setVOccasion('');
+      setVNotes('');
+    }
+  }
+
+  async function handleTogglePurchased(item: VaultItem) {
+    const { data, error } = await supabase
+      .from('vault_items')
+      .update({ purchased: !item.purchased })
+      .eq('id', item.id)
+      .select()
+      .single();
+    if (!error && data) {
+      setVaultItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
+    }
+  }
+
+  async function handleDeleteVault(id: string) {
+    await supabase.from('vault_items').delete().eq('id', id);
+    setVaultItems((prev) => prev.filter((v) => v.id !== id));
+  }
+
+  const sortedMilestones = [...milestones].sort(
+    (a, b) =>
+      daysUntilNextOccurrence(a.milestone_date, a.recurring) -
+      daysUntilNextOccurrence(b.milestone_date, b.recurring)
+  );
+
+  return (
+    <div className="space-y-5 pb-8">
+      <div>
+        <h2 className="font-royal text-3xl font-semibold gold-text">Our World</h2>
+        <p className="text-xs text-[#cfc5dc]/75">
+          Special days, everything to know by heart, and your hidden gift vault.
+        </p>
+      </div>
+
+      {/* Sub-tabs */}
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/40 border border-[#e6c27a]/15">
+        <button
+          type="button"
+          onClick={() => setSubTab('days')}
+          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'days' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          }`}
+        >
+          <Calendar className="w-3.5 h-3.5" /> Dates
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('knowme')}
+          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'knowme' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          }`}
+        >
+          <User className="w-3.5 h-3.5" /> Know Me
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('vault')}
+          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'vault' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          }`}
+        >
+          <Gift className="w-3.5 h-3.5" /> Secret Vault
+        </button>
+      </div>
+
+      {/* 1. SPECIAL DAYS & BIRTHDAYS */}
+      {subTab === 'days' && (
+        <div className="space-y-4">
+          <form onSubmit={handleAddMilestone} className="royal-card rounded-3xl p-4 space-y-3">
+            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
+              Add Birthday, Anniversary, or First
+            </p>
+            <input
+              type="text"
+              required
+              value={mTitle}
+              onChange={(e) => setMTitle(e.target.value)}
+              placeholder="e.g., Her Birthday, First Date, Anniversary"
+              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="date"
+                required
+                value={mDate}
+                onChange={(e) => setMDate(e.target.value)}
+                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              />
+              <select
+                value={mCategory}
+                onChange={(e) => setMCategory(e.target.value)}
+                className="rounded-xl bg-[#140c24] border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              >
+                <option value="anniversary">Anniversary</option>
+                <option value="birthday">Birthday</option>
+                <option value="first">Special First</option>
+                <option value="trip">Trip / Date</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-[#cfc5dc]/80 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={mRecurring}
+                onChange={(e) => setMRecurring(e.target.checked)}
+                className="accent-[#e6c27a]"
+              />
+              Repeats every year
+            </label>
+            <button
+              type="submit"
+              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Special Day
+            </button>
+          </form>
+
+          <div className="space-y-2.5">
+            {sortedMilestones.length === 0 ? (
+              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+                Add both of your birthdays, your anniversary, and favorite firsts above.
+              </div>
+            ) : (
+              sortedMilestones.map((m) => {
+                const daysLeft = daysUntilNextOccurrence(m.milestone_date, m.recurring);
+                return (
+                  <div
+                    key={m.id}
+                    className="royal-card rounded-2xl p-4 flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="text-[10px] uppercase tracking-widest text-[#e6c27a]">
+                        {m.category}
+                      </span>
+                      <p className="font-royal text-xl text-[#fdf8ee] font-semibold">{m.title}</p>
+                      <p className="text-xs text-[#cfc5dc]/70">{m.milestone_date}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 rounded-full bg-[#e6c27a]/15 border border-[#e6c27a]/35 text-xs font-semibold text-[#f3d79b]">
+                        {daysLeft === 0
+                          ? 'Today! ✨'
+                          : daysLeft > 0
+                          ? `In ${daysLeft}d`
+                          : `${Math.abs(daysLeft)}d ago`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteMilestone(m.id)}
+                        className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2. KNOW ME CHEAT SHEET */}
+      {subTab === 'knowme' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setKnowOwner('partner')}
+              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                knowOwner === 'partner'
+                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
+                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+              }`}
+            >
+              {partner ? `${partner.display_name}’s Cheat Sheet` : 'Partner’s Sheet'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setKnowOwner('me')}
+              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                knowOwner === 'me'
+                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
+                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+              }`}
+            >
+              Edit Mine ({me.display_name})
+            </button>
+          </div>
+
+          {knowOwner === 'partner' ? (
+            <div className="royal-card rounded-3xl p-5 space-y-3">
+              {!partner ? (
+                <p className="text-xs text-[#cfc5dc]/70 text-center">No partner linked yet.</p>
+              ) : (
+                <>
+                  {partner.know_me?.allergies && (
+                    <div className="rounded-2xl bg-rose-950/60 border border-rose-400/40 p-3.5 flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-rose-200 font-semibold">
+                          Allergies / Important
+                        </p>
+                        <p className="text-sm text-white">{partner.know_me.allergies}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {partner.birthday && (
+                    <div className="rounded-xl bg-black/30 px-3.5 py-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">Birthday</p>
+                      <p className="text-sm text-[#fdf8ee]">{partner.birthday}</p>
+                    </div>
+                  )}
+
+                  {KNOW_ME_FIELDS.filter((f) => f.key !== 'allergies').map((f) => {
+                    const val = partner.know_me?.[f.key];
+                    if (!val) return null;
+                    return (
+                      <div key={f.key} className="rounded-xl bg-black/30 px-3.5 py-2.5">
+                        <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">
+                          {f.label}
+                        </p>
+                        <p className="text-sm text-[#fdf8ee]">{val}</p>
+                      </div>
+                    );
+                  })}
+
+                  {!partner.birthday &&
+                    Object.values(partner.know_me || {}).every((v) => !v) && (
+                      <p className="text-xs text-[#cfc5dc]/65 text-center py-4">
+                        {partner.display_name} hasn&apos;t filled out their Know Me card yet.
+                      </p>
+                    )}
+                </>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={handleSaveKnowMe} className="royal-card rounded-3xl p-5 space-y-3">
+              <div>
+                <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                  My Birthday
+                </label>
+                <input
+                  type="date"
+                  value={birthdayDraft}
+                  onChange={(e) => setBirthdayDraft(e.target.value)}
+                  className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              {KNOW_ME_FIELDS.map((f) => (
+                <div key={f.key}>
+                  <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                    {f.label}
+                  </label>
+                  <input
+                    type="text"
+                    value={knowDraft[f.key] || ''}
+                    onChange={(e) =>
+                      setKnowDraft((prev) => ({ ...prev, [f.key]: e.target.value }))
+                    }
+                    placeholder={f.placeholder}
+                    className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white placeholder:text-white/25"
+                  />
+                </div>
+              ))}
+              <button
+                type="submit"
+                className="w-full gold-btn rounded-xl py-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {knowSaved ? (
+                  <>
+                    <Check className="w-4 h-4" /> Saved to Our Vault
+                  </>
+                ) : (
+                  'Save My Cheat Sheet'
+                )}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* 3. SECRET GIFT VAULT — STRICTLY OWNER ONLY */}
+      {subTab === 'vault' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-[#1f1338] border border-[#e6c27a]/35 p-3.5 flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#e6c27a] shrink-0 mt-0.5" />
+            <p className="text-xs text-[#f6e2b3]/90">
+              <strong>Strictly Invisible to {partner?.display_name || 'Your Partner'}:</strong>{' '}
+              Protected at the database level so you can stash gift ideas, rings, or surprises without spoiling anything.
+            </p>
+          </div>
+
+          <form onSubmit={handleAddVaultItem} className="royal-card rounded-3xl p-4 space-y-2.5">
+            <input
+              type="text"
+              required
+              value={vTitle}
+              onChange={(e) => setVTitle(e.target.value)}
+              placeholder="Gift idea she/he casually mentioned..."
+              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={vOccasion}
+                onChange={(e) => setVOccasion(e.target.value)}
+                placeholder="Occasion (Birthday...)"
+                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={vBudget}
+                onChange={(e) => setVBudget(e.target.value)}
+                placeholder="Budget (e.g., 3500 BDT)"
+                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              />
+            </div>
+            <input
+              type="text"
+              value={vNotes}
+              onChange={(e) => setVNotes(e.target.value)}
+              placeholder="Link, shade, or secret note..."
+              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+            />
+            <button
+              type="submit"
+              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Stash in Secret Vault
+            </button>
+          </form>
+
+          <div className="space-y-2">
+            {vaultItems.length === 0 ? (
+              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+                Your secret gift vault is empty. Drop ideas whenever they mention loving something.
+              </div>
+            ) : (
+              vaultItems.map((item) => (
+                <div
+                  key={item.id}
+                  className={`royal-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
+                    item.purchased ? 'opacity-60' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => void handleTogglePurchased(item)}
+                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
+                      item.purchased
+                        ? 'bg-[#e6c27a] border-[#e6c27a] text-[#140b24]'
+                        : 'border-[#e6c27a]/45'
+                    }`}
+                  >
+                    {item.purchased && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className={`text-sm font-medium ${
+                        item.purchased ? 'line-through text-[#cfc5dc]/60' : 'text-[#fdf8ee]'
+                      }`}
+                    >
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-[#e6c27a]/80">
+                      {[item.occasion, item.budget].filter(Boolean).join(' · ')}
+                    </p>
+                    {item.notes && (
+                      <p className="text-[11px] text-[#cfc5dc]/70 mt-0.5 break-words">
+                        {item.notes}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteVault(item.id)}
+                    className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Space Management */}
+      <div className="pt-4 border-t border-[#e6c27a]/15 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm('Leave this couple space? You can pair again with a new code.')) {
+              onLeaveSpace();
+            }
+          }}
+          className="text-xs text-rose-300/80 hover:text-rose-200 flex items-center gap-1.5 cursor-pointer"
+        >
+          <Shield className="w-3.5 h-3.5" /> Leave this space
+        </button>
+
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="text-xs text-[#cfc5dc]/75 hover:text-white flex items-center gap-1.5 cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" /> Sign out
+        </button>
+      </div>
+    </div>
+  );
+}

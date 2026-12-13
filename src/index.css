@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 18% 10%, rgba(110, 62, 185, 0.28), transparent 42%),
+      radial-gradient(circle at 86% 18%, rgba(216, 173, 94, 0.14), transparent 36%),
+      radial-gradient(circle at 50% 95%, rgba(76, 35, 130, 0.25), transparent 50%),
+      #090612;
+    color: #f6efe2;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-royal {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.royal-card {
+  background: linear-gradient(155deg, rgba(28, 19, 50, 0.88), rgba(14, 9, 27, 0.92));
+  border: 1px solid rgba(230, 194, 122, 0.2);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(247, 227, 181, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.royal-seal {
+  background: radial-gradient(circle at 35% 30%, rgba(247, 227, 181, 0.22), rgba(45, 25, 82, 0.85) 55%, rgba(14, 9, 27, 0.95));
+  border: 1.5px solid rgba(230, 194, 122, 0.55);
+  box-shadow:
+    0 0 38px rgba(216, 173, 94, 0.22),
+    0 0 70px rgba(114, 63, 196, 0.25),
+    inset 0 0 24px rgba(230, 194, 122, 0.14);
+}
+
+.gold-btn {
+  background: linear-gradient(135deg, #f3d79b 0%, #d3a24c 52%, #b07f2e 100%);
+  color: #120b1f;
+  box-shadow: 0 6px 22px rgba(211, 162, 76, 0.28);
+}
+
+.gold-btn:hover {
+  filter: brightness(1.06);
+}
+
+.gold-text {
+  background: linear-gradient(135deg, #faecc9 0%, #e5be70 50%, #c6923b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.94); opacity: 0.7; }
+  50% { transform: scale(1.06); opacity: 0.25; }
+  100% { transform: scale(0.94); opacity: 0.7; }
+}
+
+@keyframes shakeJar {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-10deg) translateY(-3px); }
+  40% { transform: rotate(10deg) translateY(-5px); }
+  60% { transform: rotate(-7deg) translateY(-2px); }
+  80% { transform: rotate(6deg); }
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 3.6s ease-in-out infinite;
+}
+
+.animate-shake-jar {
+  animation: shakeJar 0.55s ease-in-out;
+}
+
+.animate-fade-in {
+  animation: fadeInScale 0.28s ease-out forwards;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(230, 194, 122, 0.22);
+  border-radius: 999px;
+}

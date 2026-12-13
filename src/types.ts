@@ -1,0 +1,169 @@
+export interface KnowMeData {
+  favorite_food?: string;
+  coffee_order?: string;
+  favorite_flowers?: string;
+  favorite_color?: string;
+  comfort_movie_song?: string;
+  love_language?: string;
+  ring_size?: string;
+  clothing_size?: string;
+  shoe_size?: string;
+  allergies?: string;
+  extra_notes?: string;
+}
+
+export interface PhasePlaybookItem {
+  vibe: string;
+  cravings: string;
+  helps: string;
+  avoid: string;
+}
+
+export type PhaseKey = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
+export type PhasePlaybooks = Partial<Record<PhaseKey, PhasePlaybookItem>>;
+
+export interface Profile {
+  id: string;
+  display_name: string;
+  birthday: string | null;
+  timezone: string;
+  cycle_module_enabled: boolean;
+  irregular_cycle_mode: boolean;
+  know_me: KnowMeData;
+  phase_playbooks: PhasePlaybooks;
+}
+
+export interface CoupleSettings {
+  couple_id: string;
+  couple_title: string;
+  anniversary_date: string | null;
+}
+
+export interface SparkEvent {
+  id: string;
+  couple_id: string;
+  sender_id: string;
+  spark_key: string;
+  title: string;
+  message: string | null;
+  created_at: string;
+}
+
+export interface PartnerManualSection {
+  id: string;
+  owner_id: string;
+  section_key: string;
+  title: string;
+  items: string[];
+  is_shared: boolean;
+  updated_at: string;
+}
+
+export interface CheckIn {
+  id: string;
+  owner_id: string;
+  checkin_date: string;
+  mood: number;
+  energy: number;
+  social_battery: number;
+  tags: string[];
+  created_at: string;
+}
+
+export interface DailyAnswer {
+  id: string;
+  couple_id: string;
+  prompt_date: string;
+  prompt_text: string;
+  author_id: string;
+  answer: string;
+  created_at: string;
+}
+
+export interface SealedEnvelope {
+  id: string;
+  sender_id: string;
+  title: string;
+  unlock_date: string;
+  created_at: string;
+  is_unlocked: boolean;
+}
+
+export interface SealedLetterFull {
+  id: string;
+  couple_id: string;
+  sender_id: string;
+  title: string;
+  body: string;
+  unlock_date: string;
+  created_at: string;
+}
+
+export interface LoveJarNote {
+  id: string;
+  couple_id: string;
+  author_id: string;
+  note: string;
+  created_at: string;
+}
+
+export interface CouponItem {
+  id: string;
+  couple_id: string;
+  created_by: string;
+  title: string;
+  description: string | null;
+  redeemed_at: string | null;
+  redeemed_by: string | null;
+  created_at: string;
+}
+
+export interface WheelOption {
+  id: string;
+  couple_id: string;
+  category: string;
+  label: string;
+  created_at: string;
+}
+
+export interface MilestoneItem {
+  id: string;
+  couple_id: string;
+  created_by: string | null;
+  title: string;
+  milestone_date: string;
+  category: string;
+  recurring: boolean;
+  created_at: string;
+}
+
+export interface VaultItem {
+  id: string;
+  owner_id: string;
+  title: string;
+  link: string | null;
+  budget: string | null;
+  occasion: string | null;
+  notes: string | null;
+  purchased: boolean;
+  created_at: string;
+}
+
+export interface CycleEvent {
+  id: string;
+  owner_id: string;
+  start_date: string;
+  end_date: string | null;
+  flow: 'light' | 'medium' | 'heavy' | 'spotting' | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface SymptomLog {
+  id: string;
+  owner_id: string;
+  log_date: string;
+  symptoms: string[];
+  notes: string | null;
+  created_at: string;
+}

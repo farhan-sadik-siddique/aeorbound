@@ -1,0 +1,17 @@
+{
+  "name": "Our Little Vault",
+  "short_name": "Little Vault",
+  "description": "Our private midnight-and-gold vault for understanding, closeness, and memories.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090612",
+  "theme_color": "#090612",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
