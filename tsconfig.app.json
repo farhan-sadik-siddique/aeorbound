@@ -22,6 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"],
-  "exclude": ["src/Manuals.tsx", "src/Privacy.tsx", "src/Rooms.tsx"]
+  "include": ["src"]
 }
