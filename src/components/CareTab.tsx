@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { computeCycleStatus } from '../lib/cycle';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
   SYMPTOM_TAGS,
@@ -31,45 +32,6 @@ interface CareTabProps {
 }
 
 const PHASE_ORDER: PhaseKey[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
-
-function computeCycleStatus(events: CycleEvent[], irregular: boolean): {
-  cycleDay: number;
-  avgLength: number;
-  activePhase: PhaseKey;
-  nextEstimateDays: number | null;
-} | null {
-  if (events.length === 0) return null;
-  const sorted = [...events].sort((a, b) => b.start_date.localeCompare(a.start_date));
-  const latestStart = new Date(`${sorted[0].start_date}T00:00:00`);
-  const today = new Date(`${getTodayIso()}T00:00:00`);
-  const cycleDay = Math.max(
-    1,
-    Math.floor((today.getTime() - latestStart.getTime()) / (1000 * 60 * 60 * 24)) + 1
-  );
-
-  // Rolling average of recent cycle gaps (18-60 days)
-  const gaps: number[] = [];
-  for (let i = 0; i < Math.min(sorted.length - 1, 6); i++) {
-    const newer = new Date(`${sorted[i].start_date}T00:00:00`);
-    const older = new Date(`${sorted[i + 1].start_date}T00:00:00`);
-    const diff = Math.round((newer.getTime() - older.getTime()) / (1000 * 60 * 60 * 24));
-    if (diff >= 18 && diff <= 60) gaps.push(diff);
-  }
-  const avgLength =
-    gaps.length > 0 ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : 28;
-
-  const ovStart = Math.max(12, avgLength - 15);
-  const lutStart = ovStart + 3;
-
-  let activePhase: PhaseKey = 'luteal';
-  if (cycleDay <= 5) activePhase = 'menstrual';
-  else if (cycleDay < ovStart) activePhase = 'follicular';
-  else if (cycleDay < lutStart) activePhase = 'ovulatory';
-  else activePhase = 'luteal';
-
-  const nextEstimateDays = irregular ? null : avgLength - cycleDay + 1;
-  return { cycleDay, avgLength, activePhase, nextEstimateDays };
-}
 
 export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
   const [section, setSection] = useState<'phases' | 'manuals'>('phases');
