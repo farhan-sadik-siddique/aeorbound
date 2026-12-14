@@ -280,6 +280,9 @@ grant select, insert, update, delete on table public.symptom_logs to authenticat
 
 -- Lock down default privileges for future functions, tables, and sequences created
 -- by the migration role (postgres) in schema public.
+alter default privileges
+  revoke execute on functions from public, anon, authenticated;
+
 alter default privileges in schema public
   revoke execute on functions from public, anon, authenticated;
 
