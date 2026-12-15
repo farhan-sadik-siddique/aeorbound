@@ -12,7 +12,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getTodayIso } from '../data/prompts';
+import { daysUntilNextOccurrence } from '../lib/dates';
 import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../types';
 
 interface UsTabProps {
@@ -22,19 +22,6 @@ interface UsTabProps {
   onProfileUpdated: (p: Profile) => void;
   onLeaveSpace: () => void;
   onSignOut: () => void;
-}
-
-function daysUntilNextOccurrence(iso: string, recurring: boolean): number {
-  const today = new Date(`${getTodayIso()}T00:00:00`);
-  const base = new Date(`${iso}T00:00:00`);
-  if (!recurring) {
-    return Math.ceil((base.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  }
-  const next = new Date(today.getFullYear(), base.getMonth(), base.getDate());
-  if (next.getTime() < today.getTime()) {
-    next.setFullYear(today.getFullYear() + 1);
-  }
-  return Math.ceil((next.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 const KNOW_ME_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
