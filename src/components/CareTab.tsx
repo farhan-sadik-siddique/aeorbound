@@ -11,10 +11,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { computeCycleStatus } from '../lib/cycle';
+import { getTodayIsoInTimezone } from '../lib/dates';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
   SYMPTOM_TAGS,
-  getTodayIso,
 } from '../data/prompts';
 import type {
   CycleEvent,
@@ -26,6 +26,8 @@ import type {
 } from '../types';
 
 interface CareTabProps {
+  coupleTimezone: string;
+  todayIso: string;
   me: Profile;
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
@@ -33,7 +35,13 @@ interface CareTabProps {
 
 const PHASE_ORDER: PhaseKey[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
 
-export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
+export function CareTab({
+  coupleTimezone,
+  todayIso,
+  me,
+  partner,
+  onProfileUpdated,
+}: CareTabProps) {
   const [section, setSection] = useState<'phases' | 'manuals'>('phases');
   const [cycleEvents, setCycleEvents] = useState<CycleEvent[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
@@ -41,7 +49,7 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
 
   // Period log form
   const [showLogForm, setShowLogForm] = useState(false);
-  const [periodStart, setPeriodStart] = useState(getTodayIso());
+  const [periodStart, setPeriodStart] = useState(() => getTodayIsoInTimezone(coupleTimezone));
   const [periodFlow, setPeriodFlow] = useState<'light' | 'medium' | 'heavy' | 'spotting'>('medium');
   const [periodNotes, setPeriodNotes] = useState('');
 
@@ -62,11 +70,11 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
   const [viewingOwner, setViewingOwner] = useState<'me' | 'partner'>('me');
 
   useEffect(() => {
-    void loadCareData();
+    void loadCareData(todayIso);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me.id, partner?.id]);
+  }, [me.id, partner?.id, todayIso]);
 
-  async function loadCareData() {
+  async function loadCareData(dateIso: string) {
     const [cycRes, symRes, manRes] = await Promise.all([
       supabase.from('cycle_events').select('*').order('start_date', { ascending: false }),
       supabase.from('symptom_logs').select('*').order('log_date', { ascending: false }).limit(14),
@@ -78,15 +86,16 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
       setCycleEvents(list);
       const st = computeCycleStatus(
         list,
-        Boolean(me.irregular_cycle_mode || partner?.irregular_cycle_mode)
+        Boolean(me.irregular_cycle_mode || partner?.irregular_cycle_mode),
+        dateIso
       );
       if (st) setSelectedPhase(st.activePhase);
     }
     if (symRes.data) {
       const list = symRes.data as SymptomLog[];
       setSymptoms(list);
-      const todayMine = list.find((s) => s.owner_id === me.id && s.log_date === getTodayIso());
-      if (todayMine) setTodayTags(todayMine.symptoms);
+      const todayMine = list.find((s) => s.owner_id === me.id && s.log_date === dateIso);
+      setTodayTags(todayMine ? todayMine.symptoms : []);
     }
     if (manRes.data) {
       setManuals(manRes.data as PartnerManualSection[]);
@@ -101,7 +110,7 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
 
   const activeCycleOwnerEvents = cycleEvents;
   const isIrregular = Boolean(me.irregular_cycle_mode || partner?.irregular_cycle_mode);
-  const status = computeCycleStatus(activeCycleOwnerEvents, isIrregular);
+  const status = computeCycleStatus(activeCycleOwnerEvents, isIrregular, todayIso);
 
   function openPlaybookEditor(phase: PhaseKey) {
     const base = DEFAULT_PHASE_PLAYBOOKS[phase];
@@ -178,17 +187,18 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
   }
 
   async function handleSaveSymptoms() {
+    const saveDateIso = getTodayIsoInTimezone(coupleTimezone);
     const { error } = await supabase.from('symptom_logs').upsert(
       {
         owner_id: me.id,
-        log_date: getTodayIso(),
+        log_date: saveDateIso,
         symptoms: todayTags,
       },
       { onConflict: 'owner_id,log_date' }
     );
     if (!error) {
       setSymptomSaved(true);
-      await loadCareData();
+      await loadCareData(saveDateIso);
       window.setTimeout(() => setSymptomSaved(false), 1800);
     }
   }
@@ -293,7 +303,10 @@ export function CareTab({ me, partner, onProfileUpdated }: CareTabProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setShowLogForm((v) => !v)}
+                onClick={() => {
+                  if (!showLogForm) setPeriodStart(getTodayIsoInTimezone(coupleTimezone));
+                  setShowLogForm((v) => !v);
+                }}
                 className="gold-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Log Period

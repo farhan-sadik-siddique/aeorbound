@@ -10,13 +10,21 @@ import {
   AlertCircle,
   LogOut,
   Shield,
+  Clock,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { daysUntilNextOccurrence } from '../lib/dates';
+import {
+  getAvailableTimezones,
+  type UpdateTimezoneResult,
+} from '../features/couple/useCoupleTimezone';
 import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../types';
 
 interface UsTabProps {
   coupleId: string;
+  coupleTimezone: string;
+  todayIso: string;
+  onUpdateTimezone: (timezone: string) => Promise<UpdateTimezoneResult>;
   me: Profile;
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
@@ -39,6 +47,9 @@ const KNOW_ME_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder:
 
 export function UsTab({
   coupleId,
+  coupleTimezone,
+  todayIso,
+  onUpdateTimezone,
   me,
   partner,
   onProfileUpdated,
@@ -66,6 +77,12 @@ export function UsTab({
   const [vBudget, setVBudget] = useState('');
   const [vOccasion, setVOccasion] = useState('');
   const [vNotes, setVNotes] = useState('');
+
+  // Couple Timezone selector (writes only via set_couple_timezone RPC)
+  const [tzDraft, setTzDraft] = useState<string | null>(null);
+  const [tzSaving, setTzSaving] = useState(false);
+  const [tzSaved, setTzSaved] = useState(false);
+  const [tzError, setTzError] = useState<string | null>(null);
 
   useEffect(() => {
     setKnowDraft(me.know_me || {});
@@ -180,10 +197,30 @@ export function UsTab({
     setVaultItems((prev) => prev.filter((v) => v.id !== id));
   }
 
+  async function handleSaveTimezone(e: React.FormEvent) {
+    e.preventDefault();
+    const targetTimezone = tzDraft ?? coupleTimezone;
+    setTzSaving(true);
+    setTzError(null);
+    setTzSaved(false);
+    const result = await onUpdateTimezone(targetTimezone);
+    setTzSaving(false);
+    if (result.error) {
+      setTzError(result.error);
+      return;
+    }
+    setTzDraft(null);
+    setTzSaved(true);
+    window.setTimeout(() => setTzSaved(false), 1800);
+  }
+
+  const selectedTimezone = tzDraft ?? coupleTimezone;
+  const timezoneOptions = getAvailableTimezones(selectedTimezone);
+
   const sortedMilestones = [...milestones].sort(
     (a, b) =>
-      daysUntilNextOccurrence(a.milestone_date, a.recurring) -
-      daysUntilNextOccurrence(b.milestone_date, b.recurring)
+      daysUntilNextOccurrence(a.milestone_date, a.recurring, todayIso) -
+      daysUntilNextOccurrence(b.milestone_date, b.recurring, todayIso)
   );
 
   return (
@@ -284,7 +321,7 @@ export function UsTab({
               </div>
             ) : (
               sortedMilestones.map((m) => {
-                const daysLeft = daysUntilNextOccurrence(m.milestone_date, m.recurring);
+                const daysLeft = daysUntilNextOccurrence(m.milestone_date, m.recurring, todayIso);
                 return (
                   <div
                     key={m.id}
@@ -547,6 +584,60 @@ export function UsTab({
           </div>
         </div>
       )}
+
+      {/* Couple Timezone */}
+      <form onSubmit={handleSaveTimezone} className="royal-card rounded-3xl p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-[#e6c27a] flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" /> Couple Timezone
+          </p>
+          <span className="text-[11px] text-[#cfc5dc]/70">Today: {todayIso}</span>
+        </div>
+        <p className="text-[11px] text-[#cfc5dc]/70">
+          Used for letter unlock dates, Tonight&apos;s Question, and daily logs.
+        </p>
+        <div className="flex gap-2">
+          <select
+            aria-label="Couple Timezone"
+            value={selectedTimezone}
+            onChange={(e) => {
+              setTzDraft(e.target.value);
+              setTzSaved(false);
+              setTzError(null);
+            }}
+            className="flex-1 rounded-xl bg-[#140c24] border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+          >
+            {timezoneOptions.map((tz) => (
+              <option key={tz} value={tz}>
+                {tz}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={tzSaving}
+            className="gold-btn px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            {tzSaved ? (
+              <>
+                <Check className="w-3.5 h-3.5" /> Saved
+              </>
+            ) : tzSaving ? (
+              'Saving...'
+            ) : (
+              'Save'
+            )}
+          </button>
+        </div>
+        {tzError && (
+          <p
+            role="alert"
+            className="text-xs text-rose-200 bg-rose-950/60 border border-rose-400/35 rounded-xl px-3 py-2"
+          >
+            {tzError}
+          </p>
+        )}
+      </form>
 
       {/* Space Management */}
       <div className="pt-4 border-t border-[#e6c27a]/15 flex items-center justify-between gap-2">

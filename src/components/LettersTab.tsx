@@ -1,35 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Lock, Mail, Plus, X, Clock, Sparkles, Unlock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getTodayIso } from '../data/prompts';
+import { diffCalendarDays, getTodayIsoInTimezone } from '../lib/dates';
 import type { Profile, SealedEnvelope, SealedLetterFull } from '../types';
 
 interface LettersTabProps {
   coupleId: string;
+  coupleTimezone: string;
+  todayIso: string;
   me: Profile;
   partner: Profile | null;
 }
 
-function daysUntil(isoDate: string): number {
-  const today = new Date(`${getTodayIso()}T00:00:00`);
-  const target = new Date(`${isoDate}T00:00:00`);
-  return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-}
-
-export function LettersTab({ coupleId, me, partner }: LettersTabProps) {
+export function LettersTab({
+  coupleId,
+  coupleTimezone,
+  todayIso,
+  me,
+  partner,
+}: LettersTabProps) {
   const [envelopes, setEnvelopes] = useState<SealedEnvelope[]>([]);
   const [unlockedLetters, setUnlockedLetters] = useState<SealedLetterFull[]>([]);
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [unlockDate, setUnlockDate] = useState(getTodayIso());
+  const [unlockDate, setUnlockDate] = useState(() => getTodayIsoInTimezone(coupleTimezone));
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState<SealedLetterFull | null>(null);
 
   useEffect(() => {
     void loadLetters();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coupleId]);
+  }, [coupleId, coupleTimezone, todayIso]);
 
   async function loadLetters() {
     const [envRes, fullRes] = await Promise.all([
@@ -81,7 +83,10 @@ export function LettersTab({ coupleId, me, partner }: LettersTabProps) {
         </div>
         <button
           type="button"
-          onClick={() => setComposing((v) => !v)}
+          onClick={() => {
+            if (!composing) setUnlockDate(getTodayIsoInTimezone(coupleTimezone));
+            setComposing((v) => !v);
+          }}
           className="gold-btn rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Seal Letter
@@ -150,7 +155,7 @@ export function LettersTab({ coupleId, me, partner }: LettersTabProps) {
             Waiting for Their Day
           </p>
           {incomingLocked.map((env) => {
-            const left = daysUntil(env.unlock_date);
+            const left = diffCalendarDays(todayIso, env.unlock_date);
             return (
               <div
                 key={env.id}

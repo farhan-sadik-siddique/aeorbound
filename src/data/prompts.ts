@@ -89,14 +89,6 @@ export const DAILY_QUESTIONS: string[] = [
   'What is one little promise you want us to keep to each other?',
 ];
 
-export function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export function getDailyQuestionForDate(isoDate: string): string {
   let hash = 0;
   for (let i = 0; i < isoDate.length; i++) {

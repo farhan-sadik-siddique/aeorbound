@@ -16,6 +16,7 @@ import { PlayTab } from './components/PlayTab';
 import { CareTab } from './components/CareTab';
 import { UsTab } from './components/UsTab';
 import { SPARK_PRESETS } from './data/prompts';
+import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import type {
   CoupleSettings,
   PartnerManualSection,
@@ -34,6 +35,12 @@ export default function App() {
   const [settings, setSettings] = useState<CoupleSettings | null>(null);
   const [recentSparks, setRecentSparks] = useState<SparkEvent[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const {
+    timezone: coupleTimezone,
+    todayIso,
+    refreshClock,
+    updateTimezone,
+  } = useCoupleTimezone(coupleId);
 
   // Full-screen incoming Spark Takeover
   const [takeoverSpark, setTakeoverSpark] = useState<SparkEvent | null>(null);
@@ -244,6 +251,9 @@ export default function App() {
         {activeTab === 'home' && (
           <HomeTab
             coupleId={coupleId}
+            coupleTimezone={coupleTimezone}
+            todayIso={todayIso}
+            onDateRefresh={refreshClock}
             me={me}
             partner={partner}
             settings={settings}
@@ -258,7 +268,13 @@ export default function App() {
         )}
 
         {activeTab === 'letters' && (
-          <LettersTab coupleId={coupleId} me={me} partner={partner} />
+          <LettersTab
+            coupleId={coupleId}
+            coupleTimezone={coupleTimezone}
+            todayIso={todayIso}
+            me={me}
+            partner={partner}
+          />
         )}
 
         {activeTab === 'play' && (
@@ -266,12 +282,21 @@ export default function App() {
         )}
 
         {activeTab === 'care' && (
-          <CareTab me={me} partner={partner} onProfileUpdated={setMe} />
+          <CareTab
+            coupleTimezone={coupleTimezone}
+            todayIso={todayIso}
+            me={me}
+            partner={partner}
+            onProfileUpdated={setMe}
+          />
         )}
 
         {activeTab === 'us' && (
           <UsTab
             coupleId={coupleId}
+            coupleTimezone={coupleTimezone}
+            todayIso={todayIso}
+            onUpdateTimezone={updateTimezone}
             me={me}
             partner={partner}
             onProfileUpdated={setMe}

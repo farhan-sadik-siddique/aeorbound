@@ -13,10 +13,10 @@ import {
   Heart,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { calcDaysTogether, getTodayIsoInTimezone } from '../lib/dates';
 import {
   SPARK_PRESETS,
   getDailyQuestionForDate,
-  getTodayIso,
   type SparkPreset,
 } from '../data/prompts';
 import type {
@@ -29,6 +29,9 @@ import type {
 
 interface HomeTabProps {
   coupleId: string;
+  coupleTimezone: string;
+  todayIso: string;
+  onDateRefresh: () => void;
   me: Profile;
   partner: Profile | null;
   settings: CoupleSettings | null;
@@ -37,20 +40,11 @@ interface HomeTabProps {
   onSparkSent: (spark: SparkEvent) => void;
 }
 
-function calcDaysTogether(iso: string | null): { days: number; years: number; months: number } | null {
-  if (!iso) return null;
-  const start = new Date(`${iso}T00:00:00`);
-  const now = new Date();
-  const diffMs = now.getTime() - start.getTime();
-  if (Number.isNaN(diffMs) || diffMs < 0) return { days: 0, years: 0, months: 0 };
-  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
-  const years = Math.floor(days / 365);
-  const months = Math.floor((days % 365) / 30);
-  return { days, years, months };
-}
-
 export function HomeTab({
   coupleId,
+  coupleTimezone,
+  todayIso,
+  onDateRefresh,
   me,
   partner,
   settings,
@@ -58,7 +52,6 @@ export function HomeTab({
   recentSparks,
   onSparkSent,
 }: HomeTabProps) {
-  const todayIso = getTodayIso();
   const todayPrompt = getDailyQuestionForDate(todayIso);
 
   // Seal editor state
@@ -92,29 +85,29 @@ export function HomeTab({
   }, [settings]);
 
   useEffect(() => {
-    void loadDailyState();
+    void loadDailyState(todayIso);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupleId, todayIso, partner?.id]);
 
-  async function loadDailyState() {
+  async function loadDailyState(dateIso: string) {
     const [ansRes, partnerFlagRes, checkinsRes] = await Promise.all([
       supabase
         .from('daily_answers')
         .select('*')
         .eq('couple_id', coupleId)
-        .eq('prompt_date', todayIso),
-      supabase.rpc('partner_answered_today', { p_date: todayIso }),
+        .eq('prompt_date', dateIso),
+      supabase.rpc('partner_answered_today', { p_date: dateIso }),
       supabase
         .from('checkins')
         .select('*')
-        .eq('checkin_date', todayIso),
+        .eq('checkin_date', dateIso),
     ]);
 
     if (ansRes.data) {
       const list = ansRes.data as DailyAnswer[];
       setAnswers(list);
       const mine = list.find((a) => a.author_id === me.id);
-      if (mine) setMyAnswer(mine.answer);
+      setMyAnswer(mine ? mine.answer : '');
     }
     if (typeof partnerFlagRes.data === 'boolean') {
       setPartnerAnswered(partnerFlagRes.data);
@@ -179,12 +172,14 @@ export function HomeTab({
   async function handleSubmitAnswer(e: React.FormEvent) {
     e.preventDefault();
     if (!myAnswer.trim()) return;
+    const saveDateIso = getTodayIsoInTimezone(coupleTimezone);
+    const savePrompt = getDailyQuestionForDate(saveDateIso);
     setSavingAnswer(true);
     const { error } = await supabase.from('daily_answers').upsert(
       {
         couple_id: coupleId,
-        prompt_date: todayIso,
-        prompt_text: todayPrompt,
+        prompt_date: saveDateIso,
+        prompt_text: savePrompt,
         author_id: me.id,
         answer: myAnswer.trim(),
       },
@@ -192,15 +187,17 @@ export function HomeTab({
     );
     setSavingAnswer(false);
     if (!error) {
-      await loadDailyState();
+      onDateRefresh();
+      await loadDailyState(saveDateIso);
     }
   }
 
   async function handleSaveCheckin() {
+    const saveDateIso = getTodayIsoInTimezone(coupleTimezone);
     const { error } = await supabase.from('checkins').upsert(
       {
         owner_id: me.id,
-        checkin_date: todayIso,
+        checkin_date: saveDateIso,
         mood,
         energy,
         social_battery: battery,
@@ -208,12 +205,13 @@ export function HomeTab({
       { onConflict: 'owner_id,checkin_date' }
     );
     if (!error) {
+      onDateRefresh();
       setCheckinSaved(true);
       window.setTimeout(() => setCheckinSaved(false), 2000);
     }
   }
 
-  const counter = calcDaysTogether(settings?.anniversary_date ?? null);
+  const counter = calcDaysTogether(settings?.anniversary_date ?? null, todayIso);
   const mySubmitted = answers.find((a) => a.author_id === me.id);
   const partnerSubmitted = answers.find((a) => a.author_id !== me.id);
   const moodEmojis = ['🌧️', '🌫️', '🌙', '✨', '👑'];
@@ -417,6 +415,7 @@ export function HomeTab({
                     {new Date(sp.created_at).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
+                      timeZone: coupleTimezone,
                     })}
                   </span>
                 </div>
