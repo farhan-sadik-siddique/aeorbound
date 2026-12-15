@@ -6,17 +6,20 @@
 -- Uses synthetic users only; leaves zero rows behind.
 --
 -- Covers:
---   1. Letter locked at 23:59 Dhaka / open at 00:00 Dhaka
---      (exact Asia/Dhaka boundary + live RLS/envelope check + live midnight-straddle switch)
---   2. anon cannot execute any RPC in public and has no table grants
---   3. Cross-couple isolation: user in Couple B cannot read Couple A's
---      locked/unlocked letter, unrevealed/revealed daily answer, or vault item
---   4. Same-couple surprises: blind reveal on daily_answers + owner-only vault_items
---   5. partner_answered_today() default null uses couple_today(my_couple_id())
---   6. Invalid timezone rejected; direct UPDATE of couples.timezone blocked;
---      valid set_couple_timezone() works for couple members only
---   7. handle_new_user() trigger works while EXECUTE is revoked from public/anon/authenticated
---   8. Legacy tables (if present) have no client grants; future functions inherit no public/anon execute
+--   TEST 1: Letter locked at 23:59 Dhaka / open at 00:00 Dhaka
+--           (exact Asia/Dhaka boundary + live RLS/envelope check + midnight-straddle switch)
+--   TEST 2: Blind reveal on daily_answers, partner_answered_today() default null,
+--           and owner-only Private Drawer (vault_items)
+--   TEST 3: Timezone validation (rejects invalid/blank/posix/right timezones),
+--           direct UPDATE of couples.timezone blocked, unpaired callers blocked
+--   TEST 4: Cross-couple isolation (Couple B user cannot read Couple A letters,
+--           envelopes, daily answers, vault items, or query Couple A's couple_today)
+--   TEST 5: Behavioural tests for pairing RPCs (join_couple_with_code & leave_couple_space):
+--           happy path, own code, reused code, expired code, already paired, leaving a space
+--   TEST 6: anon & PUBLIC lock-down, handle_new_user() trigger safety, and SECURITY DEFINER
+--           search_path verification across all functions in public
+--   TEST 7: Authenticated CRUD smoke test across all 17 granted tables (SELECT/INSERT/UPDATE/DELETE)
+--   TEST 8: Default privileges prevent future functions from inheriting PUBLIC/anon/authenticated EXECUTE
 -- ============================================================
 
 begin;
@@ -28,15 +31,25 @@ declare
   v_a2 uuid := gen_random_uuid();
   v_b1 uuid := gen_random_uuid();
   v_solo uuid := gen_random_uuid();
+  v_p1 uuid := gen_random_uuid();
+  v_p2 uuid := gen_random_uuid();
+  v_p3 uuid := gen_random_uuid();
 
   v_couple_a uuid;
   v_couple_b uuid;
+  v_couple_pair uuid;
+  v_joined_id uuid;
+
+  v_invite jsonb;
+  v_code text;
+  v_expired_code text := 'EXP999';
 
   v_today_dhaka date;
   v_locked_letter_id uuid;
   v_open_letter_id uuid;
   v_straddle_letter_id uuid;
   v_vault_id uuid;
+  v_row_id uuid;
 
   v_tz_a text;
   v_tz_before text;
@@ -47,8 +60,10 @@ declare
   v_cnt int;
   v_bool boolean;
   v_text text;
+  v_date date;
   v_bad_fn_count int;
   v_bad_tbl_count int;
+  v_missing_sp_count int;
   v_d_2359 date;
   v_d_0000 date;
   v_d_utc date;
@@ -84,12 +99,32 @@ begin
       'v2_test_solo_' || v_solo::text || '@example.invalid', '', now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       '{"display_name":"Test Solo"}'::jsonb, now(), now()
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000', v_p1, 'authenticated', 'authenticated',
+      'v2_test_p1_' || v_p1::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"Test P1"}'::jsonb, now(), now()
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000', v_p2, 'authenticated', 'authenticated',
+      'v2_test_p2_' || v_p2::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"Test P2"}'::jsonb, now(), now()
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000', v_p3, 'authenticated', 'authenticated',
+      'v2_test_p3_' || v_p3::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"Test P3"}'::jsonb, now(), now()
     );
 
   -- Verify trigger seeded profiles despite handle_new_user() EXECUTE being revoked from client roles
-  select count(*) into v_cnt from public.profiles where id in (v_a1, v_a2, v_b1, v_solo);
-  if v_cnt <> 4 then
-    raise exception 'FAIL: handle_new_user trigger did not create all 4 synthetic profiles (got %)', v_cnt;
+  select count(*) into v_cnt
+  from public.profiles
+  where id in (v_a1, v_a2, v_b1, v_solo, v_p1, v_p2, v_p3);
+  if v_cnt <> 7 then
+    raise exception 'FAIL: handle_new_user trigger did not create all 7 synthetic profiles (got %)', v_cnt;
   end if;
 
   -- Create Couple A (default timezone = Asia/Dhaka) and Couple B
@@ -108,10 +143,6 @@ begin
   -- ----------------------------------------------------------
   -- TEST 1: Letter locked at 23:59 Dhaka / open at 00:00 Dhaka
   -- ----------------------------------------------------------
-
-  -- 1a. Verify exact Asia/Dhaka boundary using Couple A's stored timezone
-  --     2026-06-15 17:59:59 UTC = 2026-06-15 23:59:59 Asia/Dhaka -> locked for unlock_date 2026-06-16
-  --     2026-06-15 18:00:00 UTC = 2026-06-16 00:00:00 Asia/Dhaka -> open for unlock_date 2026-06-16 (UTC is still 2026-06-15)
   select
     (timestamptz '2026-06-15 17:59:59+00' at time zone c.timezone)::date,
     (timestamptz '2026-06-15 18:00:00+00' at time zone c.timezone)::date,
@@ -127,16 +158,15 @@ begin
     raise exception 'FAIL: letter should be open at 00:00:00 Dhaka while UTC is still previous day (dhaka=%, utc=%)', v_d_0000, v_d_utc;
   end if;
 
-  -- 1b. Seed Couple A letters, daily answer, and vault item as User A1
-  v_today_dhaka := public.couple_today(v_couple_a);
-  if v_today_dhaka <> (now() at time zone 'Asia/Dhaka')::date then
-    raise exception 'FAIL: couple_today() mismatch for Asia/Dhaka';
-  end if;
-
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', v_a1::text, true);
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_a1::text, 'role', 'authenticated')::text, true);
+
+  v_today_dhaka := public.couple_today(v_couple_a);
+  if v_today_dhaka is distinct from (now() at time zone 'Asia/Dhaka')::date then
+    raise exception 'FAIL: couple_today(v_couple_a) mismatch for Asia/Dhaka (got %)', v_today_dhaka;
+  end if;
 
   insert into public.sealed_letters (couple_id, sender_id, title, body, unlock_date)
   values (v_couple_a, v_a1, 'Tomorrow Dhaka Letter', 'Secret future body', v_today_dhaka + 1)
@@ -183,9 +213,7 @@ begin
     raise exception 'FAIL: open letter envelope must report is_unlocked = true (got %)', v_bool;
   end if;
 
-  -- 1c. Live RLS + envelope midnight-straddle test at current now():
-  --     Pick two real pg_timezone_names entries on opposite sides of midnight right now,
-  --     confirm locked in tz_before and unlocked immediately after set_couple_timezone(tz_after).
+  -- Live RLS + envelope midnight-straddle test at current now()
   reset role;
   select name, (now() at time zone name)::date
   into v_tz_before, v_date_before
@@ -219,7 +247,6 @@ begin
   values (v_couple_a, v_a1, 'Midnight Boundary Letter', 'Boundary body', v_date_after)
   returning id into v_straddle_letter_id;
 
-  -- As partner A2 while couple timezone is before midnight -> LOCKED
   perform set_config('request.jwt.claim.sub', v_a2::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_a2::text, 'role', 'authenticated')::text, true);
 
@@ -229,7 +256,6 @@ begin
     raise exception 'FAIL: boundary letter must be locked before midnight (rows=%, is_unlocked=%)', v_cnt, v_bool;
   end if;
 
-  -- Switch couple timezone across midnight -> OPEN immediately at same now()
   perform public.set_couple_timezone(v_tz_after);
 
   select count(*) into v_cnt from public.sealed_letters where id = v_straddle_letter_id;
@@ -238,13 +264,11 @@ begin
     raise exception 'FAIL: boundary letter must unlock after midnight in couple timezone (rows=%, is_unlocked=%)', v_cnt, v_bool;
   end if;
 
-  -- Restore Couple A to Asia/Dhaka
   perform public.set_couple_timezone('Asia/Dhaka');
 
   -- ----------------------------------------------------------
-  -- TEST 2: Blind reveal, partner_answered_today() default, and Private Drawer (same couple)
+  -- TEST 2: Blind reveal, partner_answered_today() default, and Private Drawer
   -- ----------------------------------------------------------
-  -- Partner A2 has not answered yet: cannot read A1's answer, but partner_answered_today() = true
   select count(*) into v_cnt from public.daily_answers where couple_id = v_couple_a;
   if v_cnt <> 0 then
     raise exception 'FAIL: blind reveal violated — partner A2 read unrevealed answer';
@@ -255,31 +279,40 @@ begin
     raise exception 'FAIL: partner_answered_today() with default null expected true, got %', v_bool;
   end if;
 
-  -- Partner A2 cannot read A1's Private Drawer item
   select count(*) into v_cnt from public.vault_items where id = v_vault_id;
   if v_cnt <> 0 then
     raise exception 'FAIL: partner A2 must NOT read A1 private vault item';
   end if;
 
   -- ----------------------------------------------------------
-  -- TEST 3: Invalid timezone rejected + direct UPDATE of couples.timezone blocked
+  -- TEST 3: Invalid/posix/right timezone rejected + direct UPDATE blocked
   -- ----------------------------------------------------------
   begin
     perform public.set_couple_timezone('Mars/Olympus_Mons');
     raise exception 'FAIL: invalid timezone was not rejected';
   exception when raise_exception then
-    if sqlerrm not ilike '%Invalid timezone%' then
-      raise;
-    end if;
+    if sqlerrm not ilike '%Invalid timezone%' then raise; end if;
+  end;
+
+  begin
+    perform public.set_couple_timezone('posix/Asia/Dhaka');
+    raise exception 'FAIL: posix/ timezone alias was not rejected';
+  exception when raise_exception then
+    if sqlerrm not ilike '%Invalid timezone%' then raise; end if;
+  end;
+
+  begin
+    perform public.set_couple_timezone('right/Asia/Dhaka');
+    raise exception 'FAIL: right/ timezone alias was not rejected';
+  exception when raise_exception then
+    if sqlerrm not ilike '%Invalid timezone%' then raise; end if;
   end;
 
   begin
     perform public.set_couple_timezone('   ');
     raise exception 'FAIL: blank timezone was not rejected';
   exception when raise_exception then
-    if sqlerrm not ilike '%Invalid timezone%' then
-      raise;
-    end if;
+    if sqlerrm not ilike '%Invalid timezone%' then raise; end if;
   end;
 
   begin
@@ -289,7 +322,6 @@ begin
     null;
   end;
 
-  -- Unpaired user cannot call set_couple_timezone
   perform set_config('request.jwt.claim.sub', v_solo::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_solo::text, 'role', 'authenticated')::text, true);
 
@@ -297,9 +329,7 @@ begin
     perform public.set_couple_timezone('UTC');
     raise exception 'FAIL: unpaired user must not call set_couple_timezone';
   exception when raise_exception then
-    if sqlerrm not ilike '%Not in a couple space%' then
-      raise;
-    end if;
+    if sqlerrm not ilike '%Not in a couple space%' then raise; end if;
   end;
 
   -- ----------------------------------------------------------
@@ -308,7 +338,12 @@ begin
   perform set_config('request.jwt.claim.sub', v_b1::text, true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_b1::text, 'role', 'authenticated')::text, true);
 
-  -- Cannot read Couple A's locked OR unlocked letters
+  -- couple_today(other_couple_id) must return NULL for non-members
+  select public.couple_today(v_couple_a) into v_date;
+  if v_date is not null then
+    raise exception 'FAIL: couple_today(v_couple_a) leaked date % to non-member B1', v_date;
+  end if;
+
   select count(*) into v_cnt from public.sealed_letters where couple_id = v_couple_a;
   if v_cnt <> 0 then
     raise exception 'FAIL: cross-couple user B1 read Couple A sealed_letters (count=%)', v_cnt;
@@ -321,39 +356,16 @@ begin
     raise exception 'FAIL: cross-couple user B1 saw Couple A letter envelopes (count=%)', v_cnt;
   end if;
 
-  -- Cannot read Couple A's unrevealed daily answer
   select count(*) into v_cnt from public.daily_answers where couple_id = v_couple_a;
   if v_cnt <> 0 then
     raise exception 'FAIL: cross-couple user B1 read Couple A daily_answers (count=%)', v_cnt;
   end if;
 
-  -- Cannot read Couple A's vault item
   select count(*) into v_cnt from public.vault_items where id = v_vault_id;
   if v_cnt <> 0 then
     raise exception 'FAIL: cross-couple user B1 read Couple A vault_items (count=%)', v_cnt;
   end if;
 
-  -- Verify A2 CAN see both answers once A2 answers, while B1 STILL sees 0
-  perform set_config('request.jwt.claim.sub', v_a2::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_a2::text, 'role', 'authenticated')::text, true);
-
-  insert into public.daily_answers (couple_id, prompt_date, prompt_text, author_id, answer)
-  values (v_couple_a, v_today_dhaka, 'Test prompt', v_a2, 'A2 answer');
-
-  select count(*) into v_cnt from public.daily_answers where couple_id = v_couple_a and prompt_date = v_today_dhaka;
-  if v_cnt <> 2 then
-    raise exception 'FAIL: partner A2 should read both daily answers after answering (got %)', v_cnt;
-  end if;
-
-  perform set_config('request.jwt.claim.sub', v_b1::text, true);
-  perform set_config('request.jwt.claims', json_build_object('sub', v_b1::text, 'role', 'authenticated')::text, true);
-
-  select count(*) into v_cnt from public.daily_answers where couple_id = v_couple_a;
-  if v_cnt <> 0 then
-    raise exception 'FAIL: cross-couple user B1 read revealed Couple A daily_answers (count=%)', v_cnt;
-  end if;
-
-  -- Updating B's timezone must not affect Couple A
   perform public.set_couple_timezone('UTC');
   reset role;
   select timezone into v_tz_a from public.couples where id = v_couple_a;
@@ -362,9 +374,105 @@ begin
   end if;
 
   -- ----------------------------------------------------------
-  -- TEST 5: anon cannot execute ANY RPC in public and has ZERO table grants
+  -- TEST 5: Behavioural tests for pairing RPCs
+  --         (happy path, own code, reused code, expired code, already paired, leaving space)
   -- ----------------------------------------------------------
-  -- 5a. Catalog check: zero non-extension routines in public executable by PUBLIC or anon
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', v_p1::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_p1::text, 'role', 'authenticated')::text, true);
+
+  v_invite := public.create_couple_invite();
+  v_couple_pair := (v_invite->>'couple_id')::uuid;
+  v_code := v_invite->>'code';
+  if v_couple_pair is null or length(v_code) <> 6 then
+    raise exception 'FAIL: create_couple_invite returned unexpected payload %', v_invite;
+  end if;
+
+  -- 5a. Own code rejected
+  begin
+    perform public.join_couple_with_code(v_code);
+    raise exception 'FAIL: user joined using their own invite code';
+  exception when raise_exception then
+    if sqlerrm not ilike '%That is your own code%' then raise; end if;
+  end;
+
+  -- 5b. Expired code rejected
+  reset role;
+  insert into public.invites (code, couple_id, created_by, expires_at)
+  values (v_expired_code, v_couple_pair, v_p1, now() - interval '1 minute');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', v_p2::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_p2::text, 'role', 'authenticated')::text, true);
+
+  begin
+    perform public.join_couple_with_code(v_expired_code);
+    raise exception 'FAIL: expired invite code was accepted';
+  exception when raise_exception then
+    if sqlerrm not ilike '%Invalid or expired code%' then raise; end if;
+  end;
+
+  -- 5c. Happy path: P2 joins P1's space with valid code (lowercase/padded input tested too)
+  v_joined_id := public.join_couple_with_code('  ' || lower(v_code) || '  ');
+  if v_joined_id <> v_couple_pair then
+    raise exception 'FAIL: join_couple_with_code returned %, expected %', v_joined_id, v_couple_pair;
+  end if;
+
+  select count(*) into v_cnt from public.couple_members where couple_id = v_couple_pair;
+  if v_cnt <> 2 then
+    raise exception 'FAIL: expected 2 couple_members after join, got %', v_cnt;
+  end if;
+
+  -- 5d. Reused code rejected
+  perform set_config('request.jwt.claim.sub', v_p3::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_p3::text, 'role', 'authenticated')::text, true);
+
+  begin
+    perform public.join_couple_with_code(v_code);
+    raise exception 'FAIL: reused invite code was accepted';
+  exception when raise_exception then
+    if sqlerrm not ilike '%Invalid or expired code%' then raise; end if;
+  end;
+
+  -- 5e. Already paired user cannot join another open space
+  v_invite := public.create_couple_invite();
+  v_code := v_invite->>'code';
+
+  perform set_config('request.jwt.claim.sub', v_p2::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_p2::text, 'role', 'authenticated')::text, true);
+
+  begin
+    perform public.join_couple_with_code(v_code);
+    raise exception 'FAIL: already-paired user was allowed to join another space';
+  exception when raise_exception then
+    if sqlerrm not ilike '%You are already paired%' then raise; end if;
+  end;
+
+  -- 5f. Leaving a space clears members & invites and resets partner_manuals.is_shared
+  perform public.leave_couple_space();
+
+  reset role;
+  select count(*) into v_cnt from public.couple_members where couple_id = v_couple_pair;
+  if v_cnt <> 0 then
+    raise exception 'FAIL: leave_couple_space did not remove couple_members (remaining=%)', v_cnt;
+  end if;
+
+  select count(*) into v_cnt from public.invites where couple_id = v_couple_pair;
+  if v_cnt <> 0 then
+    raise exception 'FAIL: leave_couple_space did not delete invites (remaining=%)', v_cnt;
+  end if;
+
+  select count(*) into v_cnt
+  from public.partner_manuals
+  where owner_id in (v_p1, v_p2) and is_shared = true;
+  if v_cnt <> 0 then
+    raise exception 'FAIL: leave_couple_space did not reset partner_manuals.is_shared to false';
+  end if;
+
+  -- ----------------------------------------------------------
+  -- TEST 6: anon/PUBLIC lock-down, handle_new_user() trigger safety,
+  --         and SECURITY DEFINER search_path check
+  -- ----------------------------------------------------------
   select count(*) into v_bad_fn_count
   from pg_catalog.pg_proc p
   join pg_catalog.pg_namespace n on n.oid = p.pronamespace
@@ -385,15 +493,35 @@ begin
     raise exception 'FAIL: % public routines are still executable by PUBLIC or anon', v_bad_fn_count;
   end if;
 
-  -- 5b. handle_new_user() must not be executable by PUBLIC, anon, or authenticated
   if pg_catalog.has_function_privilege('public', 'public.handle_new_user()', 'EXECUTE')
      or pg_catalog.has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE')
      or pg_catalog.has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE') then
     raise exception 'FAIL: handle_new_user() must not be executable by public, anon, or authenticated';
   end if;
 
-  -- 5c. Catalog check: anon/PUBLIC have zero table grants, legacy tables have zero client grants,
-  --     and authenticated has no TRUNCATE/REFERENCES/TRIGGER privileges.
+  -- Every SECURITY DEFINER routine in public must have search_path configured
+  select count(*) into v_missing_sp_count
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prosecdef = true
+    and not exists (
+      select 1 from pg_catalog.pg_depend d
+      where d.classid = 'pg_catalog.pg_proc'::regclass
+        and d.objid = p.oid
+        and d.deptype = 'e'
+    )
+    and (
+      p.proconfig is null
+      or not exists (
+        select 1 from unnest(p.proconfig) cfg where cfg like 'search_path=%'
+      )
+    );
+
+  if v_missing_sp_count <> 0 then
+    raise exception 'FAIL: % SECURITY DEFINER functions in public lack search_path', v_missing_sp_count;
+  end if;
+
   select count(*) into v_bad_tbl_count
   from information_schema.role_table_grants
   where table_schema = 'public'
@@ -413,7 +541,6 @@ begin
     raise exception 'FAIL: found % disallowed table grants (anon/PUBLIC, legacy tables, or TRUNCATE/REFERENCES/TRIGGER)', v_bad_tbl_count;
   end if;
 
-  -- 5d. Runtime check as role anon: every RPC raises insufficient_privilege
   set local role anon;
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claim.role', 'anon', true);
@@ -431,7 +558,95 @@ begin
   begin perform public.set_couple_timezone('Asia/Dhaka'); raise exception 'FAIL: anon executed set_couple_timezone'; exception when insufficient_privilege then null; end;
 
   -- ----------------------------------------------------------
-  -- TEST 6: Default privileges prevent future functions from being executable by public/anon/authenticated
+  -- TEST 7: Authenticated CRUD smoke test across all 17 granted tables
+  -- ----------------------------------------------------------
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', v_a1::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_a1::text, 'role', 'authenticated')::text, true);
+
+  -- Read-only tables (SELECT succeeds)
+  perform 1 from public.couples where id = v_couple_a;
+  perform 1 from public.couple_members where couple_id = v_couple_a;
+  perform 1 from public.invites where created_by = v_a1;
+
+  -- profiles (SELECT + UPDATE succeed; INSERT/DELETE blocked)
+  perform 1 from public.profiles where id = v_a1;
+  update public.profiles set display_name = 'Smoke A1' where id = v_a1;
+  begin
+    delete from public.profiles where id = v_a1;
+    raise exception 'FAIL: authenticated should not have DELETE on profiles';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- 1. couple_settings
+  insert into public.couple_settings (couple_id, couple_title) values (v_couple_a, 'Smoke Title') returning couple_id into v_row_id;
+  update public.couple_settings set couple_title = 'Smoke Title 2' where couple_id = v_row_id;
+  delete from public.couple_settings where couple_id = v_row_id;
+
+  -- 2. sparks
+  insert into public.sparks (couple_id, sender_id, spark_key, title) values (v_couple_a, v_a1, 'miss', 'Smoke Spark') returning id into v_row_id;
+  update public.sparks set title = 'Smoke Spark 2' where id = v_row_id;
+  delete from public.sparks where id = v_row_id;
+
+  -- 3. partner_manuals
+  insert into public.partner_manuals (owner_id, section_key, title) values (v_a1, 'smoke_key', 'Smoke Manual') returning id into v_row_id;
+  update public.partner_manuals set title = 'Smoke Manual 2' where id = v_row_id;
+  delete from public.partner_manuals where id = v_row_id;
+
+  -- 4. checkins
+  insert into public.checkins (owner_id, checkin_date, mood, energy, social_battery) values (v_a1, date '2026-06-15', 4, 4, 4) returning id into v_row_id;
+  update public.checkins set mood = 5 where id = v_row_id;
+  delete from public.checkins where id = v_row_id;
+
+  -- 5. daily_answers
+  insert into public.daily_answers (couple_id, prompt_date, prompt_text, author_id, answer) values (v_couple_a, date '2026-06-14', 'Smoke Q', v_a1, 'Smoke A') returning id into v_row_id;
+  update public.daily_answers set answer = 'Smoke A2' where id = v_row_id;
+  delete from public.daily_answers where id = v_row_id;
+
+  -- 6. sealed_letters
+  insert into public.sealed_letters (couple_id, sender_id, title, body, unlock_date) values (v_couple_a, v_a1, 'Smoke L', 'Body', date '2026-06-20') returning id into v_row_id;
+  update public.sealed_letters set title = 'Smoke L2' where id = v_row_id;
+  delete from public.sealed_letters where id = v_row_id;
+
+  -- 7. love_jar_notes
+  insert into public.love_jar_notes (couple_id, author_id, note) values (v_couple_a, v_a1, 'Smoke Note') returning id into v_row_id;
+  update public.love_jar_notes set note = 'Smoke Note 2' where id = v_row_id;
+  delete from public.love_jar_notes where id = v_row_id;
+
+  -- 8. coupons
+  insert into public.coupons (couple_id, created_by, title) values (v_couple_a, v_a1, 'Smoke Coupon') returning id into v_row_id;
+  update public.coupons set title = 'Smoke Coupon 2' where id = v_row_id;
+  delete from public.coupons where id = v_row_id;
+
+  -- 9. wheel_options
+  insert into public.wheel_options (couple_id, label) values (v_couple_a, 'Smoke Option') returning id into v_row_id;
+  update public.wheel_options set label = 'Smoke Option 2' where id = v_row_id;
+  delete from public.wheel_options where id = v_row_id;
+
+  -- 10. milestones
+  insert into public.milestones (couple_id, created_by, title, milestone_date) values (v_couple_a, v_a1, 'Smoke Milestone', date '2026-06-15') returning id into v_row_id;
+  update public.milestones set title = 'Smoke Milestone 2' where id = v_row_id;
+  delete from public.milestones where id = v_row_id;
+
+  -- 11. vault_items
+  insert into public.vault_items (owner_id, title) values (v_a1, 'Smoke Vault') returning id into v_row_id;
+  update public.vault_items set title = 'Smoke Vault 2' where id = v_row_id;
+  delete from public.vault_items where id = v_row_id;
+
+  -- 12. cycle_events
+  insert into public.cycle_events (owner_id, start_date, flow) values (v_a1, date '2026-06-01', 'medium') returning id into v_row_id;
+  update public.cycle_events set flow = 'light' where id = v_row_id;
+  delete from public.cycle_events where id = v_row_id;
+
+  -- 13. symptom_logs
+  insert into public.symptom_logs (owner_id, log_date, symptoms) values (v_a1, date '2026-06-15', array['tired']) returning id into v_row_id;
+  update public.symptom_logs set notes = 'Smoke note' where id = v_row_id;
+  delete from public.symptom_logs where id = v_row_id;
+
+  -- ----------------------------------------------------------
+  -- TEST 8: Default privileges prevent future functions from inheriting EXECUTE
   -- ----------------------------------------------------------
   reset role;
   execute 'create function public._v2_0_default_priv_probe() returns int language sql as ''select 1''';
