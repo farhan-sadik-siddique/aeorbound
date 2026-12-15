@@ -6,6 +6,8 @@
 -- Prerequisites: supabase/royal.sql must already be applied.
 -- ============================================================
 
+begin;
+
 -- ------------------------------------------------------------
 -- PART A: COUPLE TIMEZONE
 -- ------------------------------------------------------------
@@ -19,28 +21,34 @@ alter table public.couples
 drop policy if exists "couples_update" on public.couples;
 
 -- 2. Compute "today" in a couple's timezone.
--- Takes p_couple explicitly (does not rely on auth.uid()) so it is safe inside RLS.
+-- Takes p_couple explicitly (does not rely on auth.uid() for row lookup) so it is safe
+-- inside RLS, and returns NULL unless p_couple matches the caller's own couple.
 create or replace function public.couple_today(p_couple uuid)
 returns date
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
-  select (
-    now() at time zone coalesce(
-      (select c.timezone from public.couples c where c.id = p_couple),
-      'Asia/Dhaka'
-    )
-  )::date;
+  select case
+    when p_couple is not null and p_couple = public.my_couple_id() then
+      (
+        now() at time zone coalesce(
+          (select c.timezone from public.couples c where c.id = p_couple),
+          'Asia/Dhaka'
+        )
+      )::date
+    else null
+  end;
 $$;
 
 -- 3. Authenticated couple members update timezone only through this validated RPC.
+-- Rejects posix/* and right/* aliases so only canonical IANA zone names are stored.
 create or replace function public.set_couple_timezone(p_timezone text)
 returns text
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_couple_id uuid := public.my_couple_id();
@@ -54,9 +62,16 @@ begin
     raise exception 'Not in a couple space';
   end if;
 
-  if v_tz is null or not exists (
-    select 1 from pg_catalog.pg_timezone_names where name = v_tz
-  ) then
+  if v_tz is null
+     or v_tz like 'posix/%'
+     or v_tz like 'right/%'
+     or not exists (
+       select 1
+       from pg_catalog.pg_timezone_names
+       where name = v_tz
+         and name not like 'posix/%'
+         and name not like 'right/%'
+     ) then
     raise exception 'Invalid timezone: %', coalesce(p_timezone, '<null>');
   end if;
 
@@ -81,7 +96,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select
     sl.id,
@@ -113,7 +128,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from public.daily_answers
@@ -132,7 +147,7 @@ create or replace function public.join_couple_with_code(invite_code text)
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v record;
@@ -165,7 +180,7 @@ create or replace function public.leave_couple_space()
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   c uuid := public.my_couple_id();
@@ -175,7 +190,7 @@ begin
   select array_agg(user_id) into ids from public.couple_members where couple_id = c;
   delete from public.invites where couple_id = c;
   delete from public.couple_members where couple_id = c;
-  -- Guard legacy Pass 1 table so leave_couple_space() also works on fresh royal.sql scratch DBs.
+  -- Guard legacy Pass 1 table so leave_couple_space() works on both Pass 1/2 and fresh royal.sql DBs.
   if to_regclass('public.sharing_permissions') is not null then
     execute 'update public.sharing_permissions set level = ''private'' where owner_id = any($1)' using ids;
   end if;
@@ -278,8 +293,10 @@ grant select, insert, update, delete on table public.symptom_logs to authenticat
 -- PART B.5: DEFAULT PRIVILEGES FOR FUTURE OBJECTS
 -- ------------------------------------------------------------
 
--- Lock down default privileges for future functions, tables, and sequences created
--- by the migration role (postgres) in schema public.
+-- Global revoke is required because PostgreSQL grants EXECUTE on new functions
+-- to PUBLIC globally, which a schema-scoped revoke alone does not remove.
+-- Note: before Stage 2.5's pgvector extension install, verify vector functions/operators
+-- remain usable by authenticated.
 alter default privileges
   revoke execute on functions from public, anon, authenticated;
 
@@ -305,3 +322,5 @@ begin
     raise notice 'Could not alter default privileges for role supabase_admin (insufficient_privilege as %). Default privileges for % are locked down; keep granting/revoking explicitly on every future migration.', current_user, current_user;
   end;
 end $$;
+
+commit;

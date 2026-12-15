@@ -1,14 +1,21 @@
 -- ============================================================
 -- AEORBOUND — STAGE 2.0 FOUNDATION ROLLBACK (v2_0_foundation_rollback.sql)
--- Reverses supabase/v2_0_foundation.sql back to the pre-2.0 state
--- (royal.sql + pass2.sql functions and grants).
+-- Reverses Stage 2.0 timezone changes and restores pre-2.0 authenticated
+-- table/function grants so v1 client queries keep working in an emergency.
+--
+-- What stays in place after rollback:
+--   - The pass2.sql bodies of join_couple_with_code() and leave_couple_space()
+--     (already live before Stage 2.0).
+--   - Revocations on anon/PUBLIC and the hardened ALTER DEFAULT PRIVILEGES rules.
 --
 -- WARNING:
--- 1. Restores UTC current_date checks on sealed_letters and partner_answered_today().
--- 2. Drops public.couples.timezone (discarding any saved custom couple timezones).
--- 3. Re-applies blanket authenticated table/function grants from royal.sql/pass2.sql.
---    Use ONLY for emergency recovery; never run during normal deployments.
+--   1. Restores UTC current_date checks on sealed_letters and partner_answered_today().
+--   2. Drops public.couples.timezone (discarding any saved custom couple timezones).
+--   3. Re-applies blanket authenticated grants from royal.sql/pass2.sql.
+--      Use ONLY for emergency recovery; never run during normal deployments.
 -- ============================================================
+
+begin;
 
 -- 1. Restore sealed_letters_select RLS policy to UTC current_date
 drop policy if exists "sealed_letters_select" on public.sealed_letters;
@@ -33,7 +40,7 @@ returns table (
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select
     sl.id,
@@ -54,7 +61,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from public.daily_answers
@@ -76,3 +83,5 @@ alter table public.couples
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant execute on all functions in schema public to authenticated;
+
+commit;
