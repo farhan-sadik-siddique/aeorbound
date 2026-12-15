@@ -70,6 +70,25 @@ export function getTodayIsoInTimezone(
   }
 }
 
+export interface SameDayCheckResult {
+  isSameDay: boolean;
+  shownDateIso: string;
+  currentDateIso: string;
+}
+
+export function checkSameDayInTimezone(
+  shownDateIso: string,
+  timeZone?: string | null,
+  now: Date = new Date()
+): SameDayCheckResult {
+  const currentDateIso = getTodayIsoInTimezone(timeZone, now);
+  return {
+    isSameDay: shownDateIso === currentDateIso,
+    shownDateIso,
+    currentDateIso,
+  };
+}
+
 export function diffCalendarDays(fromIso: string, toIso: string): number {
   const fromMs = parseCalendarDateUtcMs(fromIso);
   const toMs = parseCalendarDateUtcMs(toIso);

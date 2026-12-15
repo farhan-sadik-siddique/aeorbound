@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Crown,
   Sparkles,
@@ -13,7 +13,11 @@ import {
   Heart,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { calcDaysTogether, getTodayIsoInTimezone } from '../lib/dates';
+import {
+  calcDaysTogether,
+  checkSameDayInTimezone,
+  getTodayIsoInTimezone,
+} from '../lib/dates';
 import {
   SPARK_PRESETS,
   getDailyQuestionForDate,
@@ -71,6 +75,8 @@ export function HomeTab({
   const [answers, setAnswers] = useState<DailyAnswer[]>([]);
   const [partnerAnswered, setPartnerAnswered] = useState(false);
   const [savingAnswer, setSavingAnswer] = useState(false);
+  const [answerNotice, setAnswerNotice] = useState<string | null>(null);
+  const preserveDraftForDateRef = useRef<string | null>(null);
 
   // Daily Check-in (Mood & Battery)
   const [mood, setMood] = useState(4);
@@ -107,7 +113,15 @@ export function HomeTab({
       const list = ansRes.data as DailyAnswer[];
       setAnswers(list);
       const mine = list.find((a) => a.author_id === me.id);
-      setMyAnswer(mine ? mine.answer : '');
+      const shouldPreserveDraft = preserveDraftForDateRef.current === dateIso;
+      if (shouldPreserveDraft) {
+        preserveDraftForDateRef.current = null;
+      }
+      if (mine) {
+        setMyAnswer(mine.answer);
+      } else if (!shouldPreserveDraft) {
+        setMyAnswer('');
+      }
     }
     if (typeof partnerFlagRes.data === 'boolean') {
       setPartnerAnswered(partnerFlagRes.data);
@@ -172,7 +186,17 @@ export function HomeTab({
   async function handleSubmitAnswer(e: React.FormEvent) {
     e.preventDefault();
     if (!myAnswer.trim()) return;
-    const saveDateIso = getTodayIsoInTimezone(coupleTimezone);
+    const dayCheck = checkSameDayInTimezone(todayIso, coupleTimezone);
+    if (!dayCheck.isSameDay) {
+      preserveDraftForDateRef.current = dayCheck.currentDateIso;
+      setAnswerNotice(
+        "A new day's question is ready. Review your answer before sealing."
+      );
+      onDateRefresh();
+      return;
+    }
+    setAnswerNotice(null);
+    const saveDateIso = dayCheck.currentDateIso;
     const savePrompt = getDailyQuestionForDate(saveDateIso);
     setSavingAnswer(true);
     const { error } = await supabase.from('daily_answers').upsert(
@@ -450,6 +474,14 @@ export function HomeTab({
 
         {!mySubmitted ? (
           <form onSubmit={handleSubmitAnswer} className="space-y-3">
+            {answerNotice && (
+              <p
+                role="status"
+                className="rounded-xl bg-[#e6c27a]/15 border border-[#e6c27a]/35 px-3 py-2 text-xs text-[#f6e2b3]"
+              >
+                {answerNotice}
+              </p>
+            )}
             {partnerAnswered && (
               <div className="rounded-xl bg-[#e6c27a]/12 border border-[#e6c27a]/30 px-3 py-2 text-xs text-[#f6e2b3] flex items-center gap-2">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
