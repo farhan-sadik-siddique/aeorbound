@@ -86,4 +86,11 @@ describe('computeCycleStatus', () => {
     expect(result?.cycleDay).toBe(1);
     expect(result?.activePhase).toBe('menstrual');
   });
+
+  it('treats cycle start dates as pure calendar dates across DST boundaries', () => {
+    const result = computeCycleStatus([{ start_date: '2026-03-01' }], false, '2026-03-15');
+
+    expect(result?.cycleDay).toBe(15);
+    expect(result?.activePhase).toBe('ovulatory');
+  });
 });

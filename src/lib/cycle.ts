@@ -1,7 +1,5 @@
-import { getTodayIso } from '../data/prompts';
+import { diffCalendarDays, getTodayIsoInTimezone } from './dates';
 import type { CycleEvent, PhaseKey } from '../types';
-
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 export interface CycleStatus {
   cycleDay: number;
@@ -13,23 +11,16 @@ export interface CycleStatus {
 export function computeCycleStatus(
   events: ReadonlyArray<Pick<CycleEvent, 'start_date'>>,
   irregular: boolean,
-  todayIso: string = getTodayIso()
+  todayIso: string = getTodayIsoInTimezone()
 ): CycleStatus | null {
   if (events.length === 0) return null;
   const sorted = [...events].sort((a, b) => b.start_date.localeCompare(a.start_date));
-  const latestStart = new Date(`${sorted[0].start_date}T00:00:00`);
-  const today = new Date(`${todayIso}T00:00:00`);
-  const cycleDay = Math.max(
-    1,
-    Math.floor((today.getTime() - latestStart.getTime()) / MS_PER_DAY) + 1
-  );
+  const cycleDay = Math.max(1, diffCalendarDays(sorted[0].start_date, todayIso) + 1);
 
   // Rolling average of recent cycle gaps (18-60 days)
   const gaps: number[] = [];
   for (let i = 0; i < Math.min(sorted.length - 1, 6); i++) {
-    const newer = new Date(`${sorted[i].start_date}T00:00:00`);
-    const older = new Date(`${sorted[i + 1].start_date}T00:00:00`);
-    const diff = Math.round((newer.getTime() - older.getTime()) / MS_PER_DAY);
+    const diff = diffCalendarDays(sorted[i + 1].start_date, sorted[i].start_date);
     if (diff >= 18 && diff <= 60) gaps.push(diff);
   }
   const avgLength =
