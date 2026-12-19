@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { phasePlaybooksToJson } from '../lib/profileJson';
 import { computeCycleStatus } from '../lib/cycle';
 import { getTodayIsoInTimezone } from '../lib/dates';
 import {
@@ -135,7 +136,7 @@ export function CareTab({
     };
     const { data, error } = await supabase
       .from('profiles')
-      .update({ phase_playbooks: updated })
+      .update({ phase_playbooks: phasePlaybooksToJson(updated) })
       .eq('id', me.id)
       .select()
       .single();

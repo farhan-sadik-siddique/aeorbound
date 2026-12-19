@@ -13,6 +13,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { knowMeToJson } from '../lib/profileJson';
 import { daysUntilNextOccurrence } from '../lib/dates';
 import {
   getAvailableTimezones,
@@ -145,7 +146,7 @@ export function UsTab({
       .from('profiles')
       .update({
         birthday: birthdayDraft || null,
-        know_me: knowDraft,
+        know_me: knowMeToJson(knowDraft),
       })
       .eq('id', me.id)
       .select()

@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "types:generate": "node scripts/generate-types.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
