@@ -26,6 +26,18 @@ const FALLBACK_TIMEZONES: string[] = [
   'Pacific/Auckland',
 ];
 
+async function fetchCoupleTimezone(coupleId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('couples')
+    .select('timezone')
+    .eq('id', coupleId)
+    .maybeSingle();
+
+  if (error) return null;
+  const row = data as { timezone?: string | null } | null;
+  return resolveCoupleTimezone(row?.timezone);
+}
+
 export function getAvailableTimezones(currentTimezone?: string): string[] {
   let supported: string[] = [];
   if (typeof Intl.supportedValuesOf === 'function') {
@@ -73,41 +85,51 @@ export function useCoupleTimezone(coupleId: string | null) {
 
   const refreshTimezone = useCallback(async () => {
     if (!coupleId) return;
-    const { data, error } = await supabase
-      .from('couples')
-      .select('timezone')
-      .eq('id', coupleId)
-      .maybeSingle();
-
-    if (error) return;
-    const row = data as { timezone?: string | null } | null;
-    const resolved = resolveCoupleTimezone(row?.timezone);
-    setStored({ coupleId, timezone: resolved });
+    const resolved = await fetchCoupleTimezone(coupleId);
+    if (resolved !== null) {
+      setStored({ coupleId, timezone: resolved });
+    }
   }, [coupleId]);
 
   useEffect(() => {
     if (!coupleId) return;
-    void refreshTimezone();
+    const activeCoupleId = coupleId;
+    let active = true;
+
+    void fetchCoupleTimezone(activeCoupleId).then((resolved) => {
+      if (active && resolved !== null) {
+        setStored({ coupleId: activeCoupleId, timezone: resolved });
+      }
+    });
 
     function handleFocus() {
       setNow(new Date());
-      void refreshTimezone();
+      void fetchCoupleTimezone(activeCoupleId).then((resolved) => {
+        if (active && resolved !== null) {
+          setStored({ coupleId: activeCoupleId, timezone: resolved });
+        }
+      });
     }
 
     function handleVisibilityChange() {
       if (document.visibilityState === 'visible') {
         setNow(new Date());
-        void refreshTimezone();
+        void fetchCoupleTimezone(activeCoupleId).then((resolved) => {
+          if (active && resolved !== null) {
+            setStored({ coupleId: activeCoupleId, timezone: resolved });
+          }
+        });
       }
     }
 
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      active = false;
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [coupleId, refreshTimezone]);
+  }, [coupleId]);
 
   const updateTimezone = useCallback(
     async (nextTimezone: string): Promise<UpdateTimezoneResult> => {

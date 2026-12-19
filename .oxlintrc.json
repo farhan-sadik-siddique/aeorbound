@@ -4,5 +4,60 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../auth",
+                  "../auth/*",
+                  "../home",
+                  "../home/*",
+                  "../letters",
+                  "../letters/*",
+                  "../play",
+                  "../play/*",
+                  "../care",
+                  "../care/*",
+                  "../us",
+                  "../us/*",
+                  "../../auth",
+                  "../../auth/*",
+                  "../../home",
+                  "../../home/*",
+                  "../../letters",
+                  "../../letters/*",
+                  "../../play",
+                  "../../play/*",
+                  "../../care",
+                  "../../care/*",
+                  "../../us",
+                  "../../us/*",
+                  "**/features/auth",
+                  "**/features/auth/*",
+                  "**/features/home",
+                  "**/features/home/*",
+                  "**/features/letters",
+                  "**/features/letters/*",
+                  "**/features/play",
+                  "**/features/play/*",
+                  "**/features/care",
+                  "**/features/care/*",
+                  "**/features/us",
+                  "**/features/us/*"
+                ],
+                "message": "Features may not import from each other. Import only from src/lib, src/data, src/types, or src/features/couple."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

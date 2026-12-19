@@ -12,14 +12,14 @@ import {
   Shield,
   Clock,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { knowMeToJson } from '../lib/profileJson';
-import { daysUntilNextOccurrence } from '../lib/dates';
+import { supabase } from '../../lib/supabase';
+import { knowMeToJson } from '../../lib/profileJson';
+import { daysUntilNextOccurrence } from '../../lib/dates';
 import {
   getAvailableTimezones,
   type UpdateTimezoneResult,
-} from '../features/couple/useCoupleTimezone';
-import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../types';
+} from '../couple/useCoupleTimezone';
+import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../../types';
 
 interface UsTabProps {
   coupleId: string;

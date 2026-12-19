@@ -9,12 +9,12 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
-import { AuthScreen, PairingScreen } from './components/AuthPair';
-import { HomeTab } from './components/HomeTab';
-import { LettersTab } from './components/LettersTab';
-import { PlayTab } from './components/PlayTab';
-import { CareTab } from './components/CareTab';
-import { UsTab } from './components/UsTab';
+import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
+import { HomeTab } from './features/home/HomeTab';
+import { LettersTab } from './features/letters/LettersTab';
+import { PlayTab } from './features/play/PlayTab';
+import { CareTab } from './features/care/CareTab';
+import { UsTab } from './features/us/UsTab';
 import { SPARK_PRESETS } from './data/prompts';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import type {

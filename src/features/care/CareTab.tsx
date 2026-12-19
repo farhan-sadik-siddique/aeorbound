@@ -9,14 +9,14 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { phasePlaybooksToJson } from '../lib/profileJson';
-import { computeCycleStatus } from '../lib/cycle';
-import { getTodayIsoInTimezone } from '../lib/dates';
+import { supabase } from '../../lib/supabase';
+import { phasePlaybooksToJson } from '../../lib/profileJson';
+import { computeCycleStatus } from '../../lib/cycle';
+import { getTodayIsoInTimezone } from '../../lib/dates';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
   SYMPTOM_TAGS,
-} from '../data/prompts';
+} from '../../data/prompts';
 import type {
   CycleEvent,
   PartnerManualSection,
@@ -24,7 +24,7 @@ import type {
   PhasePlaybooks,
   Profile,
   SymptomLog,
-} from '../types';
+} from '../../types';
 
 interface CareTabProps {
   coupleTimezone: string;
