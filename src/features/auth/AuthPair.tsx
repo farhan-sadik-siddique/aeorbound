@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Crown, KeyRound, Sparkles, Copy, Check, LogOut } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import type { Profile } from '../types';
+import { supabase } from '../../lib/supabase';
+import type { Profile } from '../../types';
 
 interface AuthScreenProps {
   onAuthed: () => void;
