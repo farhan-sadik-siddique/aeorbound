@@ -1,10 +1,52 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
+:root,
+:root[data-theme='nocturne'] {
+  color-scheme: dark;
 
+  /* Nocturne semantic colour roles (swappable via data-theme on :root) */
+  --page: #0B0D10;
+  --surface: #14171C;
+  --raised: #1C2027;
+  --fg: #ECE6DA;
+  --muted: #9A958A;
+  --accent: #B08D57;
+  --accent-alt: #7A2E35;
+  --line: #2B303A;
+  --on-accent: #0B0D10;
+
+  /* Typography role stacks */
+  --font-role-display: 'Newsreader Variable', 'Noto Serif Bengali Variable', Georgia, 'Times New Roman', serif;
+  --font-role-ui: 'Inter Variable', 'Noto Sans Bengali Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-role-bangla-serif: 'Noto Serif Bengali Variable', 'Newsreader Variable', Georgia, serif;
+  --font-role-bangla-sans: 'Noto Sans Bengali Variable', 'Inter Variable', system-ui, sans-serif;
+
+  /* Motion roles */
+  --duration-fast: 300ms;
+  --duration-slow: 600ms;
+  --motion-ease-slow: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-alt: var(--accent-alt);
+  --color-line: var(--line);
+  --color-on-accent: var(--on-accent);
+
+  --font-display: var(--font-role-display);
+  --font-ui: var(--font-role-ui);
+  --font-bangla-serif: var(--font-role-bangla-serif);
+  --font-bangla-sans: var(--font-role-bangla-sans);
+
+  --ease-slow: var(--motion-ease-slow);
+}
+
+@layer base {
   body {
     margin: 0;
     min-height: 100vh;
@@ -14,14 +56,15 @@
       radial-gradient(circle at 50% 95%, rgba(76, 35, 130, 0.25), transparent 50%),
       #090612;
     color: #f6efe2;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-role-ui);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
 }
 
+/* Legacy royal-* and gold-* helpers kept intact until Part B removes them */
 .font-royal {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: var(--font-role-display);
 }
 
 .royal-card {
@@ -88,6 +131,17 @@
 
 .animate-fade-in {
   animation: fadeInScale 0.28s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Custom subtle scrollbars */
