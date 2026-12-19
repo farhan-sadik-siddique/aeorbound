@@ -1,26 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
-      <stop offset="0%" stop-color="#241545" />
-      <stop offset="65%" stop-color="#110922" />
-      <stop offset="100%" stop-color="#07040e" />
-    </radialGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f7e3b5" />
-      <stop offset="50%" stop-color="#d8ad5e" />
-      <stop offset="100%" stop-color="#9e732c" />
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)" />
-  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.45" />
-  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#gold)" stroke-width="1.5" stroke-dasharray="6 10" opacity="0.55" />
-  <path
-    d="M256 352 C256 352 150 282 150 206 C150 166 181 138 216 138 C237 138 250 150 256 164 C262 150 275 138 296 138 C331 138 362 166 362 206 C362 282 256 352 256 352 Z"
-    fill="none"
-    stroke="url(#gold)"
-    stroke-width="14"
-    stroke-linejoin="round"
-  />
-  <circle cx="256" cy="230" r="18" fill="url(#gold)" />
-  <path d="M248 244 L242 282 L270 282 L264 244 Z" fill="url(#gold)" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aeorbound">
+  <rect width="512" height="512" rx="112" fill="#0B0D10" />
+  <g fill="none" stroke-linecap="round">
+    <path d="M 299.5 316.4 A 108 108 0 1 1 299.5 195.6" stroke="#ECE6DA" stroke-width="38" />
+    <path d="M 317.0 362.9 A 108 108 0 0 1 212.5 316.4" stroke="#0B0D10" stroke-width="58" />
+    <path d="M 212.5 195.6 A 108 108 0 1 1 212.5 316.4" stroke="#B08D57" stroke-width="38" />
+    <path d="M 195.0 149.1 A 108 108 0 0 1 299.5 195.6" stroke="#0B0D10" stroke-width="58" />
+    <path d="M 195.0 149.1 A 108 108 0 0 1 299.5 195.6" stroke="#ECE6DA" stroke-width="38" />
+  </g>
 </svg>
