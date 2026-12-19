@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Lock, Mail, Plus, X, Clock, Sparkles, Unlock } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { diffCalendarDays, getTodayIsoInTimezone } from '../lib/dates';
-import type { Profile, SealedEnvelope, SealedLetterFull } from '../types';
+import { supabase } from '../../lib/supabase';
+import { diffCalendarDays, getTodayIsoInTimezone } from '../../lib/dates';
+import type { Profile, SealedEnvelope, SealedLetterFull } from '../../types';
 
 interface LettersTabProps {
   coupleId: string;

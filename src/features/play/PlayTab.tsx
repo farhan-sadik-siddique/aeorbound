@@ -8,9 +8,9 @@ import {
   Check,
   Trash2,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { DEFAULT_WHEEL_OPTIONS } from '../data/prompts';
-import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../types';
+import { supabase } from '../../lib/supabase';
+import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
+import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
   coupleId: string;

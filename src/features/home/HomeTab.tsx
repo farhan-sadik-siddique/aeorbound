@@ -12,24 +12,24 @@ import {
   Smile,
   Heart,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../../lib/supabase';
 import {
   calcDaysTogether,
   checkSameDayInTimezone,
   getTodayIsoInTimezone,
-} from '../lib/dates';
+} from '../../lib/dates';
 import {
   SPARK_PRESETS,
   getDailyQuestionForDate,
   type SparkPreset,
-} from '../data/prompts';
+} from '../../data/prompts';
 import type {
   CheckIn,
   CoupleSettings,
   DailyAnswer,
   Profile,
   SparkEvent,
-} from '../types';
+} from '../../types';
 
 interface HomeTabProps {
   coupleId: string;
