@@ -1,0 +1,57 @@
+{
+  "model": "attunement_schedule",
+  "couples": 100,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "horizon_days": 90,
+  "target_retention": 0.8,
+  "prior_note": "Design choice: log-normal centered at 10 days (SD 1.0 in log space) with sensitivity check.",
+  "model_metrics": {
+    "mean_recall_on_due": 0.8465,
+    "reviews_per_item_90d": 44.41,
+    "recall_per_review": 0.0191
+  },
+  "baselines": {
+    "fixed_v1": {
+      "mean_recall_on_due": 0.6866,
+      "reviews_per_item_90d": 14.0892,
+      "recall_per_review": 0.0487,
+      "recall_per_review_result": "lost",
+      "recall_result": "won"
+    },
+    "weekly": {
+      "mean_recall_on_due": 0.6272,
+      "reviews_per_item_90d": 13.0,
+      "recall_per_review": 0.0482,
+      "recall_per_review_result": "lost",
+      "recall_result": "won"
+    }
+  },
+  "prior_sensitivity": {
+    "default_lognormal_10d": {
+      "mean_recall_on_due": 0.8465,
+      "reviews_per_item_90d": 44.41,
+      "recall_per_review": 0.0191
+    },
+    "short_prior_5d": {
+      "mean_recall_on_due": 0.8829,
+      "reviews_per_item_90d": 60.1783,
+      "recall_per_review": 0.0147
+    },
+    "long_prior_20d": {
+      "mean_recall_on_due": 0.7875,
+      "reviews_per_item_90d": 30.2867,
+      "recall_per_review": 0.026
+    },
+    "wide_flat_prior": {
+      "mean_recall_on_due": 0.8395,
+      "reviews_per_item_90d": 41.5025,
+      "recall_per_review": 0.0202
+    }
+  }
+}
