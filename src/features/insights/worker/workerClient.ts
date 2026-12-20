@@ -11,12 +11,11 @@ let nextRequestId = 1;
  * falling back cleanly to main-thread execution for small jobs or non-browser tests.
  */
 export function runInsightJob<TResult>(
-  task: InsightsWorkerRequest['task'],
-  payload: unknown,
+  reqBody: Omit<InsightsWorkerRequest, 'id'>,
   options: { preferWorker?: boolean } = {}
 ): Promise<TResult> {
   const id = nextRequestId++;
-  const req: InsightsWorkerRequest = { id, task, payload };
+  const req = { ...reqBody, id } as InsightsWorkerRequest;
 
   if (!options.preferWorker || typeof Worker === 'undefined') {
     return Promise.resolve().then(() => executeInsightTask(req) as TResult);
