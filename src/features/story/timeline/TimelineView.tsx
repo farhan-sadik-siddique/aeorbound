@@ -146,7 +146,7 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
             aria-label="Entry date"
             value={entryDate}
             onChange={(e) => setEntryDate(e.target.value)}
-            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg focus:border-accent"
+            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
           <input
             type="text"
@@ -154,7 +154,7 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Title"
-            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
+            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
           <textarea
             rows={3}
@@ -162,7 +162,7 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Notes about the day (optional)"
-            className="w-full rounded-xl bg-page border border-line p-3.5 text-base text-fg placeholder:text-muted focus:border-accent"
+            className="w-full rounded-xl bg-page border border-line p-3.5 text-base text-fg placeholder:text-muted focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
           <Button
             type="submit"
@@ -197,7 +197,7 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
       </div>
 
       {error && (
-        <Card className="border-accent-alt flex items-start gap-2.5">
+        <Card className="border-accent-alt flex items-start gap-2.5" role="alert">
           <AlertCircle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <p className="text-xs text-fg">{error}</p>
         </Card>

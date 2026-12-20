@@ -130,7 +130,7 @@ export function WeeklyReflectionsView({
       </Card>
 
       {error && (
-        <Card className="border-accent-alt flex items-start gap-2.5">
+        <Card className="border-accent-alt flex items-start gap-2.5" role="alert">
           <AlertCircle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <p className="text-xs text-fg">{error}</p>
         </Card>
@@ -209,7 +209,7 @@ export function WeeklyReflectionsView({
                 maxLength={600}
                 value={wentWell}
                 onChange={(e) => setWentWell(e.target.value)}
-                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent"
+                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>
 
@@ -224,7 +224,7 @@ export function WeeklyReflectionsView({
                 maxLength={600}
                 value={wasHard}
                 onChange={(e) => setWasHard(e.target.value)}
-                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent"
+                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>
 
@@ -239,7 +239,7 @@ export function WeeklyReflectionsView({
                 maxLength={300}
                 value={intention}
                 onChange={(e) => setIntention(e.target.value)}
-                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent"
+                className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>
 

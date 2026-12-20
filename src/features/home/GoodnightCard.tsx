@@ -219,7 +219,7 @@ export function GoodnightCard({
           value={noteDraft}
           onChange={(e) => setNoteDraft(e.target.value)}
           placeholder="Short goodnight note (optional)"
-          className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
+          className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
         <Button type="submit" variant="secondary" disabled={saving} className="w-full">
           {saved ? (
@@ -234,7 +234,11 @@ export function GoodnightCard({
         </Button>
       </form>
 
-      {error && <p className="text-xs text-fg">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-fg">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
