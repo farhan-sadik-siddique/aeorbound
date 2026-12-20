@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   Battery,
@@ -56,6 +56,7 @@ interface HomeTabProps {
   onSettingsUpdated: (s: CoupleSettings) => void;
   recentSparks: SparkEvent[];
   onSparkSent: (spark: SparkEvent) => void;
+  repairRevisitSlot?: ReactNode;
 }
 
 export function HomeTab({
@@ -69,6 +70,7 @@ export function HomeTab({
   onSettingsUpdated,
   recentSparks,
   onSparkSent,
+  repairRevisitSlot,
 }: HomeTabProps) {
   const todayPrompt = getDailyQuestionForDate(todayIso);
 
@@ -658,6 +660,7 @@ export function HomeTab({
         me={me}
         partner={partner}
       />
+      {repairRevisitSlot}
     </div>
   );
 }

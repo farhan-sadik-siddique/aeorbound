@@ -11,7 +11,8 @@ import {
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
 import { HomeTab } from './features/home/HomeTab';
-import { StoryTab } from './features/story/StoryTab';
+import { StoryTab, type StorySubTab } from './features/story/StoryTab';
+import { RepairRevisitCard } from './features/story/repair/RepairRevisitCard';
 import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
@@ -39,6 +40,7 @@ export default function App() {
   const [settings, setSettings] = useState<CoupleSettings | null>(null);
   const [recentSparks, setRecentSparks] = useState<SparkEvent[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [storyInitialTab, setStoryInitialTab] = useState<StorySubTab>('letters');
   const [showInsights, setShowInsights] = useState(false);
   const {
     timezone: coupleTimezone,
@@ -269,16 +271,28 @@ export default function App() {
                 prev.some((s) => s.id === sp.id) ? prev : [sp, ...prev]
               )
             }
+            repairRevisitSlot={
+              <RepairRevisitCard
+                coupleId={coupleId}
+                todayIso={todayIso}
+                onOpenRepair={() => {
+                  setStoryInitialTab('repair');
+                  setActiveTab('story');
+                }}
+              />
+            }
           />
         )}
 
         {activeTab === 'story' && (
           <StoryTab
+            key={storyInitialTab}
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
             todayIso={todayIso}
             me={me}
             partner={partner}
+            initialSubTab={storyInitialTab}
           />
         )}
 

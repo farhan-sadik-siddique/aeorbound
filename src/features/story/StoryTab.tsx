@@ -4,6 +4,9 @@ import { Tabs } from '../../ui';
 import { LettersTab } from './letters/LettersTab';
 import { TimelineView } from './timeline/TimelineView';
 import { WeeklyReflectionsView } from './rituals/WeeklyReflectionsView';
+import { RepairView } from './repair/RepairView';
+
+export type StorySubTab = 'letters' | 'timeline' | 'reflections' | 'repair';
 
 interface StoryTabProps {
   coupleId: string;
@@ -11,14 +14,14 @@ interface StoryTabProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
+  initialSubTab?: StorySubTab;
 }
-
-type StorySubTab = 'letters' | 'timeline' | 'reflections';
 
 const STORY_TABS: ReadonlyArray<{ key: StorySubTab; label: string }> = [
   { key: 'letters', label: 'Letters' },
   { key: 'timeline', label: 'Timeline' },
   { key: 'reflections', label: 'Reflections' },
+  { key: 'repair', label: 'Repair' },
 ];
 
 export function StoryTab({
@@ -27,8 +30,9 @@ export function StoryTab({
   todayIso,
   me,
   partner,
+  initialSubTab = 'letters',
 }: StoryTabProps) {
-  const [subTab, setSubTab] = useState<StorySubTab>('letters');
+  const [subTab, setSubTab] = useState<StorySubTab>(initialSubTab);
 
   return (
     <div className="space-y-5 pb-8">
@@ -62,6 +66,15 @@ export function StoryTab({
 
       {subTab === 'reflections' && (
         <WeeklyReflectionsView
+          coupleId={coupleId}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
+      )}
+
+      {subTab === 'repair' && (
+        <RepairView
           coupleId={coupleId}
           todayIso={todayIso}
           me={me}
