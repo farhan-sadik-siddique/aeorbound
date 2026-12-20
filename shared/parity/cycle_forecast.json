@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "model": "cycle_forecast",
+  "grid_tolerance": 0.05,
+  "measured_grid_vs_numpyro": {
+    "max_median_abs_diff_days": 0.5608,
+    "max_width_abs_diff_days": 1.2645,
+    "numpyro_tolerance_days": 1.5
+  },
+  "cases": [
+    {
+      "name": "empty",
+      "lengths": [],
+      "grid": {
+        "median_days": 29.40152257115027,
+        "low_80_days": 21.18291218957716,
+        "high_80_days": 37.88417715171699,
+        "posterior_mean_mu": 29.475403907473954,
+        "posterior_mean_sigma": 3.165742072052005
+      },
+      "numpyro": {
+        "median_days": 28.8407,
+        "low_80_days": 19.4811,
+        "high_80_days": 36.9733,
+        "posterior_mean_mu": 28.9106,
+        "posterior_mean_sigma": 3.5867
+      }
+    },
+    {
+      "name": "one_cycle",
+      "lengths": [
+        28
+      ],
+      "grid": {
+        "median_days": 28.241350605656415,
+        "low_80_days": 22.9967167788503,
+        "high_80_days": 33.89885667498843,
+        "posterior_mean_mu": 28.355770007486665,
+        "posterior_mean_sigma": 2.8604780494521407
+      },
+      "numpyro": {
+        "median_days": 28.2961,
+        "low_80_days": 22.6719,
+        "high_80_days": 33.9357,
+        "posterior_mean_mu": 28.3005,
+        "posterior_mean_sigma": 2.7923
+      }
+    },
+    {
+      "name": "regular_3",
+      "lengths": [
+        28,
+        29,
+        27
+      ],
+      "grid": {
+        "median_days": 28.05130735255126,
+        "low_80_days": 24.81132657473485,
+        "high_80_days": 31.362906658008185,
+        "posterior_mean_mu": 28.0731253212286,
+        "posterior_mean_sigma": 1.964951775093573
+      },
+      "numpyro": {
+        "median_days": 28.1486,
+        "low_80_days": 24.3476,
+        "high_80_days": 31.2727,
+        "posterior_mean_mu": 28.0167,
+        "posterior_mean_sigma": 1.9275
+      }
+    },
+    {
+      "name": "regular_6",
+      "lengths": [
+        28,
+        29,
+        28,
+        30,
+        27,
+        29
+      ],
+      "grid": {
+        "median_days": 28.510762919239532,
+        "low_80_days": 26.152060929556523,
+        "high_80_days": 30.876817787626077,
+        "posterior_mean_mu": 28.512904629166588,
+        "posterior_mean_sigma": 1.4623824283680449
+      },
+      "numpyro": {
+        "median_days": 28.53,
+        "low_80_days": 26.0828,
+        "high_80_days": 30.8968,
+        "posterior_mean_mu": 28.4967,
+        "posterior_mean_sigma": 1.3998
+      }
+    },
+    {
+      "name": "skipped_log_outlier",
+      "lengths": [
+        28,
+        29,
+        57,
+        28,
+        29
+      ],
+      "grid": {
+        "median_days": 28.9324356885081,
+        "low_80_days": 22.92451616509312,
+        "high_80_days": 35.65874708206923,
+        "posterior_mean_mu": 29.13034219645625,
+        "posterior_mean_sigma": 3.907784941704104
+      },
+      "numpyro": {
+        "median_days": 28.4381,
+        "low_80_days": 21.644,
+        "high_80_days": 35.6427,
+        "posterior_mean_mu": 29.0625,
+        "posterior_mean_sigma": 3.9973
+      }
+    },
+    {
+      "name": "long_cycles",
+      "lengths": [
+        36,
+        38,
+        35,
+        39,
+        37
+      ],
+      "grid": {
+        "median_days": 36.76677079602763,
+        "low_80_days": 33.43701211546636,
+        "high_80_days": 39.92188178578493,
+        "posterior_mean_mu": 36.7130766409711,
+        "posterior_mean_sigma": 1.9761529417844805
+      },
+      "numpyro": {
+        "median_days": 36.7018,
+        "low_80_days": 32.9211,
+        "high_80_days": 39.9307,
+        "posterior_mean_mu": 36.7238,
+        "posterior_mean_sigma": 1.9886
+      }
+    }
+  ]
+}
