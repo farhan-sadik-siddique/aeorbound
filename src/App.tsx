@@ -11,8 +11,8 @@ import {
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
 import { HomeTab } from './features/home/HomeTab';
-import { LettersTab } from './features/letters/LettersTab';
-import { PlayTab } from './features/play/PlayTab';
+import { LettersTab } from './features/story/letters/LettersTab';
+import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
 import { InsightsScreen } from './features/insights/InsightsScreen';
@@ -28,7 +28,7 @@ import type {
   SparkEvent,
 } from './types';
 
-type TabKey = 'home' | 'letters' | 'play' | 'care' | 'us';
+type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -239,8 +239,8 @@ export default function App() {
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
     { key: 'home', label: 'Home', icon: Home },
-    { key: 'letters', label: 'Letters', icon: Mail },
-    { key: 'play', label: 'Together', icon: Compass },
+    { key: 'story', label: 'Story', icon: Mail },
+    { key: 'together', label: 'Together', icon: Compass },
     { key: 'care', label: 'Care', icon: Moon },
     { key: 'us', label: 'Us', icon: Users },
   ];
@@ -272,7 +272,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'letters' && (
+        {activeTab === 'story' && (
           <LettersTab
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
@@ -282,7 +282,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'play' && (
+        {activeTab === 'together' && (
           <PlayTab coupleId={coupleId} me={me} partner={partner} />
         )}
 
