@@ -23,7 +23,14 @@ import {
   getDailyQuestionForDate,
   type SignalPreset,
 } from '../../data/prompts';
+import {
+  PULSE_SCALE_DEFAULT,
+  clampPulseScore,
+  formatPartnerPulse,
+  type PulseScore,
+} from '../../lib/pulseScale';
 import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
+import { ScaleTenControl } from '../../ui/ScaleTenControl';
 import { SignalIcon } from '../../ui/SignalIcon';
 import type {
   CheckIn,
@@ -80,10 +87,10 @@ export function HomeTab({
   const [answerNotice, setAnswerNotice] = useState<string | null>(null);
   const preserveDraftForDateRef = useRef<string | null>(null);
 
-  // Daily pulse check-in
-  const [mood, setMood] = useState(4);
-  const [energy, setEnergy] = useState(4);
-  const [battery, setBattery] = useState(4);
+  // Daily pulse check-in (1 to 10 scale)
+  const [mood, setMood] = useState<PulseScore>(PULSE_SCALE_DEFAULT);
+  const [energy, setEnergy] = useState<PulseScore>(PULSE_SCALE_DEFAULT);
+  const [battery, setBattery] = useState<PulseScore>(PULSE_SCALE_DEFAULT);
   const [partnerCheckin, setPartnerCheckin] = useState<CheckIn | null>(null);
   const [checkinSaved, setCheckinSaved] = useState(false);
 
@@ -133,9 +140,9 @@ export function HomeTab({
       const mine = rows.find((c) => c.owner_id === me.id);
       const theirs = rows.find((c) => c.owner_id !== me.id) ?? null;
       if (mine) {
-        setMood(mine.mood);
-        setEnergy(mine.energy);
-        setBattery(mine.social_battery);
+        setMood(clampPulseScore(mine.mood));
+        setEnergy(clampPulseScore(mine.energy));
+        setBattery(clampPulseScore(mine.social_battery));
       }
       setPartnerCheckin(theirs);
     }
@@ -537,73 +544,53 @@ export function HomeTab({
       </section>
 
       {/* 4. PULSE */}
-      <section className="surface-card rounded-2xl p-5">
-        <h2 className="font-display text-2xl font-semibold text-fg mb-3">
+      <section className="surface-card rounded-2xl p-4 sm:p-5">
+        <h2 className="font-display text-2xl font-semibold text-fg mb-4">
           Pulse
         </h2>
 
         {partner && partnerCheckin && (
-          <div className="mb-4 rounded-xl bg-raised border border-line p-3.5">
+          <div className="mb-5 rounded-xl bg-raised border border-line p-3.5">
             <p className="text-xs text-accent font-medium">
               {partner.display_name} right now
             </p>
-            <p className="text-xs text-muted mt-0.5 tabular-nums">
-              Mood {partnerCheckin.mood}/5, Energy {partnerCheckin.energy}/5, Battery {partnerCheckin.social_battery}/5
+            <p className="text-xs text-fg mt-0.5 tabular-nums">
+              {formatPartnerPulse(
+                partnerCheckin.mood,
+                partnerCheckin.energy,
+                partnerCheckin.social_battery
+              )}
             </p>
           </div>
         )}
 
-        <div className="space-y-3 text-xs">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-24">
-              <Smile className="w-3.5 h-3.5 text-accent" /> Mood
-            </span>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              value={mood}
-              onChange={(e) => setMood(Number(e.target.value))}
-              className="flex-1 accent-accent min-h-[44px]"
-            />
-            <span className="w-8 text-right text-fg tabular-nums">{mood}/5</span>
-          </div>
+        <div className="space-y-5">
+          <ScaleTenControl
+            label="Mood"
+            icon={<Smile className="w-3.5 h-3.5 text-accent" />}
+            value={mood}
+            onChange={setMood}
+          />
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-24">
-              <Activity className="w-3.5 h-3.5 text-accent" /> Energy
-            </span>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              value={energy}
-              onChange={(e) => setEnergy(Number(e.target.value))}
-              className="flex-1 accent-accent min-h-[44px]"
-            />
-            <span className="w-8 text-right text-fg tabular-nums">{energy}/5</span>
-          </div>
+          <ScaleTenControl
+            label="Energy"
+            icon={<Activity className="w-3.5 h-3.5 text-accent" />}
+            value={energy}
+            onChange={setEnergy}
+          />
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-24">
-              <Battery className="w-3.5 h-3.5 text-accent" /> Battery
-            </span>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              value={battery}
-              onChange={(e) => setBattery(Number(e.target.value))}
-              className="flex-1 accent-accent min-h-[44px]"
-            />
-            <span className="w-8 text-right text-fg tabular-nums">{battery}/5</span>
-          </div>
+          <ScaleTenControl
+            label="Battery"
+            icon={<Battery className="w-3.5 h-3.5 text-accent" />}
+            value={battery}
+            onChange={setBattery}
+          />
         </div>
 
         <button
           type="button"
           onClick={handleSaveCheckin}
-          className="mt-4 w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="mt-5 w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
         >
           {checkinSaved ? (
             <>
