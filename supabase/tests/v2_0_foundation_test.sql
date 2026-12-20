@@ -1,5 +1,5 @@
 -- ============================================================
--- AEORBOUND — STAGE 2.0 FOUNDATION VERIFICATION SUITE
+-- AEORBOUND: STAGE 2.0 FOUNDATION VERIFICATION SUITE
 -- File: supabase/tests/v2_0_foundation_test.sql
 --
 -- Runs entirely inside a transaction that ends with ROLLBACK.
@@ -271,7 +271,7 @@ begin
   -- ----------------------------------------------------------
   select count(*) into v_cnt from public.daily_answers where couple_id = v_couple_a;
   if v_cnt <> 0 then
-    raise exception 'FAIL: blind reveal violated — partner A2 read unrevealed answer';
+    raise exception 'FAIL: blind reveal violated: partner A2 read unrevealed answer';
   end if;
 
   select public.partner_answered_today() into v_bool;

@@ -5,8 +5,8 @@ import {
   Plus,
   Check,
   Edit3,
-  Heart,
-  Sparkles,
+  FileText,
+  Info,
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -43,7 +43,7 @@ export function CareTab({
   partner,
   onProfileUpdated,
 }: CareTabProps) {
-  const [section, setSection] = useState<'phases' | 'manuals'>('phases');
+  const [section, setSection] = useState<'phases' | 'notes'>('phases');
   const [cycleEvents, setCycleEvents] = useState<CycleEvent[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
   const [manuals, setManuals] = useState<PartnerManualSection[]>([]);
@@ -66,7 +66,7 @@ export function CareTab({
   const [pbHelps, setPbHelps] = useState('');
   const [pbAvoid, setPbAvoid] = useState('');
 
-  // Manual editing
+  // Care notes editing
   const [manualDrafts, setManualDrafts] = useState<Record<string, string>>({});
   const [viewingOwner, setViewingOwner] = useState<'me' | 'partner'>('me');
 
@@ -242,9 +242,9 @@ export function CareTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Care &amp; Rhythm</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">Care</h2>
         <p className="text-xs text-muted">
-          Understanding each other&apos;s seasons, needs, and gentle playbooks.
+          Tracking rhythms, symptoms, and practical care notes.
         </p>
       </div>
 
@@ -257,16 +257,16 @@ export function CareTab({
             section === 'phases' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Moon className="w-3.5 h-3.5" /> The 4 Phases
+          <Moon className="w-3.5 h-3.5" /> Phases
         </button>
         <button
           type="button"
-          onClick={() => setSection('manuals')}
+          onClick={() => setSection('notes')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            section === 'manuals' ? 'btn-primary' : 'text-muted hover:text-fg'
+            section === 'notes' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Heart className="w-3.5 h-3.5" /> Partner Manuals
+          <FileText className="w-3.5 h-3.5" /> Care notes
         </button>
       </div>
 
@@ -276,8 +276,8 @@ export function CareTab({
           <div className="surface-card rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
-                  Current Rhythm
+                <p className="text-xs text-accent">
+                  Current rhythm
                 </p>
                 {status ? (
                   <>
@@ -286,19 +286,19 @@ export function CareTab({
                         ? `Day ${status.cycleDay}`
                         : DEFAULT_PHASE_PLAYBOOKS[status.activePhase].label}
                     </h3>
-                    <p className="text-xs text-muted mt-0.5">
+                    <p className="text-xs text-muted mt-0.5 tabular-nums">
                       {isIrregular
-                        ? 'Irregular-cycle mode on — relying on logged signals instead of fixed dates.'
-                        : `Cycle Day ${status.cycleDay} · Rolling avg ${status.avgLength} days${
+                        ? 'Irregular-cycle mode on: relying on logged signals instead of fixed dates.'
+                        : `Cycle day ${status.cycleDay} · Rolling average ${status.avgLength} days${
                             status.nextEstimateDays !== null && status.nextEstimateDays > 0
-                              ? ` · Next window in ~${status.nextEstimateDays}d`
+                              ? ` · Next estimate in about ${status.nextEstimateDays} days`
                               : ''
                           }`}
                     </p>
                   </>
                 ) : (
                   <p className="text-sm text-muted mt-1">
-                    Log a period start date to unlock adaptive 4-phase tracking.
+                    Log a period start date to start adaptive 4-phase tracking.
                   </p>
                 )}
               </div>
@@ -310,7 +310,7 @@ export function CareTab({
                 }}
                 className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" /> Log Period
+                <Plus className="w-3.5 h-3.5" /> Log period
               </button>
             </div>
 
@@ -321,7 +321,7 @@ export function CareTab({
                 onChange={handleToggleIrregular}
                 className="accent-accent w-4 h-4"
               />
-              Irregular-cycle mode (helpful for PCOS or varying cycles)
+              Irregular-cycle mode (useful for varying cycles)
             </label>
 
             {showLogForm && (
@@ -331,8 +331,8 @@ export function CareTab({
               >
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
-                      Start Date
+                    <label className="block text-xs text-muted mb-1">
+                      Start date
                     </label>
                     <input
                       type="date"
@@ -343,7 +343,7 @@ export function CareTab({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
+                    <label className="block text-xs text-muted mb-1">
                       Flow
                     </label>
                     <select
@@ -364,14 +364,14 @@ export function CareTab({
                   type="text"
                   value={periodNotes}
                   onChange={(e) => setPeriodNotes(e.target.value)}
-                  placeholder="Optional note..."
+                  placeholder="Optional note"
                   className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                 />
                 <button
                   type="submit"
                   className="w-full min-h-[44px] btn-primary py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
-                  Save Period Entry
+                  Save entry
                 </button>
               </form>
             )}
@@ -399,10 +399,10 @@ export function CareTab({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-fg">
-                      {info.label.replace(' Phase', '')}
+                      {info.label.replace(' phase', '')}
                     </span>
                     {isCurrent && (
-                      <span className="text-[10px] uppercase px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-semibold">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-semibold">
                         Now
                       </span>
                     )}
@@ -420,16 +420,16 @@ export function CareTab({
             <div className="flex items-center justify-between mb-3 gap-2">
               <div>
                 <h4 className="font-display text-2xl text-fg font-semibold">
-                  {currentPhaseInfo.label} Playbook
+                  {currentPhaseInfo.label} notes
                 </h4>
                 <p className="text-xs text-muted">
-                  Personalized care guide — tap edit to tailor to her
+                  Starting guide: tap edit to match the person&apos;s actual rhythm
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openPlaybookEditor(selectedPhase)}
-                aria-label="Edit playbook"
+                aria-label="Edit phase notes"
                 className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer shrink-0"
               >
                 <Edit3 className="w-4 h-4" />
@@ -447,7 +447,7 @@ export function CareTab({
                   />
                 </div>
                 <div>
-                  <label className="text-accent block mb-1">Comfort foods &amp; cravings</label>
+                  <label className="text-accent block mb-1">Comfort foods and cravings</label>
                   <input
                     value={pbCravings}
                     onChange={(e) => setPbCravings(e.target.value)}
@@ -482,7 +482,7 @@ export function CareTab({
                     type="submit"
                     className="min-h-[44px] btn-primary px-4 py-2 rounded-xl font-semibold cursor-pointer"
                   >
-                    Save Playbook
+                    Save notes
                   </button>
                 </div>
               </form>
@@ -495,19 +495,19 @@ export function CareTab({
                   </p>
                 </div>
                 <div className="rounded-xl bg-raised border border-line p-3">
-                  <p className="text-accent font-semibold mb-0.5">Cravings &amp; Comfort</p>
+                  <p className="text-accent font-semibold mb-0.5">Cravings and comfort</p>
                   <p className="text-fg">
                     {currentCustom?.cravings || currentPhaseInfo.cravings}
                   </p>
                 </div>
                 <div className="rounded-xl bg-raised border border-line p-3">
-                  <p className="text-accent font-semibold mb-0.5">How to Show Up</p>
+                  <p className="text-accent font-semibold mb-0.5">What helps</p>
                   <p className="text-fg">
                     {currentCustom?.helps || currentPhaseInfo.helps}
                   </p>
                 </div>
                 <div className="rounded-xl bg-raised border border-accent-alt p-3">
-                  <p className="text-fg font-semibold mb-0.5">Gentle Reminder (Avoid)</p>
+                  <p className="text-fg font-semibold mb-0.5">What to avoid</p>
                   <p className="text-muted">
                     {currentCustom?.avoid || currentPhaseInfo.avoid}
                   </p>
@@ -518,8 +518,8 @@ export function CareTab({
 
           {/* Today's Symptoms */}
           <div className="surface-card rounded-2xl p-5">
-            <p className="text-xs uppercase tracking-wider text-accent mb-2.5 flex items-center gap-1.5">
-              <Droplets className="w-3.5 h-3.5" /> Today&apos;s Feelings &amp; Symptoms
+            <p className="text-xs text-accent mb-2.5 flex items-center gap-1.5">
+              <Droplets className="w-3.5 h-3.5" /> Today&apos;s symptoms
             </p>
             <div className="flex flex-wrap gap-2 mb-3">
               {SYMPTOM_TAGS.map((tag) => {
@@ -550,14 +550,14 @@ export function CareTab({
                   <Check className="w-3.5 h-3.5 text-accent" /> Saved
                 </>
               ) : (
-                'Save Today’s Symptoms'
+                'Save symptoms'
               )}
             </button>
 
             {symptoms.length > 0 && (
               <div className="mt-4 pt-3 border-t border-line space-y-1.5">
-                <p className="text-[11px] uppercase tracking-wider text-muted">
-                  Recent Logs
+                <p className="text-xs text-muted">
+                  Recent logs
                 </p>
                 {symptoms.slice(0, 4).map((s) => (
                   <div key={s.id} className="text-xs flex justify-between gap-2 text-muted">
@@ -572,8 +572,8 @@ export function CareTab({
           {/* Logged Cycle History */}
           {cycleEvents.length > 0 && (
             <div className="surface-card rounded-2xl p-4 space-y-2">
-              <p className="text-[11px] uppercase tracking-wider text-accent">
-                Logged Cycle Dates
+              <p className="text-xs text-accent">
+                Logged cycle dates
               </p>
               {cycleEvents.slice(0, 6).map((ce) => (
                 <div
@@ -583,7 +583,7 @@ export function CareTab({
                   <div>
                     <span className="text-fg font-medium tabular-nums">{ce.start_date}</span>
                     {ce.flow && (
-                      <span className="ml-2 text-[11px] uppercase text-accent">
+                      <span className="ml-2 text-xs text-accent">
                         {ce.flow}
                       </span>
                     )}
@@ -608,8 +608,8 @@ export function CareTab({
         </div>
       )}
 
-      {/* PARTNER MANUALS */}
-      {section === 'manuals' && (
+      {/* CARE NOTES */}
+      {section === 'notes' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -621,7 +621,7 @@ export function CareTab({
                   : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              My Manual ({me.display_name})
+              My notes ({me.display_name})
             </button>
             <button
               type="button"
@@ -632,18 +632,18 @@ export function CareTab({
                   : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              {partner ? `${partner.display_name}’s Manual` : 'Partner’s Manual'}
+              {partner ? `${partner.display_name}'s notes` : "Partner's notes"}
             </button>
           </div>
 
-          <p className="text-xs text-muted flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
-            Items under &ldquo;What helps when I am overwhelmed&rdquo; appear automatically when you send an Overwhelmed Spark.
+          <p className="text-xs text-muted flex items-start gap-1.5">
+            <Info className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
+            Items under &ldquo;What helps when I am overwhelmed&rdquo; appear when an Overwhelmed signal is sent.
           </p>
 
           {displayedManuals.length === 0 ? (
             <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-              No manual entries found yet.
+              No care notes found yet.
             </div>
           ) : (
             displayedManuals.map((sec) => {
@@ -692,7 +692,7 @@ export function CareTab({
                             void handleAddManualItem(sec);
                           }
                         }}
-                        placeholder="Add something true about you..."
+                        placeholder="Add something helpful to remember"
                         className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                       />
                       <button

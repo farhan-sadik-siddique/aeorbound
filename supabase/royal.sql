@@ -1,5 +1,5 @@
 -- ============================================================
--- OUR LITTLE VAULT — ROYAL EDITION SQL (SAFE TO RUN ONCE OR RE-RUN)
+-- OUR LITTLE VAULT: ROYAL EDITION SQL (SAFE TO RUN ONCE OR RE-RUN)
 -- Works cleanly on top of Pass 1/2 OR on a brand-new Supabase project.
 -- ============================================================
 
@@ -387,7 +387,7 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- 6. ROW-LEVEL SECURITY — EXCLUSIVE TO YOUR COUPLE (NO TOGGLE FRICTION)
+-- 6. ROW-LEVEL SECURITY: EXCLUSIVE TO YOUR COUPLE (NO TOGGLE FRICTION)
 alter table public.profiles enable row level security;
 alter table public.couples enable row level security;
 alter table public.couple_members enable row level security;

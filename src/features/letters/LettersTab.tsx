@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lock, Mail, Plus, X, Clock, Sparkles, Unlock } from 'lucide-react';
+import { Lock, Mail, Plus, X, Clock, ArrowRight, Unlock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { diffCalendarDays, getTodayIsoInTimezone } from '../../lib/dates';
 import type { Profile, SealedEnvelope, SealedLetterFull } from '../../types';
@@ -47,7 +47,7 @@ export function LettersTab({
     if (fullRes.data) setUnlockedLetters(fullRes.data as SealedLetterFull[]);
   }
 
-  async function handleSealLetter(e: React.FormEvent) {
+  async function handleLockLetter(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !body.trim() || !unlockDate) return;
     setSaving(true);
@@ -76,9 +76,9 @@ export function LettersTab({
     <div className="space-y-5 pb-8">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl font-semibold text-fg">Sealed Letters</h2>
+          <h2 className="font-display text-3xl font-semibold text-fg">Letters</h2>
           <p className="text-xs text-muted">
-            Time-locked in the database until the exact date you choose.
+            Time-locked in the database until the date you choose.
           </p>
         </div>
         <button
@@ -89,13 +89,13 @@ export function LettersTab({
           }}
           className="min-h-[44px] btn-primary rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> Seal Letter
+          <Plus className="w-4 h-4" /> Lock letter
         </button>
       </div>
 
       {composing && (
         <form
-          onSubmit={handleSealLetter}
+          onSubmit={handleLockLetter}
           className="surface-card rounded-2xl p-5 space-y-3.5 animate-fade-in"
         >
           <div className="flex items-center justify-between">
@@ -116,12 +116,12 @@ export function LettersTab({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Envelope title (e.g., Open on your birthday)"
+            placeholder="Title (for example, Open on your birthday)"
             className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
           />
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
-              Unlock Date
+            <label className="block text-xs text-muted mb-1">
+              Unlock date
             </label>
             <input
               type="date"
@@ -136,7 +136,7 @@ export function LettersTab({
             required
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Pour your heart out here..."
+            placeholder="Write your letter here"
             className="w-full rounded-xl bg-page border border-line p-3.5 text-base text-fg placeholder:text-muted focus:border-accent"
           />
           <button
@@ -144,16 +144,16 @@ export function LettersTab({
             disabled={saving}
             className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
-            {saving ? 'Pressing Wax Seal...' : 'Seal & Lock Until Date'}
+            {saving ? 'Locking...' : 'Lock until date'}
           </button>
         </form>
       )}
 
-      {/* Waiting to Unlock */}
+      {/* Waiting to unlock */}
       {incomingLocked.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
-            Waiting for Their Day
+          <p className="text-xs text-muted">
+            Waiting for their date
           </p>
           {incomingLocked.map((env) => {
             const left = diffCalendarDays(todayIso, env.unlock_date);
@@ -182,10 +182,10 @@ export function LettersTab({
         </section>
       )}
 
-      {/* Unlocked Letters for You */}
+      {/* Unlocked letters for you */}
       <section className="space-y-2.5">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
-          Unlocked For You
+        <p className="text-xs text-muted">
+          Unlocked for you
         </p>
         {incomingUnlocked.length === 0 ? (
           <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
@@ -213,18 +213,18 @@ export function LettersTab({
                     </p>
                   </div>
                 </div>
-                <Sparkles className="w-4 h-4 text-accent shrink-0" />
+                <ArrowRight className="w-4 h-4 text-accent shrink-0" />
               </button>
             );
           })
         )}
       </section>
 
-      {/* Letters You Sealed */}
+      {/* Letters you wrote */}
       {mySent.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
-            Letters You Sealed
+          <p className="text-xs text-muted">
+            Letters you wrote
           </p>
           {mySent.map((env) => {
             const full = fullById.get(env.id);
@@ -238,7 +238,7 @@ export function LettersTab({
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-fg truncate">{env.title}</p>
                   <p className="text-xs text-muted">
-                    {env.is_unlocked ? 'Unlocked' : `Sealed until ${env.unlock_date}`}
+                    {env.is_unlocked ? 'Unlocked' : `Locked until ${env.unlock_date}`}
                   </p>
                 </div>
                 <span className="text-xs text-accent shrink-0">
@@ -256,10 +256,10 @@ export function LettersTab({
           <div className="w-full max-w-lg surface-card rounded-2xl p-6 sm:p-8 max-h-[85vh] overflow-y-auto animate-fade-in">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-accent">
+                <p className="text-xs text-accent">
                   {reading.sender_id === me.id
-                    ? 'Sealed by You'
-                    : `From ${partner?.display_name || 'Your Partner'}`}
+                    ? 'Written by you'
+                    : `From ${partner?.display_name || 'your partner'}`}
                 </p>
                 <h3 className="font-display text-3xl text-fg font-semibold mt-0.5">
                   {reading.title}

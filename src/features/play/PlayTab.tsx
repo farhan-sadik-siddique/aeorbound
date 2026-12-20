@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  Heart,
+  BookOpen,
   Ticket,
-  Dices,
+  Compass,
   Plus,
-  Sparkles,
   Check,
   Trash2,
 } from 'lucide-react';
@@ -21,22 +20,22 @@ interface PlayTabProps {
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
 export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
-  const [subTab, setSubTab] = useState<'jar' | 'coupons' | 'wheel'>('jar');
+  const [subTab, setSubTab] = useState<'reasons' | 'promises' | 'compass'>('reasons');
 
-  // Love Jar
+  // Reasons
   const [notes, setNotes] = useState<LoveJarNote[]>([]);
   const [newNote, setNewNote] = useState('');
-  const [shaking, setShaking] = useState(false);
+  const [drawing, setDrawing] = useState(false);
   const [pulledNote, setPulledNote] = useState<LoveJarNote | null>(null);
 
-  // Coupons
-  const [coupons, setCoupons] = useState<CouponItem[]>([]);
-  const [couponTitle, setCouponTitle] = useState('');
-  const [couponDesc, setCouponDesc] = useState('');
+  // Promises
+  const [promises, setPromises] = useState<CouponItem[]>([]);
+  const [promiseTitle, setPromiseTitle] = useState('');
+  const [promiseDesc, setPromiseDesc] = useState('');
 
-  // Wheel
-  const [wheelOptions, setWheelOptions] = useState<WheelOption[]>([]);
-  const [wheelInput, setWheelInput] = useState('');
+  // Compass
+  const [compassOptions, setCompassOptions] = useState<WheelOption[]>([]);
+  const [compassInput, setCompassInput] = useState('');
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
@@ -47,7 +46,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
   }, [coupleId]);
 
   async function loadPlayData() {
-    const [jarRes, coupRes, wheelRes] = await Promise.all([
+    const [notesRes, promisesRes, optionsRes] = await Promise.all([
       supabase
         .from('love_jar_notes')
         .select('*')
@@ -65,12 +64,12 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
         .order('created_at', { ascending: true }),
     ]);
 
-    if (jarRes.data) setNotes(jarRes.data as LoveJarNote[]);
-    if (coupRes.data) setCoupons(coupRes.data as CouponItem[]);
-    if (wheelRes.data) setWheelOptions(wheelRes.data as WheelOption[]);
+    if (notesRes.data) setNotes(notesRes.data as LoveJarNote[]);
+    if (promisesRes.data) setPromises(promisesRes.data as CouponItem[]);
+    if (optionsRes.data) setCompassOptions(optionsRes.data as WheelOption[]);
   }
 
-  async function handleAddJarNote(e: React.FormEvent) {
+  async function handleAddReason(e: React.FormEvent) {
     e.preventDefault();
     if (!newNote.trim()) return;
     const { data, error } = await supabase
@@ -88,39 +87,39 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
     }
   }
 
-  function handleShakeJar() {
+  function handleDrawReason() {
     if (notes.length === 0) return;
-    setShaking(true);
+    setDrawing(true);
     window.setTimeout(() => {
       const partnerNotes = notes.filter((n) => n.author_id !== me.id);
       const pool = partnerNotes.length > 0 ? partnerNotes : notes;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       setPulledNote(pick);
-      setShaking(false);
+      setDrawing(false);
     }, 300);
   }
 
-  async function handleMintCoupon(e: React.FormEvent) {
+  async function handleAddPromise(e: React.FormEvent) {
     e.preventDefault();
-    if (!couponTitle.trim()) return;
+    if (!promiseTitle.trim()) return;
     const { data, error } = await supabase
       .from('coupons')
       .insert({
         couple_id: coupleId,
         created_by: me.id,
-        title: couponTitle.trim(),
-        description: couponDesc.trim() || null,
+        title: promiseTitle.trim(),
+        description: promiseDesc.trim() || null,
       })
       .select()
       .single();
     if (!error && data) {
-      setCoupons((prev) => [data as CouponItem, ...prev]);
-      setCouponTitle('');
-      setCouponDesc('');
+      setPromises((prev) => [data as CouponItem, ...prev]);
+      setPromiseTitle('');
+      setPromiseDesc('');
     }
   }
 
-  async function handleRedeemCoupon(id: string) {
+  async function handleRedeemPromise(id: string) {
     const { data, error } = await supabase
       .from('coupons')
       .update({ redeemed_at: new Date().toISOString(), redeemed_by: me.id })
@@ -128,39 +127,39 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       .select()
       .single();
     if (!error && data) {
-      setCoupons((prev) => prev.map((c) => (c.id === id ? (data as CouponItem) : c)));
+      setPromises((prev) => prev.map((c) => (c.id === id ? (data as CouponItem) : c)));
     }
   }
 
-  async function handleAddWheelOption(e: React.FormEvent) {
+  async function handleAddCompassOption(e: React.FormEvent) {
     e.preventDefault();
-    if (!wheelInput.trim()) return;
+    if (!compassInput.trim()) return;
     const { data, error } = await supabase
       .from('wheel_options')
       .insert({
         couple_id: coupleId,
         category: 'date',
-        label: wheelInput.trim(),
+        label: compassInput.trim(),
       })
       .select()
       .single();
     if (!error && data) {
-      setWheelOptions((prev) => [...prev, data as WheelOption]);
-      setWheelInput('');
+      setCompassOptions((prev) => [...prev, data as WheelOption]);
+      setCompassInput('');
     }
   }
 
-  async function handleDeleteWheelOption(id: string) {
+  async function handleDeleteCompassOption(id: string) {
     await supabase.from('wheel_options').delete().eq('id', id);
-    setWheelOptions((prev) => prev.filter((o) => o.id !== id));
+    setCompassOptions((prev) => prev.filter((o) => o.id !== id));
   }
 
   const activeLabels =
-    wheelOptions.length >= 2
-      ? wheelOptions.map((o) => o.label)
+    compassOptions.length >= 2
+      ? compassOptions.map((o) => o.label)
       : DEFAULT_WHEEL_OPTIONS;
 
-  function handleSpin() {
+  function handlePick() {
     if (spinning || activeLabels.length < 2) return;
     setSpinning(true);
     setWinner(null);
@@ -178,7 +177,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
     }, 3400);
   }
 
-  function renderWheelSvg() {
+  function renderCompassSvg() {
     const count = activeLabels.length;
     const angle = 360 / count;
     const r = 120;
@@ -244,9 +243,9 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Play &amp; Spoil</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">Together</h2>
         <p className="text-xs text-muted">
-          Little rituals to keep us laughing, flirting, and choosing together.
+          Notes, promises, and simple ways to decide together.
         </p>
       </div>
 
@@ -254,68 +253,68 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-page border border-line">
         <button
           type="button"
-          onClick={() => setSubTab('jar')}
+          onClick={() => setSubTab('reasons')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'jar' ? 'btn-primary' : 'text-muted hover:text-fg'
+            subTab === 'reasons' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Heart className="w-3.5 h-3.5" /> Love Jar
+          <BookOpen className="w-3.5 h-3.5" /> Reasons
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('coupons')}
+          onClick={() => setSubTab('promises')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'coupons' ? 'btn-primary' : 'text-muted hover:text-fg'
+            subTab === 'promises' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Ticket className="w-3.5 h-3.5" /> Coupons
+          <Ticket className="w-3.5 h-3.5" /> Promises
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('wheel')}
+          onClick={() => setSubTab('compass')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'wheel' ? 'btn-primary' : 'text-muted hover:text-fg'
+            subTab === 'compass' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Dices className="w-3.5 h-3.5" /> Date Wheel
+          <Compass className="w-3.5 h-3.5" /> Compass
         </button>
       </div>
 
-      {/* 1. LOVE JAR */}
-      {subTab === 'jar' && (
+      {/* 1. REASONS */}
+      {subTab === 'reasons' && (
         <div className="space-y-4">
           <div className="surface-card rounded-2xl p-6 text-center">
             <div
               className={`mx-auto w-24 h-24 rounded-full emblem-ring flex flex-col items-center justify-center mb-3 transition-opacity duration-[var(--duration-fast)] ease-slow ${
-                shaking ? 'opacity-60' : 'opacity-100'
+                drawing ? 'opacity-60' : 'opacity-100'
               }`}
             >
-              <Heart className="w-7 h-7 text-accent" />
+              <BookOpen className="w-7 h-7 text-accent" />
               <span className="text-xs font-semibold text-fg mt-1 tabular-nums">{notes.length}</span>
             </div>
             <p className="font-display text-2xl text-fg">
-              Jar of Reasons I Love You
+              Reasons
             </p>
             <p className="text-xs text-muted mt-1 mb-4">
-              Shake it whenever you need a warm reminder.
+              Draw a note whenever you want a reminder.
             </p>
 
             <button
               type="button"
-              onClick={handleShakeJar}
+              onClick={handleDrawReason}
               disabled={notes.length === 0}
               className="min-h-[44px] btn-primary px-6 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              {shaking ? 'Shaking...' : '✨ Shake the Jar'}
+              {drawing ? 'Drawing...' : 'Draw a reason'}
             </button>
 
             {pulledNote && (
               <div className="mt-5 rounded-xl bg-raised border border-accent p-4 text-left animate-fade-in">
-                <p className="text-[11px] uppercase tracking-wider text-accent mb-1">
+                <p className="text-xs text-accent mb-1">
                   Written by{' '}
                   {pulledNote.author_id === me.id
-                    ? 'You'
-                    : partner?.display_name || 'Your Partner'}
+                    ? 'you'
+                    : partner?.display_name || 'your partner'}
                 </p>
                 <p className="font-display text-2xl text-fg leading-snug">
                   &ldquo;{pulledNote.note}&rdquo;
@@ -324,15 +323,15 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
             )}
           </div>
 
-          <form onSubmit={handleAddJarNote} className="surface-card rounded-2xl p-4 space-y-2.5">
-            <p className="text-xs uppercase tracking-wider text-accent">
-              Drop a New Note Inside
+          <form onSubmit={handleAddReason} className="surface-card rounded-2xl p-4 space-y-2.5">
+            <p className="text-xs text-accent">
+              Add a note
             </p>
             <textarea
               rows={2}
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
-              placeholder="I love the way you..."
+              placeholder="Write something you appreciate about your partner"
               className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
@@ -340,49 +339,49 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               disabled={!newNote.trim()}
               className="w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              Drop Into Jar
+              Save reason
             </button>
           </form>
         </div>
       )}
 
-      {/* 2. ROYAL COUPON BOOK */}
-      {subTab === 'coupons' && (
+      {/* 2. PROMISES */}
+      {subTab === 'promises' && (
         <div className="space-y-4">
-          <form onSubmit={handleMintCoupon} className="surface-card rounded-2xl p-4 space-y-2.5">
-            <p className="text-xs uppercase tracking-wider text-accent">
-              Mint a Royal Coupon for {partner?.display_name || 'Your Partner'}
+          <form onSubmit={handleAddPromise} className="surface-card rounded-2xl p-4 space-y-2.5">
+            <p className="text-xs text-accent">
+              Make a promise for {partner?.display_name || 'your partner'}
             </p>
             <input
               type="text"
-              value={couponTitle}
-              onChange={(e) => setCouponTitle(e.target.value)}
-              placeholder="e.g., Late-night snack run, no questions asked"
+              value={promiseTitle}
+              onChange={(e) => setPromiseTitle(e.target.value)}
+              placeholder="For example, late-night snack run"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <input
               type="text"
-              value={couponDesc}
-              onChange={(e) => setCouponDesc(e.target.value)}
-              placeholder="Optional fine print (e.g., valid any night this month)"
+              value={promiseDesc}
+              onChange={(e) => setPromiseDesc(e.target.value)}
+              placeholder="Optional details (for example, any night this month)"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
-              disabled={!couponTitle.trim()}
+              disabled={!promiseTitle.trim()}
               className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
             >
-              <Plus className="w-3.5 h-3.5" /> Mint Golden Coupon
+              <Plus className="w-3.5 h-3.5" /> Add promise
             </button>
           </form>
 
           <div className="space-y-2.5">
-            {coupons.length === 0 ? (
+            {promises.length === 0 ? (
               <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                No coupons minted yet — create your first treat above.
+                No promises added yet. Create your first one above.
               </div>
             ) : (
-              coupons.map((c) => {
+              promises.map((c) => {
                 const isMine = c.created_by === me.id;
                 const redeemed = Boolean(c.redeemed_at);
                 return (
@@ -395,10 +394,10 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="text-[11px] uppercase tracking-wider text-accent">
+                      <p className="text-xs text-accent">
                         {isMine
-                          ? 'Gift from You'
-                          : `Gift from ${partner?.display_name || 'Partner'}`}
+                          ? 'From you'
+                          : `From ${partner?.display_name || 'your partner'}`}
                       </p>
                       <p className="font-display text-xl text-fg font-semibold">
                         {c.title}
@@ -410,18 +409,18 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
 
                     {redeemed ? (
                       <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-muted flex items-center gap-1 shrink-0">
-                        <Check className="w-3 h-3 text-accent" /> Redeemed
+                        <Check className="w-3 h-3 text-accent" /> Used
                       </span>
                     ) : !isMine ? (
                       <button
                         type="button"
-                        onClick={() => void handleRedeemCoupon(c.id)}
+                        onClick={() => void handleRedeemPromise(c.id)}
                         className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
                       >
                         Redeem
                       </button>
                     ) : (
-                      <span className="text-xs text-muted shrink-0">Waiting</span>
+                      <span className="text-xs text-muted shrink-0">Open</span>
                     )}
                   </div>
                 );
@@ -431,28 +430,28 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
         </div>
       )}
 
-      {/* 3. DATE & FOOD WHEEL */}
-      {subTab === 'wheel' && (
+      {/* 3. COMPASS */}
+      {subTab === 'compass' && (
         <div className="space-y-4">
           <div className="surface-card rounded-2xl p-6 flex flex-col items-center">
             {/* Pointer */}
             <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-accent mb-1" />
-            {renderWheelSvg()}
+            {renderCompassSvg()}
 
             <button
               type="button"
-              onClick={handleSpin}
+              onClick={handlePick}
               disabled={spinning}
               className="mt-5 min-h-[44px] btn-primary px-8 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              <Sparkles className="w-4 h-4" />
-              {spinning ? 'Destiny Spinning...' : 'Spin the Royal Wheel'}
+              <Compass className="w-4 h-4" />
+              {spinning ? 'Picking...' : 'Pick one'}
             </button>
 
             {winner && (
               <div className="mt-4 rounded-xl bg-raised border border-accent px-5 py-3 text-center animate-fade-in">
-                <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
-                  Tonight&apos;s Winner
+                <p className="text-xs text-accent">
+                  Selected option
                 </p>
                 <p className="font-display text-2xl text-fg font-semibold">{winner}</p>
               </div>
@@ -460,15 +459,15 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
           </div>
 
           <div className="surface-card rounded-2xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-wider text-accent">
-              Customize Our Wheel Spots
+            <p className="text-xs text-accent">
+              Customize options
             </p>
-            <form onSubmit={handleAddWheelOption} className="flex gap-2">
+            <form onSubmit={handleAddCompassOption} className="flex gap-2">
               <input
                 type="text"
-                value={wheelInput}
-                onChange={(e) => setWheelInput(e.target.value)}
-                placeholder="Add café, dish, movie, or date idea..."
+                value={compassInput}
+                onChange={(e) => setCompassInput(e.target.value)}
+                placeholder="Add a cafe, dish, movie, or date idea"
                 className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <button
@@ -479,14 +478,14 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               </button>
             </form>
 
-            {wheelOptions.length < 2 && (
+            {compassOptions.length < 2 && (
               <p className="text-xs text-muted">
-                Using starter ideas until you add at least 2 of your own spots.
+                Using starter ideas until you add at least 2 of your own options.
               </p>
             )}
 
             <div className="flex flex-wrap gap-2">
-              {wheelOptions.map((opt) => (
+              {compassOptions.map((opt) => (
                 <span
                   key={opt.id}
                   className="inline-flex items-center gap-1.5 text-xs pl-3 pr-1 min-h-[36px] rounded-full bg-raised border border-line text-fg"
@@ -494,7 +493,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
                   {opt.label}
                   <button
                     type="button"
-                    onClick={() => void handleDeleteWheelOption(opt.id)}
+                    onClick={() => void handleDeleteCompassOption(opt.id)}
                     aria-label={`Remove ${opt.label}`}
                     className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer"
                   >

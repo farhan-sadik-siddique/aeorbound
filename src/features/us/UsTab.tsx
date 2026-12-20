@@ -33,17 +33,17 @@ interface UsTabProps {
   onSignOut: () => void;
 }
 
-const KNOW_ME_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
-  { key: 'allergies', label: 'Allergies / Never Give Me', placeholder: 'Peanuts, lilies, etc.' },
-  { key: 'favorite_food', label: 'Go-To Comfort Food', placeholder: 'Kacchi, ramen, dark chocolate...' },
-  { key: 'coffee_order', label: 'Coffee / Drink Order', placeholder: 'Iced caramel latte, less ice...' },
-  { key: 'favorite_flowers', label: 'Favorite Flowers', placeholder: 'White roses, sunflowers...' },
-  { key: 'favorite_color', label: 'Favorite Colors', placeholder: 'Midnight purple, sage, gold...' },
-  { key: 'comfort_movie_song', label: 'Comfort Movie / Song', placeholder: 'Title...' },
-  { key: 'love_language', label: 'Love Language', placeholder: 'Quality time & words of affirmation' },
-  { key: 'ring_size', label: 'Ring Size', placeholder: 'e.g., 6' },
-  { key: 'clothing_size', label: 'Clothing Size', placeholder: 'e.g., M' },
-  { key: 'shoe_size', label: 'Shoe Size', placeholder: 'e.g., EU 38' },
+const PARTICULARS_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
+  { key: 'allergies', label: 'Allergies and things to avoid', placeholder: 'Peanuts, lilies, etc.' },
+  { key: 'favorite_food', label: 'Go-to comfort food', placeholder: 'Kacchi, ramen, dark chocolate' },
+  { key: 'coffee_order', label: 'Coffee or drink order', placeholder: 'Iced caramel latte, less ice' },
+  { key: 'favorite_flowers', label: 'Favorite flowers', placeholder: 'White roses, sunflowers' },
+  { key: 'favorite_color', label: 'Favorite colors', placeholder: 'Deep green, slate, ivory' },
+  { key: 'comfort_movie_song', label: 'Comfort movie or song', placeholder: 'Title' },
+  { key: 'love_language', label: 'Love language', placeholder: 'Quality time and words of affirmation' },
+  { key: 'ring_size', label: 'Ring size', placeholder: 'For example, 6' },
+  { key: 'clothing_size', label: 'Clothing size', placeholder: 'For example, M' },
+  { key: 'shoe_size', label: 'Shoe size', placeholder: 'For example, EU 38' },
 ];
 
 export function UsTab({
@@ -57,7 +57,7 @@ export function UsTab({
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
-  const [subTab, setSubTab] = useState<'days' | 'knowme' | 'vault'>('days');
+  const [subTab, setSubTab] = useState<'days' | 'particulars' | 'drawer'>('days');
 
   // Milestones
   const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
@@ -66,20 +66,20 @@ export function UsTab({
   const [mCategory, setMCategory] = useState('anniversary');
   const [mRecurring, setMRecurring] = useState(true);
 
-  // Know Me
+  // Particulars
   const [knowOwner, setKnowOwner] = useState<'partner' | 'me'>(partner ? 'partner' : 'me');
   const [knowDraft, setKnowDraft] = useState<KnowMeData>(me.know_me || {});
   const [birthdayDraft, setBirthdayDraft] = useState(me.birthday || '');
   const [knowSaved, setKnowSaved] = useState(false);
 
-  // Secret Gift Vault (Strictly owner-only)
-  const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+  // Private Drawer (owner-only in RLS)
+  const [drawerItems, setDrawerItems] = useState<VaultItem[]>([]);
   const [vTitle, setVTitle] = useState('');
   const [vBudget, setVBudget] = useState('');
   const [vOccasion, setVOccasion] = useState('');
   const [vNotes, setVNotes] = useState('');
 
-  // Couple Timezone selector (writes only via set_couple_timezone RPC)
+  // Couple timezone selector (writes only via set_couple_timezone RPC)
   const [tzDraft, setTzDraft] = useState<string | null>(null);
   const [tzSaving, setTzSaving] = useState(false);
   const [tzSaved, setTzSaved] = useState(false);
@@ -110,7 +110,7 @@ export function UsTab({
     ]);
 
     if (mRes.data) setMilestones(mRes.data as MilestoneItem[]);
-    if (vRes.data) setVaultItems(vRes.data as VaultItem[]);
+    if (vRes.data) setDrawerItems(vRes.data as VaultItem[]);
   }
 
   async function handleAddMilestone(e: React.FormEvent) {
@@ -140,7 +140,7 @@ export function UsTab({
     setMilestones((prev) => prev.filter((m) => m.id !== id));
   }
 
-  async function handleSaveKnowMe(e: React.FormEvent) {
+  async function handleSaveParticulars(e: React.FormEvent) {
     e.preventDefault();
     const { data, error } = await supabase
       .from('profiles')
@@ -158,7 +158,7 @@ export function UsTab({
     }
   }
 
-  async function handleAddVaultItem(e: React.FormEvent) {
+  async function handleAddDrawerItem(e: React.FormEvent) {
     e.preventDefault();
     if (!vTitle.trim()) return;
     const { data, error } = await supabase
@@ -173,7 +173,7 @@ export function UsTab({
       .select()
       .single();
     if (!error && data) {
-      setVaultItems((prev) => [data as VaultItem, ...prev]);
+      setDrawerItems((prev) => [data as VaultItem, ...prev]);
       setVTitle('');
       setVBudget('');
       setVOccasion('');
@@ -189,13 +189,13 @@ export function UsTab({
       .select()
       .single();
     if (!error && data) {
-      setVaultItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
+      setDrawerItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
     }
   }
 
-  async function handleDeleteVault(id: string) {
+  async function handleDeleteDrawerItem(id: string) {
     await supabase.from('vault_items').delete().eq('id', id);
-    setVaultItems((prev) => prev.filter((v) => v.id !== id));
+    setDrawerItems((prev) => prev.filter((v) => v.id !== id));
   }
 
   async function handleSaveTimezone(e: React.FormEvent) {
@@ -227,9 +227,9 @@ export function UsTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Our World</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">Us</h2>
         <p className="text-xs text-muted">
-          Special days, everything to know by heart, and your hidden gift vault.
+          Special days, details worth remembering, and your Private Drawer.
         </p>
       </div>
 
@@ -246,21 +246,21 @@ export function UsTab({
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('knowme')}
+          onClick={() => setSubTab('particulars')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'knowme' ? 'btn-primary' : 'text-muted hover:text-fg'
+            subTab === 'particulars' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <User className="w-3.5 h-3.5" /> Know Me
+          <User className="w-3.5 h-3.5" /> Particulars
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('vault')}
+          onClick={() => setSubTab('drawer')}
           className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'vault' ? 'btn-primary' : 'text-muted hover:text-fg'
+            subTab === 'drawer' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Gift className="w-3.5 h-3.5" /> Secret Vault
+          <Gift className="w-3.5 h-3.5" /> Private Drawer
         </button>
       </div>
 
@@ -268,15 +268,15 @@ export function UsTab({
       {subTab === 'days' && (
         <div className="space-y-4">
           <form onSubmit={handleAddMilestone} className="surface-card rounded-2xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-wider text-accent">
-              Add Birthday, Anniversary, or First
+            <p className="text-xs text-accent">
+              Add a birthday, anniversary, or first
             </p>
             <input
               type="text"
               required
               value={mTitle}
               onChange={(e) => setMTitle(e.target.value)}
-              placeholder="e.g., Her Birthday, First Date, Anniversary"
+              placeholder="For example, birthday, first date, anniversary"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -294,8 +294,8 @@ export function UsTab({
               >
                 <option value="anniversary">Anniversary</option>
                 <option value="birthday">Birthday</option>
-                <option value="first">Special First</option>
-                <option value="trip">Trip / Date</option>
+                <option value="first">First</option>
+                <option value="trip">Trip or date</option>
               </select>
             </div>
             <label className="flex items-center gap-2 text-xs text-muted min-h-[44px] cursor-pointer">
@@ -311,14 +311,14 @@ export function UsTab({
               type="submit"
               className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Special Day
+              <Plus className="w-3.5 h-3.5" /> Add date
             </button>
           </form>
 
           <div className="space-y-2.5">
             {sortedMilestones.length === 0 ? (
               <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                Add both of your birthdays, your anniversary, and favorite firsts above.
+                Add both of your birthdays, your anniversary, and other dates worth keeping.
               </div>
             ) : (
               sortedMilestones.map((m) => {
@@ -329,7 +329,7 @@ export function UsTab({
                     className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <span className="text-[11px] uppercase tracking-wider text-accent">
+                      <span className="text-xs text-accent">
                         {m.category}
                       </span>
                       <p className="font-display text-xl text-fg font-semibold">{m.title}</p>
@@ -338,7 +338,7 @@ export function UsTab({
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="px-3 py-1 rounded-full bg-raised border border-line text-xs font-semibold text-accent tabular-nums">
                         {daysLeft === 0
-                          ? 'Today! ✨'
+                          ? 'Today'
                           : daysLeft > 0
                           ? `In ${daysLeft}d`
                           : `${Math.abs(daysLeft)}d ago`}
@@ -360,8 +360,8 @@ export function UsTab({
         </div>
       )}
 
-      {/* 2. KNOW ME CHEAT SHEET */}
-      {subTab === 'knowme' && (
+      {/* 2. PARTICULARS */}
+      {subTab === 'particulars' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -373,7 +373,7 @@ export function UsTab({
                   : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              {partner ? `${partner.display_name}’s Cheat Sheet` : 'Partner’s Sheet'}
+              {partner ? `${partner.display_name}'s details` : "Partner's details"}
             </button>
             <button
               type="button"
@@ -384,7 +384,7 @@ export function UsTab({
                   : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              Edit Mine ({me.display_name})
+              Edit mine ({me.display_name})
             </button>
           </div>
 
@@ -398,8 +398,8 @@ export function UsTab({
                     <div className="rounded-xl bg-accent-alt border border-line p-3.5 flex items-start gap-2.5">
                       <AlertCircle className="w-4 h-4 text-fg shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-[11px] uppercase tracking-wider text-fg font-semibold">
-                          Allergies / Important
+                        <p className="text-xs text-fg font-semibold">
+                          Allergies and important notes
                         </p>
                         <p className="text-sm text-fg">{partner.know_me.allergies}</p>
                       </div>
@@ -408,17 +408,17 @@ export function UsTab({
 
                   {partner.birthday && (
                     <div className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
-                      <p className="text-[11px] uppercase tracking-wider text-accent">Birthday</p>
+                      <p className="text-xs text-accent">Birthday</p>
                       <p className="text-sm text-fg tabular-nums">{partner.birthday}</p>
                     </div>
                   )}
 
-                  {KNOW_ME_FIELDS.filter((f) => f.key !== 'allergies').map((f) => {
+                  {PARTICULARS_FIELDS.filter((f) => f.key !== 'allergies').map((f) => {
                     const val = partner.know_me?.[f.key];
                     if (!val) return null;
                     return (
                       <div key={f.key} className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
-                        <p className="text-[11px] uppercase tracking-wider text-accent">
+                        <p className="text-xs text-accent">
                           {f.label}
                         </p>
                         <p className="text-sm text-fg">{val}</p>
@@ -429,17 +429,17 @@ export function UsTab({
                   {!partner.birthday &&
                     Object.values(partner.know_me || {}).every((v) => !v) && (
                       <p className="text-xs text-muted text-center py-4">
-                        {partner.display_name} hasn&apos;t filled out their Know Me card yet.
+                        {partner.display_name} has not filled out their details yet.
                       </p>
                     )}
                 </>
               )}
             </div>
           ) : (
-            <form onSubmit={handleSaveKnowMe} className="surface-card rounded-2xl p-5 space-y-3">
+            <form onSubmit={handleSaveParticulars} className="surface-card rounded-2xl p-5 space-y-3">
               <div>
-                <label className="block text-[11px] uppercase tracking-wider text-accent mb-1">
-                  My Birthday
+                <label className="block text-xs text-accent mb-1">
+                  My birthday
                 </label>
                 <input
                   type="date"
@@ -448,9 +448,9 @@ export function UsTab({
                   className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                 />
               </div>
-              {KNOW_ME_FIELDS.map((f) => (
+              {PARTICULARS_FIELDS.map((f) => (
                 <div key={f.key}>
-                  <label className="block text-[11px] uppercase tracking-wider text-accent mb-1">
+                  <label className="block text-xs text-accent mb-1">
                     {f.label}
                   </label>
                   <input
@@ -470,10 +470,10 @@ export function UsTab({
               >
                 {knowSaved ? (
                   <>
-                    <Check className="w-4 h-4" /> Saved to Our Vault
+                    <Check className="w-4 h-4" /> Saved
                   </>
                 ) : (
-                  'Save My Cheat Sheet'
+                  'Save particulars'
                 )}
               </button>
             </form>
@@ -481,24 +481,24 @@ export function UsTab({
         </div>
       )}
 
-      {/* 3. SECRET GIFT VAULT — STRICTLY OWNER ONLY */}
-      {subTab === 'vault' && (
+      {/* 3. PRIVATE DRAWER (OWNER ONLY) */}
+      {subTab === 'drawer' && (
         <div className="space-y-4">
           <div className="rounded-xl bg-raised border border-line p-3.5 flex items-start gap-2.5">
             <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
             <p className="text-xs text-fg">
-              <strong>Strictly Invisible to {partner?.display_name || 'Your Partner'}:</strong>{' '}
-              Protected at the database level so you can stash gift ideas, rings, or surprises without spoiling anything.
+              <strong>Hidden from {partner?.display_name || 'your partner'}:</strong>{' '}
+              Protected at the database level so you can keep gift ideas and plans private.
             </p>
           </div>
 
-          <form onSubmit={handleAddVaultItem} className="surface-card rounded-2xl p-4 space-y-2.5">
+          <form onSubmit={handleAddDrawerItem} className="surface-card rounded-2xl p-4 space-y-2.5">
             <input
               type="text"
               required
               value={vTitle}
               onChange={(e) => setVTitle(e.target.value)}
-              placeholder="Gift idea she/he casually mentioned..."
+              placeholder="Gift idea your partner mentioned"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
@@ -506,14 +506,14 @@ export function UsTab({
                 type="text"
                 value={vOccasion}
                 onChange={(e) => setVOccasion(e.target.value)}
-                placeholder="Occasion (Birthday...)"
+                placeholder="Occasion (birthday)"
                 className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <input
                 type="text"
                 value={vBudget}
                 onChange={(e) => setVBudget(e.target.value)}
-                placeholder="Budget (e.g., 3500 BDT)"
+                placeholder="Budget (for example, 3500 BDT)"
                 className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
             </div>
@@ -521,24 +521,24 @@ export function UsTab({
               type="text"
               value={vNotes}
               onChange={(e) => setVNotes(e.target.value)}
-              placeholder="Link, shade, or secret note..."
+              placeholder="Link, shade, or note"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
               className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Stash in Secret Vault
+              <Plus className="w-3.5 h-3.5" /> Save to Private Drawer
             </button>
           </form>
 
           <div className="space-y-2">
-            {vaultItems.length === 0 ? (
+            {drawerItems.length === 0 ? (
               <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                Your secret gift vault is empty. Drop ideas whenever they mention loving something.
+                Your Private Drawer is empty. Add gift ideas when your partner mentions something they like.
               </div>
             ) : (
-              vaultItems.map((item) => (
+              drawerItems.map((item) => (
                 <div
                   key={item.id}
                   className={`surface-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
@@ -549,13 +549,17 @@ export function UsTab({
                     type="button"
                     onClick={() => void handleTogglePurchased(item)}
                     aria-label={item.purchased ? 'Mark unpurchased' : 'Mark purchased'}
-                    className={`min-w-[28px] min-h-[28px] mt-0.5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
-                      item.purchased
-                        ? 'bg-accent border-accent text-on-accent'
-                        : 'bg-page border-line'
-                    }`}
+                    className="min-w-[44px] min-h-[44px] -my-2 -ml-2 flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    {item.purchased && <Check className="w-3.5 h-3.5" />}
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                        item.purchased
+                          ? 'bg-accent border-accent text-on-accent'
+                          : 'bg-page border-line'
+                      }`}
+                    >
+                      {item.purchased && <Check className="w-3.5 h-3.5" />}
+                    </span>
                   </button>
                   <div className="flex-1 min-w-0">
                     <p
@@ -576,7 +580,7 @@ export function UsTab({
                   </div>
                   <button
                     type="button"
-                    onClick={() => void handleDeleteVault(item.id)}
+                    onClick={() => void handleDeleteDrawerItem(item.id)}
                     aria-label={`Delete ${item.title}`}
                     className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                   >
@@ -592,8 +596,8 @@ export function UsTab({
       {/* Couple Timezone */}
       <form onSubmit={handleSaveTimezone} className="surface-card rounded-2xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-accent flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" /> Couple Timezone
+          <p className="text-xs text-accent flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" /> Couple timezone
           </p>
           <span className="text-xs text-muted tabular-nums">Today: {todayIso}</span>
         </div>
@@ -602,7 +606,7 @@ export function UsTab({
         </p>
         <div className="flex gap-2">
           <select
-            aria-label="Couple Timezone"
+            aria-label="Couple timezone"
             value={selectedTimezone}
             onChange={(e) => {
               setTzDraft(e.target.value);

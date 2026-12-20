@@ -1,5 +1,5 @@
 -- ============================================================
--- AEORBOUND — STAGE 2.0 FOUNDATION ROLLBACK (v2_0_foundation_rollback.sql)
+-- AEORBOUND: STAGE 2.0 FOUNDATION ROLLBACK (v2_0_foundation_rollback.sql)
 -- Reverses Stage 2.0 timezone changes and restores pre-2.0 authenticated
 -- table/function grants so v1 client queries keep working in an emergency.
 --

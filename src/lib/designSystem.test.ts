@@ -21,6 +21,21 @@ const HEX_COLOR_RE = /#[0-9a-fA-F]{3,8}\b/;
 const RGB_HSL_RE = /\b(?:rgba?|hsla?)\s*\(/i;
 const LEGACY_CLASS_RE = /\b(?:royal|gold)-/;
 
+const BANNED_WORDS = [
+  'royal',
+  'majestic',
+  'sanctuary',
+  'magic',
+  'enchant',
+  'kingdom',
+  'queen',
+  'throne',
+  'crown',
+  'sparkle',
+];
+
+const BANNED_WORDS_RE = new RegExp(`(?:${BANNED_WORDS.join('|')})`, 'i');
+
 function listFiles(dir: string): string[] {
   const results: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -39,7 +54,7 @@ function stripCssRootTokens(content: string): string {
   return content.replace(/:root[\s\S]*?\}/g, '');
 }
 
-describe('Nocturne design system guardrails', () => {
+describe('Nocturne design system and wording guardrails', () => {
   const files = listFiles(SRC_DIR);
 
   it('contains no legacy royal-/gold- classes, raw colours, or Tailwind palette classes under src/', () => {
@@ -54,9 +69,7 @@ describe('Nocturne design system guardrails', () => {
 
       const lines = text.split(/\r?\n/);
       lines.forEach((line, idx) => {
-        // Temporary allow-list until Part C renames the realtime channel
-        const sanitized = line.replaceAll('royal-sparks-', '');
-        if (LEGACY_CLASS_RE.test(sanitized)) {
+        if (LEGACY_CLASS_RE.test(line)) {
           violations.push(`${rel}:${idx + 1} legacy royal-/gold- reference: ${line.trim()}`);
         }
         if (HEX_COLOR_RE.test(line)) {
@@ -67,6 +80,23 @@ describe('Nocturne design system guardrails', () => {
         }
         if (PALETTE_CLASS_RE.test(line)) {
           violations.push(`${rel}:${idx + 1} Tailwind palette class: ${line.trim()}`);
+        }
+      });
+    }
+
+    expect(violations, violations.join('\n')).toEqual([]);
+  });
+
+  it('contains no banned vocabulary under src/ (excluding tests and src/types)', () => {
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        const match = line.match(BANNED_WORDS_RE);
+        if (match) {
+          violations.push(`${rel}:${idx + 1} banned word "${match[0]}": ${line.trim()}`);
         }
       });
     }

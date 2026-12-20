@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Crown,
-  Sparkles,
-  Send,
-  Lock,
-  Unlock,
-  Edit3,
-  Check,
-  X,
+  Activity,
   Battery,
+  Check,
+  Edit3,
+  Lock,
+  Radio,
+  Send,
   Smile,
-  Heart,
+  Unlock,
+  X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
@@ -18,11 +17,14 @@ import {
   checkSameDayInTimezone,
   getTodayIsoInTimezone,
 } from '../../lib/dates';
+import { DEFAULT_SPACE_TITLE, displayCoupleTitle } from '../../lib/coupleTitle';
 import {
-  SPARK_PRESETS,
+  SIGNAL_PRESETS,
   getDailyQuestionForDate,
-  type SparkPreset,
+  type SignalPreset,
 } from '../../data/prompts';
+import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
+import { SignalIcon } from '../../ui/SignalIcon';
 import type {
   CheckIn,
   CoupleSettings,
@@ -58,19 +60,19 @@ export function HomeTab({
 }: HomeTabProps) {
   const todayPrompt = getDailyQuestionForDate(todayIso);
 
-  // Seal editor state
-  const [editingSeal, setEditingSeal] = useState(false);
-  const [sealTitle, setSealTitle] = useState(settings?.couple_title || 'Our Little Vault');
-  const [sealDate, setSealDate] = useState(settings?.anniversary_date || '');
-  const [savingSeal, setSavingSeal] = useState(false);
+  // Space header editor state
+  const [editingDates, setEditingDates] = useState(false);
+  const [spaceTitle, setSpaceTitle] = useState(displayCoupleTitle(settings?.couple_title));
+  const [anniversaryDate, setAnniversaryDate] = useState(settings?.anniversary_date || '');
+  const [savingDates, setSavingDates] = useState(false);
 
-  // Spark sender state
-  const [selectedSpark, setSelectedSpark] = useState<SparkPreset | null>(null);
-  const [sparkNote, setSparkNote] = useState('');
-  const [sendingSpark, setSendingSpark] = useState(false);
-  const [sparkFeedback, setSparkFeedback] = useState('');
+  // Signal sender state
+  const [selectedSignal, setSelectedSignal] = useState<SignalPreset | null>(null);
+  const [signalNote, setSignalNote] = useState('');
+  const [sendingSignal, setSendingSignal] = useState(false);
+  const [signalFeedback, setSignalFeedback] = useState('');
 
-  // Tonight's Question (Blind Reveal)
+  // Tonight's Question (blind reveal)
   const [myAnswer, setMyAnswer] = useState('');
   const [answers, setAnswers] = useState<DailyAnswer[]>([]);
   const [partnerAnswered, setPartnerAnswered] = useState(false);
@@ -78,7 +80,7 @@ export function HomeTab({
   const [answerNotice, setAnswerNotice] = useState<string | null>(null);
   const preserveDraftForDateRef = useRef<string | null>(null);
 
-  // Daily Check-in (Mood & Battery)
+  // Daily pulse check-in
   const [mood, setMood] = useState(4);
   const [energy, setEnergy] = useState(4);
   const [battery, setBattery] = useState(4);
@@ -86,8 +88,8 @@ export function HomeTab({
   const [checkinSaved, setCheckinSaved] = useState(false);
 
   useEffect(() => {
-    setSealTitle(settings?.couple_title || 'Our Little Vault');
-    setSealDate(settings?.anniversary_date || '');
+    setSpaceTitle(displayCoupleTitle(settings?.couple_title));
+    setAnniversaryDate(settings?.anniversary_date || '');
   }, [settings]);
 
   useEffect(() => {
@@ -139,29 +141,29 @@ export function HomeTab({
     }
   }
 
-  async function handleSaveSeal(e: React.FormEvent) {
+  async function handleSaveDates(e: React.FormEvent) {
     e.preventDefault();
-    setSavingSeal(true);
+    setSavingDates(true);
     const payload = {
       couple_id: coupleId,
-      couple_title: sealTitle.trim() || 'Our Little Vault',
-      anniversary_date: sealDate || null,
+      couple_title: spaceTitle.trim() || DEFAULT_SPACE_TITLE,
+      anniversary_date: anniversaryDate || null,
     };
     const { data, error } = await supabase
       .from('couple_settings')
       .upsert(payload, { onConflict: 'couple_id' })
       .select()
       .single();
-    setSavingSeal(false);
+    setSavingDates(false);
     if (!error && data) {
       onSettingsUpdated(data as CoupleSettings);
-      setEditingSeal(false);
+      setEditingDates(false);
     }
   }
 
-  async function handleFireSpark(preset: SparkPreset, noteText?: string) {
-    setSendingSpark(true);
-    setSparkFeedback('');
+  async function handleFireSignal(preset: SignalPreset, noteText?: string) {
+    setSendingSignal(true);
+    setSignalFeedback('');
     const { data, error } = await supabase
       .from('sparks')
       .insert({
@@ -173,13 +175,13 @@ export function HomeTab({
       })
       .select()
       .single();
-    setSendingSpark(false);
+    setSendingSignal(false);
     if (!error && data) {
       onSparkSent(data as SparkEvent);
-      setSelectedSpark(null);
-      setSparkNote('');
-      setSparkFeedback(`Sent "${preset.title}" to ${partner?.display_name || 'your partner'} ✨`);
-      window.setTimeout(() => setSparkFeedback(''), 3000);
+      setSelectedSignal(null);
+      setSignalNote('');
+      setSignalFeedback(`Sent "${preset.title}" to ${partner?.display_name || 'your partner'}.`);
+      window.setTimeout(() => setSignalFeedback(''), 3000);
     }
   }
 
@@ -190,7 +192,7 @@ export function HomeTab({
     if (!dayCheck.isSameDay) {
       preserveDraftForDateRef.current = dayCheck.currentDateIso;
       setAnswerNotice(
-        "A new day's question is ready. Review your answer before sealing."
+        "A new day's question is ready. Review your answer before saving."
       );
       onDateRefresh();
       return;
@@ -238,7 +240,6 @@ export function HomeTab({
   const counter = calcDaysTogether(settings?.anniversary_date ?? null, todayIso);
   const mySubmitted = answers.find((a) => a.author_id === me.id);
   const partnerSubmitted = answers.find((a) => a.author_id !== me.id);
-  const moodEmojis = ['🌧️', '🌫️', '🌙', '✨', '👑'];
 
   return (
     <div className="space-y-6 pb-8">
@@ -246,37 +247,37 @@ export function HomeTab({
       <section className="surface-card rounded-2xl p-6 text-center relative overflow-hidden">
         <button
           type="button"
-          onClick={() => setEditingSeal((v) => !v)}
+          onClick={() => setEditingDates((v) => !v)}
           className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line hover:border-accent flex items-center justify-center text-accent cursor-pointer"
-          title="Edit our seal"
-          aria-label="Edit our seal"
+          title="Edit our dates"
+          aria-label="Edit our dates"
         >
           <Edit3 className="w-4 h-4" />
         </button>
 
-        <p className="text-[11px] uppercase tracking-[0.24em] text-muted mb-3">
-          {settings?.couple_title || 'Our Little Vault'}
+        <p className="text-xs uppercase tracking-[0.22em] text-muted mb-3">
+          {displayCoupleTitle(settings?.couple_title)}
         </p>
 
         <div className="relative mx-auto w-40 h-40 flex items-center justify-center mb-3">
           <div className="w-36 h-36 rounded-full emblem-ring flex flex-col items-center justify-center px-3">
-            <Crown className="w-5 h-5 text-accent mb-1" />
+            <AeorboundEmblem className="w-6 h-6 mb-1.5" />
             {counter ? (
               <>
                 <span className="font-display text-5xl font-semibold text-fg leading-none tabular-nums">
                   {counter.days}
                 </span>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-accent mt-1">
+                <span className="text-[11px] text-accent mt-1">
                   Days of Us
                 </span>
               </>
             ) : (
               <button
                 type="button"
-                onClick={() => setEditingSeal(true)}
+                onClick={() => setEditingDates(true)}
                 className="min-h-[44px] text-xs text-accent underline underline-offset-4 cursor-pointer"
               >
-                Set Day One
+                Set anniversary date
               </button>
             )}
           </div>
@@ -284,88 +285,88 @@ export function HomeTab({
 
         <p className="font-display text-xl text-fg">
           {me.display_name} <span className="text-accent mx-1">&amp;</span>{' '}
-          {partner ? partner.display_name : 'Waiting for your other half'}
+          {partner ? partner.display_name : 'Waiting for your partner'}
         </p>
         {counter && (counter.years > 0 || counter.months > 0) && (
-          <p className="text-xs text-muted mt-1">
+          <p className="text-xs text-muted mt-1 tabular-nums">
             {counter.years > 0 ? `${counter.years}y ` : ''}
             {counter.months}m together &middot; since {settings?.anniversary_date}
           </p>
         )}
 
-        {editingSeal && (
+        {editingDates && (
           <form
-            onSubmit={handleSaveSeal}
+            onSubmit={handleSaveDates}
             className="mt-5 pt-5 border-t border-line text-left space-y-3"
           >
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
-                Vault Name
+              <label className="block text-xs text-muted mb-1">
+                Space name
               </label>
               <input
                 type="text"
-                value={sealTitle}
-                onChange={(e) => setSealTitle(e.target.value)}
+                value={spaceTitle}
+                onChange={(e) => setSpaceTitle(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               />
             </div>
             <div>
-              <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
-                Our Day One (Anniversary Date)
+              <label className="block text-xs text-muted mb-1">
+                Anniversary date
               </label>
               <input
                 type="date"
-                value={sealDate}
-                onChange={(e) => setSealDate(e.target.value)}
+                value={anniversaryDate}
+                onChange={(e) => setAnniversaryDate(e.target.value)}
                 className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               />
             </div>
             <div className="flex gap-2 justify-end">
               <button
                 type="button"
-                onClick={() => setEditingSeal(false)}
+                onClick={() => setEditingDates(false)}
                 className="min-h-[44px] px-4 py-2 rounded-xl text-xs btn-secondary cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={savingSeal}
+                disabled={savingDates}
                 className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                {savingSeal ? 'Saving...' : 'Seal It'}
+                {savingDates ? 'Saving...' : 'Save'}
               </button>
             </div>
           </form>
         )}
       </section>
 
-      {/* 2. SPARKS — INSTANT CLOSENESS & CARE TAKEOVER */}
+      {/* 2. SIGNALS */}
       <section className="surface-card rounded-2xl p-5">
         <div className="flex items-center justify-between mb-3.5">
           <div>
             <h2 className="font-display text-2xl font-semibold text-fg flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-accent" /> Sparks
+              <Radio className="w-5 h-5 text-accent" /> Signals
             </h2>
             <p className="text-xs text-muted">
-              Tap one — if {partner?.display_name || 'they'} have the vault open, it blooms across their screen.
+              Tap one. If {partner?.display_name || 'your partner'} has Aeorbound open, it appears right away.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          {SPARK_PRESETS.map((preset) => (
+          {SIGNAL_PRESETS.map((preset) => (
             <button
               key={preset.key}
               type="button"
-              onClick={() => setSelectedSpark(preset)}
+              onClick={() => setSelectedSignal(preset)}
               className={`min-h-[44px] text-left rounded-xl p-3.5 border ${preset.accent} hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer`}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-lg">{preset.emoji}</span>
+              <div className="flex items-center justify-between mb-2">
+                <SignalIcon name={preset.icon} className="w-5 h-5 text-accent" />
                 {preset.showCareManual && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface border border-line text-accent">
-                    Care Guide
+                    Care notes
                   </span>
                 )}
               </div>
@@ -377,15 +378,16 @@ export function HomeTab({
           ))}
         </div>
 
-        {selectedSpark && (
+        {selectedSignal && (
           <div className="mt-4 rounded-xl bg-raised border border-accent p-4 animate-fade-in">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-semibold text-fg">
-                {selectedSpark.emoji} Send &ldquo;{selectedSpark.title}&rdquo;
+              <p className="text-sm font-semibold text-fg flex items-center gap-2">
+                <SignalIcon name={selectedSignal.icon} className="w-4 h-4 text-accent" />
+                Send &ldquo;{selectedSignal.title}&rdquo;
               </p>
               <button
                 type="button"
-                onClick={() => setSelectedSpark(null)}
+                onClick={() => setSelectedSignal(null)}
                 aria-label="Close"
                 className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-muted hover:text-fg cursor-pointer"
               >
@@ -394,31 +396,31 @@ export function HomeTab({
             </div>
             <input
               type="text"
-              value={sparkNote}
-              onChange={(e) => setSparkNote(e.target.value)}
-              placeholder="Optional little whisper (e.g., bring chocolate or call me in 10)"
+              value={signalNote}
+              onChange={(e) => setSignalNote(e.target.value)}
+              placeholder="Optional note (for example, call me in 10 minutes)"
               className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent mb-3"
             />
             <button
               type="button"
-              disabled={sendingSpark}
-              onClick={() => void handleFireSpark(selectedSpark, sparkNote)}
+              disabled={sendingSignal}
+              onClick={() => void handleFireSignal(selectedSignal, signalNote)}
               className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
-              {sendingSpark ? 'Sending Spark...' : 'Send Spark Now'}
+              {sendingSignal ? 'Sending...' : 'Send signal'}
             </button>
           </div>
         )}
 
-        {sparkFeedback && (
-          <p className="mt-3 text-xs text-accent text-center">{sparkFeedback}</p>
+        {signalFeedback && (
+          <p className="mt-3 text-xs text-accent text-center">{signalFeedback}</p>
         )}
 
         {recentSparks.length > 0 && (
           <div className="mt-4 pt-3.5 border-t border-line space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-muted">
-              Latest Sparks
+            <p className="text-xs text-muted">
+              Recent signals
             </p>
             {recentSparks.slice(0, 3).map((sp) => {
               const isMine = sp.sender_id === me.id;
@@ -450,10 +452,10 @@ export function HomeTab({
         )}
       </section>
 
-      {/* 3. TONIGHT'S QUESTION — BLIND REVEAL */}
+      {/* 3. TONIGHT'S QUESTION */}
       <section className="surface-card rounded-2xl p-5">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
+          <p className="text-xs text-accent">
             Tonight&apos;s Question
           </p>
           <span className="text-xs flex items-center gap-1 text-muted">
@@ -463,7 +465,7 @@ export function HomeTab({
               </>
             ) : (
               <>
-                <Lock className="w-3.5 h-3.5 text-accent" /> Blind Reveal
+                <Lock className="w-3.5 h-3.5 text-accent" /> Blind reveal
               </>
             )}
           </span>
@@ -485,15 +487,15 @@ export function HomeTab({
             )}
             {partnerAnswered && (
               <div className="rounded-xl bg-raised border border-accent px-3 py-2 text-xs text-fg flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 shrink-0 text-accent" />
-                {partner?.display_name || 'Your partner'} already sealed their answer! Submit yours to unlock it.
+                <Lock className="w-3.5 h-3.5 shrink-0 text-accent" />
+                {partner?.display_name || 'Your partner'} already saved an answer. Save yours to reveal both.
               </div>
             )}
             <textarea
               rows={3}
               value={myAnswer}
               onChange={(e) => setMyAnswer(e.target.value)}
-              placeholder="Write from the heart — hidden until you both answer..."
+              placeholder="Write your answer. It stays hidden until you both save."
               className="w-full rounded-xl bg-page border border-line p-3.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
@@ -501,23 +503,22 @@ export function HomeTab({
               disabled={savingAnswer || !myAnswer.trim()}
               className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
-              {savingAnswer ? 'Sealing...' : 'Seal My Answer'}
+              {savingAnswer ? 'Saving...' : 'Save answer'}
             </button>
           </form>
         ) : (
           <div className="space-y-3">
             <div className="rounded-xl bg-raised border border-line p-3.5">
-              <p className="text-[11px] uppercase tracking-wider text-accent mb-1">
-                {me.display_name} (You)
+              <p className="text-xs text-accent mb-1">
+                {me.display_name} (you)
               </p>
               <p className="text-sm text-fg whitespace-pre-wrap">{mySubmitted.answer}</p>
             </div>
 
             {partnerSubmitted ? (
               <div className="rounded-xl bg-raised border border-accent p-3.5 animate-fade-in">
-                <p className="text-[11px] uppercase tracking-wider text-accent mb-1 flex items-center gap-1">
-                  <Heart className="w-3 h-3 text-accent" />
-                  {partner?.display_name || 'Your Partner'}
+                <p className="text-xs text-accent mb-1">
+                  {partner?.display_name || 'Your partner'}
                 </p>
                 <p className="text-sm text-fg whitespace-pre-wrap">
                   {partnerSubmitted.answer}
@@ -527,7 +528,7 @@ export function HomeTab({
               <div className="rounded-xl bg-page border border-dashed border-line p-4 text-center">
                 <Lock className="w-4 h-4 text-accent mx-auto mb-1.5" />
                 <p className="text-xs text-muted">
-                  Sealed. Waiting for {partner?.display_name || 'your partner'} to answer so both reveal together.
+                  Saved. Waiting for {partner?.display_name || 'your partner'}.
                 </p>
               </div>
             )}
@@ -535,30 +536,27 @@ export function HomeTab({
         )}
       </section>
 
-      {/* 4. LIVE PULSE — MOOD & SOCIAL BATTERY */}
+      {/* 4. PULSE */}
       <section className="surface-card rounded-2xl p-5">
         <h2 className="font-display text-2xl font-semibold text-fg mb-3">
-          Today&apos;s Pulse
+          Pulse
         </h2>
 
         {partner && partnerCheckin && (
-          <div className="mb-4 rounded-xl bg-raised border border-line p-3.5 flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs text-accent font-medium">
-                {partner.display_name} right now
-              </p>
-              <p className="text-xs text-muted mt-0.5">
-                Mood {moodEmojis[partnerCheckin.mood - 1]} &middot; Energy {partnerCheckin.energy}/5 &middot; Battery {partnerCheckin.social_battery}/5
-              </p>
-            </div>
-            <span className="text-2xl">{moodEmojis[partnerCheckin.mood - 1]}</span>
+          <div className="mb-4 rounded-xl bg-raised border border-line p-3.5">
+            <p className="text-xs text-accent font-medium">
+              {partner.display_name} right now
+            </p>
+            <p className="text-xs text-muted mt-0.5 tabular-nums">
+              Mood {partnerCheckin.mood}/5, Energy {partnerCheckin.energy}/5, Battery {partnerCheckin.social_battery}/5
+            </p>
           </div>
         )}
 
         <div className="space-y-3 text-xs">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-28">
-              <Smile className="w-3.5 h-3.5 text-accent" /> Mood {moodEmojis[mood - 1]}
+            <span className="text-muted flex items-center gap-1.5 w-24">
+              <Smile className="w-3.5 h-3.5 text-accent" /> Mood
             </span>
             <input
               type="range"
@@ -568,12 +566,12 @@ export function HomeTab({
               onChange={(e) => setMood(Number(e.target.value))}
               className="flex-1 accent-accent min-h-[44px]"
             />
-            <span className="w-6 text-right text-fg tabular-nums">{mood}</span>
+            <span className="w-8 text-right text-fg tabular-nums">{mood}/5</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-28">
-              <Sparkles className="w-3.5 h-3.5 text-accent" /> Energy
+            <span className="text-muted flex items-center gap-1.5 w-24">
+              <Activity className="w-3.5 h-3.5 text-accent" /> Energy
             </span>
             <input
               type="range"
@@ -583,11 +581,11 @@ export function HomeTab({
               onChange={(e) => setEnergy(Number(e.target.value))}
               className="flex-1 accent-accent min-h-[44px]"
             />
-            <span className="w-6 text-right text-fg tabular-nums">{energy}</span>
+            <span className="w-8 text-right text-fg tabular-nums">{energy}/5</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-muted flex items-center gap-1.5 w-28">
+            <span className="text-muted flex items-center gap-1.5 w-24">
               <Battery className="w-3.5 h-3.5 text-accent" /> Battery
             </span>
             <input
@@ -598,7 +596,7 @@ export function HomeTab({
               onChange={(e) => setBattery(Number(e.target.value))}
               className="flex-1 accent-accent min-h-[44px]"
             />
-            <span className="w-6 text-right text-fg tabular-nums">{battery}</span>
+            <span className="w-8 text-right text-fg tabular-nums">{battery}/5</span>
           </div>
         </div>
 
@@ -609,10 +607,10 @@ export function HomeTab({
         >
           {checkinSaved ? (
             <>
-              <Check className="w-3.5 h-3.5 text-accent" /> Pulse Updated
+              <Check className="w-3.5 h-3.5 text-accent" /> Pulse saved
             </>
           ) : (
-            'Share My Pulse'
+            'Save pulse'
           )}
         </button>
       </section>
