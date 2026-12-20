@@ -74,10 +74,10 @@ export function LettersTab({
 
   return (
     <div className="space-y-5 pb-8">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-royal text-3xl font-semibold gold-text">Sealed Letters</h2>
-          <p className="text-xs text-[#cfc5dc]/75">
+          <h2 className="font-display text-3xl font-semibold text-fg">Sealed Letters</h2>
+          <p className="text-xs text-muted">
             Time-locked in the database until the exact date you choose.
           </p>
         </div>
@@ -87,7 +87,7 @@ export function LettersTab({
             if (!composing) setUnlockDate(getTodayIsoInTimezone(coupleTimezone));
             setComposing((v) => !v);
           }}
-          className="gold-btn rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] btn-primary rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Seal Letter
         </button>
@@ -96,16 +96,17 @@ export function LettersTab({
       {composing && (
         <form
           onSubmit={handleSealLetter}
-          className="royal-card rounded-3xl p-5 space-y-3.5 animate-fade-in"
+          className="surface-card rounded-2xl p-5 space-y-3.5 animate-fade-in"
         >
           <div className="flex items-center justify-between">
-            <p className="font-royal text-xl text-[#f6e2b3]">
+            <p className="font-display text-xl text-fg">
               Write for {partner?.display_name || 'your partner'}
             </p>
             <button
               type="button"
               onClick={() => setComposing(false)}
-              className="text-white/50 hover:text-white cursor-pointer"
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-muted hover:text-fg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -116,10 +117,10 @@ export function LettersTab({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Envelope title (e.g., Open on your birthday)"
-            className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/25 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30"
+            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
           />
           <div>
-            <label className="block text-[11px] uppercase tracking-wider text-[#e6c27a]/80 mb-1">
+            <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
               Unlock Date
             </label>
             <input
@@ -127,7 +128,7 @@ export function LettersTab({
               required
               value={unlockDate}
               onChange={(e) => setUnlockDate(e.target.value)}
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/25 px-3.5 py-2.5 text-sm text-white"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg focus:border-accent"
             />
           </div>
           <textarea
@@ -136,12 +137,12 @@ export function LettersTab({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Pour your heart out here..."
-            className="w-full rounded-2xl bg-black/40 border border-[#e6c27a]/25 p-3.5 text-sm text-white placeholder:text-white/30"
+            className="w-full rounded-xl bg-page border border-line p-3.5 text-base text-fg placeholder:text-muted focus:border-accent"
           />
           <button
             type="submit"
             disabled={saving}
-            className="w-full gold-btn rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
             {saving ? 'Pressing Wax Seal...' : 'Seal & Lock Until Date'}
           </button>
@@ -151,7 +152,7 @@ export function LettersTab({
       {/* Waiting to Unlock */}
       {incomingLocked.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#e6c27a]/80">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
             Waiting for Their Day
           </p>
           {incomingLocked.map((env) => {
@@ -159,20 +160,20 @@ export function LettersTab({
             return (
               <div
                 key={env.id}
-                className="royal-card rounded-2xl p-4 flex items-center justify-between gap-3 border-dashed"
+                className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 border-dashed"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-rose-950/70 border border-[#e6c27a]/40 flex items-center justify-center shrink-0">
-                    <Lock className="w-4 h-4 text-[#f3d79b]" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-full bg-accent-alt border border-line flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4 text-fg" />
                   </div>
-                  <div>
-                    <p className="font-royal text-xl text-[#fdf8ee]">{env.title}</p>
-                    <p className="text-xs text-[#cfc5dc]/70">
-                      From {partner?.display_name || 'your partner'} · unlocks {env.unlock_date}
+                  <div className="min-w-0">
+                    <p className="font-display text-xl text-fg truncate">{env.title}</p>
+                    <p className="text-xs text-muted">
+                      From {partner?.display_name || 'your partner'} &middot; unlocks {env.unlock_date}
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#e6c27a]/15 text-[#f3d79b] shrink-0 flex items-center gap-1">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-raised border border-line text-accent shrink-0 flex items-center gap-1 tabular-nums">
                   <Clock className="w-3 h-3" /> {left}d
                 </span>
               </div>
@@ -183,12 +184,12 @@ export function LettersTab({
 
       {/* Unlocked Letters for You */}
       <section className="space-y-2.5">
-        <p className="text-[11px] uppercase tracking-[0.22em] text-[#e6c27a]/80">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
           Unlocked For You
         </p>
         {incomingUnlocked.length === 0 ? (
-          <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
-            <Mail className="w-6 h-6 text-[#e6c27a]/50 mx-auto mb-2" />
+          <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+            <Mail className="w-6 h-6 text-accent mx-auto mb-2" />
             No unlocked letters from {partner?.display_name || 'your partner'} yet.
           </div>
         ) : (
@@ -199,20 +200,20 @@ export function LettersTab({
                 key={env.id}
                 type="button"
                 onClick={() => full && setReading(full)}
-                className="w-full text-left royal-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-[#e6c27a]/60 transition cursor-pointer"
+                className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full royal-seal flex items-center justify-center shrink-0">
-                    <Unlock className="w-4 h-4 text-[#f3d79b]" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-full emblem-ring flex items-center justify-center shrink-0">
+                    <Unlock className="w-4 h-4 text-accent" />
                   </div>
-                  <div>
-                    <p className="font-royal text-xl text-[#fdf8ee]">{env.title}</p>
-                    <p className="text-xs text-[#cfc5dc]/70">
-                      Unlocked {env.unlock_date} · Tap to read
+                  <div className="min-w-0">
+                    <p className="font-display text-xl text-fg truncate">{env.title}</p>
+                    <p className="text-xs text-muted">
+                      Unlocked {env.unlock_date} &middot; Tap to read
                     </p>
                   </div>
                 </div>
-                <Sparkles className="w-4 h-4 text-[#e6c27a] shrink-0" />
+                <Sparkles className="w-4 h-4 text-accent shrink-0" />
               </button>
             );
           })
@@ -222,7 +223,7 @@ export function LettersTab({
       {/* Letters You Sealed */}
       {mySent.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#e6c27a]/80">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-muted">
             Letters You Sealed
           </p>
           {mySent.map((env) => {
@@ -232,15 +233,15 @@ export function LettersTab({
                 key={env.id}
                 type="button"
                 onClick={() => full && setReading(full)}
-                className="w-full text-left rounded-2xl bg-black/30 border border-[#e6c27a]/15 p-3.5 flex items-center justify-between gap-3 hover:border-[#e6c27a]/40 cursor-pointer"
+                className="w-full min-h-[44px] text-left rounded-2xl bg-surface border border-line p-3.5 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
               >
-                <div>
-                  <p className="text-sm font-medium text-[#f6efe2]">{env.title}</p>
-                  <p className="text-[11px] text-[#cfc5dc]/65">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-fg truncate">{env.title}</p>
+                  <p className="text-xs text-muted">
                     {env.is_unlocked ? 'Unlocked' : `Sealed until ${env.unlock_date}`}
                   </p>
                 </div>
-                <span className="text-[11px] text-[#e6c27a]">
+                <span className="text-xs text-accent shrink-0">
                   {env.is_unlocked ? 'Opened' : 'Locked'}
                 </span>
               </button>
@@ -251,31 +252,32 @@ export function LettersTab({
 
       {/* Letter Reading Modal */}
       {reading && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-lg royal-card rounded-3xl p-6 sm:p-8 max-h-[85vh] overflow-y-auto animate-fade-in">
+        <div className="fixed inset-0 z-50 bg-page/90 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg surface-card rounded-2xl p-6 sm:p-8 max-h-[85vh] overflow-y-auto animate-fade-in">
             <div className="flex items-start justify-between gap-3 mb-4">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.25em] text-[#e6c27a]">
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-accent">
                   {reading.sender_id === me.id
                     ? 'Sealed by You'
                     : `From ${partner?.display_name || 'Your Partner'}`}
                 </p>
-                <h3 className="font-royal text-3xl gold-text font-semibold mt-0.5">
+                <h3 className="font-display text-3xl text-fg font-semibold mt-0.5">
                   {reading.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setReading(null)}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white cursor-pointer"
+                aria-label="Close"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-fg cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="border-t border-[#e6c27a]/20 pt-5 text-sm leading-relaxed text-[#f6efe2]/95 whitespace-pre-wrap">
+            <div className="border-t border-line pt-5 text-sm leading-relaxed text-fg whitespace-pre-wrap">
               {reading.body}
             </div>
-            <p className="mt-6 text-[11px] text-[#cfc5dc]/55 text-right">
+            <p className="mt-6 text-xs text-muted text-right">
               Unlock date: {reading.unlock_date}
             </p>
           </div>

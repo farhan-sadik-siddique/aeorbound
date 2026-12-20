@@ -242,19 +242,19 @@ export function CareTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-royal text-3xl font-semibold gold-text">Care &amp; Rhythm</h2>
-        <p className="text-xs text-[#cfc5dc]/75">
+        <h2 className="font-display text-3xl font-semibold text-fg">Care &amp; Rhythm</h2>
+        <p className="text-xs text-muted">
           Understanding each other&apos;s seasons, needs, and gentle playbooks.
         </p>
       </div>
 
       {/* Sub-tabs */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/40 border border-[#e6c27a]/15">
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-page border border-line">
         <button
           type="button"
           onClick={() => setSection('phases')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            section === 'phases' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            section === 'phases' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Moon className="w-3.5 h-3.5" /> The 4 Phases
@@ -262,8 +262,8 @@ export function CareTab({
         <button
           type="button"
           onClick={() => setSection('manuals')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            section === 'manuals' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            section === 'manuals' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Heart className="w-3.5 h-3.5" /> Partner Manuals
@@ -273,20 +273,20 @@ export function CareTab({
       {section === 'phases' && (
         <div className="space-y-4">
           {/* Status Banner */}
-          <div className="royal-card rounded-3xl p-5">
+          <div className="surface-card rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-[#e6c27a]">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
                   Current Rhythm
                 </p>
                 {status ? (
                   <>
-                    <h3 className="font-royal text-3xl text-[#fdf8ee] font-semibold mt-0.5">
+                    <h3 className="font-display text-3xl text-fg font-semibold mt-0.5">
                       {isIrregular
                         ? `Day ${status.cycleDay}`
                         : DEFAULT_PHASE_PLAYBOOKS[status.activePhase].label}
                     </h3>
-                    <p className="text-xs text-[#cfc5dc]/80 mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {isIrregular
                         ? 'Irregular-cycle mode on — relying on logged signals instead of fixed dates.'
                         : `Cycle Day ${status.cycleDay} · Rolling avg ${status.avgLength} days${
@@ -297,7 +297,7 @@ export function CareTab({
                     </p>
                   </>
                 ) : (
-                  <p className="text-sm text-[#cfc5dc]/80 mt-1">
+                  <p className="text-sm text-muted mt-1">
                     Log a period start date to unlock adaptive 4-phase tracking.
                   </p>
                 )}
@@ -308,18 +308,18 @@ export function CareTab({
                   if (!showLogForm) setPeriodStart(getTodayIsoInTimezone(coupleTimezone));
                   setShowLogForm((v) => !v);
                 }}
-                className="gold-btn px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Log Period
               </button>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-[11px] text-[#cfc5dc]/80 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-muted min-h-[44px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={me.irregular_cycle_mode}
                 onChange={handleToggleIrregular}
-                className="accent-[#e6c27a]"
+                className="accent-accent w-4 h-4"
               />
               Irregular-cycle mode (helpful for PCOS or varying cycles)
             </label>
@@ -327,11 +327,11 @@ export function CareTab({
             {showLogForm && (
               <form
                 onSubmit={handleAddPeriod}
-                className="mt-4 pt-4 border-t border-[#e6c27a]/15 space-y-3 animate-fade-in"
+                className="mt-4 pt-4 border-t border-line space-y-3 animate-fade-in"
               >
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                    <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
                       Start Date
                     </label>
                     <input
@@ -339,11 +339,11 @@ export function CareTab({
                       required
                       value={periodStart}
                       onChange={(e) => setPeriodStart(e.target.value)}
-                      className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+                      className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                    <label className="block text-[11px] uppercase tracking-wider text-muted mb-1">
                       Flow
                     </label>
                     <select
@@ -351,7 +351,7 @@ export function CareTab({
                       onChange={(e) =>
                         setPeriodFlow(e.target.value as 'light' | 'medium' | 'heavy' | 'spotting')
                       }
-                      className="w-full rounded-xl bg-[#140c24] border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+                      className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                     >
                       <option value="spotting">Spotting</option>
                       <option value="light">Light</option>
@@ -365,11 +365,11 @@ export function CareTab({
                   value={periodNotes}
                   onChange={(e) => setPeriodNotes(e.target.value)}
                   placeholder="Optional note..."
-                  className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                 />
                 <button
                   type="submit"
-                  className="w-full gold-btn py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="w-full min-h-[44px] btn-primary py-2.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Save Period Entry
                 </button>
@@ -391,23 +391,23 @@ export function CareTab({
                     setSelectedPhase(pk);
                     setEditingPlaybook(false);
                   }}
-                  className={`text-left rounded-2xl p-3 border transition cursor-pointer ${
+                  className={`min-h-[44px] text-left rounded-xl p-3 border transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                     isSelected
-                      ? 'bg-[#2a194d]/90 border-[#e6c27a]'
-                      : 'bg-black/30 border-[#e6c27a]/15 hover:border-[#e6c27a]/40'
+                      ? 'bg-raised border-accent'
+                      : 'bg-surface border-line hover:border-accent'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#fdf8ee]">
+                    <span className="text-xs font-semibold text-fg">
                       {info.label.replace(' Phase', '')}
                     </span>
                     {isCurrent && (
-                      <span className="text-[9px] uppercase px-1.5 py-0.5 rounded-full bg-[#e6c27a] text-[#140b24] font-bold">
+                      <span className="text-[10px] uppercase px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-semibold">
                         Now
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-[#cfc5dc]/70 mt-0.5">{info.daysHint}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{info.daysHint}</p>
                 </button>
               );
             })}
@@ -415,21 +415,22 @@ export function CareTab({
 
           {/* Selected Phase Playbook Details */}
           <div
-            className={`rounded-3xl p-5 bg-gradient-to-br border ${currentPhaseInfo.color}`}
+            className={`surface-card rounded-2xl p-5 border ${currentPhaseInfo.color}`}
           >
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 gap-2">
               <div>
-                <h4 className="font-royal text-2xl text-[#fdf8ee] font-semibold">
+                <h4 className="font-display text-2xl text-fg font-semibold">
                   {currentPhaseInfo.label} Playbook
                 </h4>
-                <p className="text-[11px] text-[#e6c27a]/80">
+                <p className="text-xs text-muted">
                   Personalized care guide — tap edit to tailor to her
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openPlaybookEditor(selectedPhase)}
-                className="p-2 rounded-xl bg-black/30 text-[#f3d79b] hover:bg-black/50 cursor-pointer"
+                aria-label="Edit playbook"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer shrink-0"
               >
                 <Edit3 className="w-4 h-4" />
               </button>
@@ -438,48 +439,48 @@ export function CareTab({
             {editingPlaybook ? (
               <form onSubmit={handleSavePlaybook} className="space-y-2.5 text-xs">
                 <div>
-                  <label className="text-[#e6c27a] block mb-1">How it usually feels</label>
+                  <label className="text-accent block mb-1">How it usually feels</label>
                   <input
                     value={pbVibe}
                     onChange={(e) => setPbVibe(e.target.value)}
-                    className="w-full rounded-xl bg-black/45 border border-[#e6c27a]/25 px-3 py-2 text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="text-[#e6c27a] block mb-1">Comfort foods &amp; cravings</label>
+                  <label className="text-accent block mb-1">Comfort foods &amp; cravings</label>
                   <input
                     value={pbCravings}
                     onChange={(e) => setPbCravings(e.target.value)}
-                    className="w-full rounded-xl bg-black/45 border border-[#e6c27a]/25 px-3 py-2 text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="text-[#e6c27a] block mb-1">What helps most</label>
+                  <label className="text-accent block mb-1">What helps most</label>
                   <input
                     value={pbHelps}
                     onChange={(e) => setPbHelps(e.target.value)}
-                    className="w-full rounded-xl bg-black/45 border border-[#e6c27a]/25 px-3 py-2 text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                   />
                 </div>
                 <div>
-                  <label className="text-[#e6c27a] block mb-1">What to avoid</label>
+                  <label className="text-accent block mb-1">What to avoid</label>
                   <input
                     value={pbAvoid}
                     onChange={(e) => setPbAvoid(e.target.value)}
-                    className="w-full rounded-xl bg-black/45 border border-[#e6c27a]/25 px-3 py-2 text-white"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                   />
                 </div>
                 <div className="flex gap-2 justify-end pt-1">
                   <button
                     type="button"
                     onClick={() => setEditingPlaybook(false)}
-                    className="px-3 py-2 rounded-xl bg-white/10 text-white cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-xl btn-secondary cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="gold-btn px-4 py-2 rounded-xl font-semibold cursor-pointer"
+                    className="min-h-[44px] btn-primary px-4 py-2 rounded-xl font-semibold cursor-pointer"
                   >
                     Save Playbook
                   </button>
@@ -487,27 +488,27 @@ export function CareTab({
               </form>
             ) : (
               <div className="space-y-2.5 text-xs">
-                <div className="rounded-xl bg-black/30 p-3">
-                  <p className="text-[#e6c27a] font-semibold mb-0.5">Rhythm</p>
-                  <p className="text-[#f6efe2]/90">
+                <div className="rounded-xl bg-raised border border-line p-3">
+                  <p className="text-accent font-semibold mb-0.5">Rhythm</p>
+                  <p className="text-fg">
                     {currentCustom?.vibe || currentPhaseInfo.vibe}
                   </p>
                 </div>
-                <div className="rounded-xl bg-black/30 p-3">
-                  <p className="text-[#e6c27a] font-semibold mb-0.5">Cravings &amp; Comfort</p>
-                  <p className="text-[#f6efe2]/90">
+                <div className="rounded-xl bg-raised border border-line p-3">
+                  <p className="text-accent font-semibold mb-0.5">Cravings &amp; Comfort</p>
+                  <p className="text-fg">
                     {currentCustom?.cravings || currentPhaseInfo.cravings}
                   </p>
                 </div>
-                <div className="rounded-xl bg-black/30 p-3">
-                  <p className="text-[#e6c27a] font-semibold mb-0.5">How to Show Up</p>
-                  <p className="text-[#f6efe2]/90">
+                <div className="rounded-xl bg-raised border border-line p-3">
+                  <p className="text-accent font-semibold mb-0.5">How to Show Up</p>
+                  <p className="text-fg">
                     {currentCustom?.helps || currentPhaseInfo.helps}
                   </p>
                 </div>
-                <div className="rounded-xl bg-black/30 p-3">
-                  <p className="text-rose-300 font-semibold mb-0.5">Gentle Reminder (Avoid)</p>
-                  <p className="text-[#f6efe2]/90">
+                <div className="rounded-xl bg-raised border border-accent-alt p-3">
+                  <p className="text-fg font-semibold mb-0.5">Gentle Reminder (Avoid)</p>
+                  <p className="text-muted">
                     {currentCustom?.avoid || currentPhaseInfo.avoid}
                   </p>
                 </div>
@@ -516,11 +517,11 @@ export function CareTab({
           </div>
 
           {/* Today's Symptoms */}
-          <div className="royal-card rounded-3xl p-5">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a] mb-2.5 flex items-center gap-1.5">
+          <div className="surface-card rounded-2xl p-5">
+            <p className="text-xs uppercase tracking-wider text-accent mb-2.5 flex items-center gap-1.5">
               <Droplets className="w-3.5 h-3.5" /> Today&apos;s Feelings &amp; Symptoms
             </p>
-            <div className="flex flex-wrap gap-1.5 mb-3">
+            <div className="flex flex-wrap gap-2 mb-3">
               {SYMPTOM_TAGS.map((tag) => {
                 const active = todayTags.includes(tag);
                 return (
@@ -528,10 +529,10 @@ export function CareTab({
                     key={tag}
                     type="button"
                     onClick={() => toggleSymptomTag(tag)}
-                    className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
                       active
-                        ? 'gold-btn font-semibold border-transparent'
-                        : 'bg-black/35 border-[#e6c27a]/20 text-[#cfc5dc]'
+                        ? 'btn-primary font-semibold'
+                        : 'bg-raised border-line text-fg hover:border-accent'
                     }`}
                   >
                     {tag}
@@ -542,11 +543,11 @@ export function CareTab({
             <button
               type="button"
               onClick={handleSaveSymptoms}
-              className="w-full py-2.5 rounded-xl bg-[#e6c27a]/15 hover:bg-[#e6c27a]/25 border border-[#e6c27a]/35 text-xs font-semibold text-[#f6e2b3] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {symptomSaved ? (
                 <>
-                  <Check className="w-3.5 h-3.5" /> Saved
+                  <Check className="w-3.5 h-3.5 text-accent" /> Saved
                 </>
               ) : (
                 'Save Today’s Symptoms'
@@ -554,14 +555,14 @@ export function CareTab({
             </button>
 
             {symptoms.length > 0 && (
-              <div className="mt-4 pt-3 border-t border-[#e6c27a]/15 space-y-1.5">
-                <p className="text-[10px] uppercase tracking-wider text-[#cfc5dc]/60">
+              <div className="mt-4 pt-3 border-t border-line space-y-1.5">
+                <p className="text-[11px] uppercase tracking-wider text-muted">
                   Recent Logs
                 </p>
                 {symptoms.slice(0, 4).map((s) => (
-                  <div key={s.id} className="text-[11px] flex justify-between gap-2 text-[#cfc5dc]/85">
-                    <span className="text-[#e6c27a]">{s.log_date}</span>
-                    <span className="truncate">{s.symptoms.join(', ') || 'No tags'}</span>
+                  <div key={s.id} className="text-xs flex justify-between gap-2 text-muted">
+                    <span className="text-accent tabular-nums">{s.log_date}</span>
+                    <span className="truncate text-fg">{s.symptoms.join(', ') || 'No tags'}</span>
                   </div>
                 ))}
               </div>
@@ -570,31 +571,32 @@ export function CareTab({
 
           {/* Logged Cycle History */}
           {cycleEvents.length > 0 && (
-            <div className="royal-card rounded-3xl p-4 space-y-2">
-              <p className="text-[11px] uppercase tracking-wider text-[#e6c27a]">
+            <div className="surface-card rounded-2xl p-4 space-y-2">
+              <p className="text-[11px] uppercase tracking-wider text-accent">
                 Logged Cycle Dates
               </p>
               {cycleEvents.slice(0, 6).map((ce) => (
                 <div
                   key={ce.id}
-                  className="flex items-center justify-between text-xs bg-black/30 rounded-xl px-3 py-2"
+                  className="flex items-center justify-between text-xs bg-raised border border-line rounded-xl px-3 py-2"
                 >
                   <div>
-                    <span className="text-[#f6efe2] font-medium">{ce.start_date}</span>
+                    <span className="text-fg font-medium tabular-nums">{ce.start_date}</span>
                     {ce.flow && (
-                      <span className="ml-2 text-[10px] uppercase text-[#e6c27a]/80">
+                      <span className="ml-2 text-[11px] uppercase text-accent">
                         {ce.flow}
                       </span>
                     )}
                     {ce.notes && (
-                      <p className="text-[11px] text-[#cfc5dc]/65">{ce.notes}</p>
+                      <p className="text-xs text-muted">{ce.notes}</p>
                     )}
                   </div>
                   {ce.owner_id === me.id && (
                     <button
                       type="button"
                       onClick={() => void handleDeletePeriod(ce.id)}
-                      className="text-rose-300/70 hover:text-rose-200 cursor-pointer"
+                      aria-label={`Delete cycle entry ${ce.start_date}`}
+                      className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -613,10 +615,10 @@ export function CareTab({
             <button
               type="button"
               onClick={() => setViewingOwner('me')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 viewingOwner === 'me'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
               My Manual ({me.display_name})
@@ -624,48 +626,49 @@ export function CareTab({
             <button
               type="button"
               onClick={() => setViewingOwner('partner')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 viewingOwner === 'partner'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
               {partner ? `${partner.display_name}’s Manual` : 'Partner’s Manual'}
             </button>
           </div>
 
-          <p className="text-[11px] text-[#cfc5dc]/70 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#e6c27a] shrink-0" />
+          <p className="text-xs text-muted flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
             Items under &ldquo;What helps when I am overwhelmed&rdquo; appear automatically when you send an Overwhelmed Spark.
           </p>
 
           {displayedManuals.length === 0 ? (
-            <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+            <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
               No manual entries found yet.
             </div>
           ) : (
             displayedManuals.map((sec) => {
               const isMine = sec.owner_id === me.id;
               return (
-                <div key={sec.id} className="royal-card rounded-2xl p-4 space-y-2.5">
-                  <h4 className="font-royal text-xl text-[#f6e2b3] font-semibold">
+                <div key={sec.id} className="surface-card rounded-2xl p-4 space-y-2.5">
+                  <h4 className="font-display text-xl text-fg font-semibold">
                     {sec.title}
                   </h4>
                   {sec.items.length === 0 ? (
-                    <p className="text-xs text-[#cfc5dc]/50 italic">Nothing written yet.</p>
+                    <p className="text-xs text-muted italic">Nothing written yet.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {sec.items.map((item, idx) => (
                         <li
                           key={`${sec.id}-${idx}`}
-                          className="flex items-start justify-between gap-2 text-xs bg-black/30 rounded-xl px-3 py-2 text-[#f6efe2]"
+                          className="flex items-start justify-between gap-2 text-xs bg-raised border border-line rounded-xl px-3 py-2 text-fg"
                         >
-                          <span>• {item}</span>
+                          <span className="py-1">&bull; {item}</span>
                           {isMine && (
                             <button
                               type="button"
                               onClick={() => void handleRemoveManualItem(sec, idx)}
-                              className="text-rose-300/60 hover:text-rose-200 shrink-0 cursor-pointer"
+                              aria-label={`Remove ${item}`}
+                              className="min-w-[36px] min-h-[36px] flex items-center justify-center text-muted hover:text-fg shrink-0 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -690,12 +693,12 @@ export function CareTab({
                           }
                         }}
                         placeholder="Add something true about you..."
-                        className="flex-1 rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white placeholder:text-white/30"
+                        className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                       />
                       <button
                         type="button"
                         onClick={() => void handleAddManualItem(sec)}
-                        className="gold-btn px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                        className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                       >
                         Add
                       </button>

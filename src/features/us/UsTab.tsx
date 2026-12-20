@@ -227,19 +227,19 @@ export function UsTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-royal text-3xl font-semibold gold-text">Our World</h2>
-        <p className="text-xs text-[#cfc5dc]/75">
+        <h2 className="font-display text-3xl font-semibold text-fg">Our World</h2>
+        <p className="text-xs text-muted">
           Special days, everything to know by heart, and your hidden gift vault.
         </p>
       </div>
 
       {/* Sub-tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/40 border border-[#e6c27a]/15">
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-page border border-line">
         <button
           type="button"
           onClick={() => setSubTab('days')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'days' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'days' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Calendar className="w-3.5 h-3.5" /> Dates
@@ -247,8 +247,8 @@ export function UsTab({
         <button
           type="button"
           onClick={() => setSubTab('knowme')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'knowme' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'knowme' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <User className="w-3.5 h-3.5" /> Know Me
@@ -256,8 +256,8 @@ export function UsTab({
         <button
           type="button"
           onClick={() => setSubTab('vault')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'vault' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'vault' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Gift className="w-3.5 h-3.5" /> Secret Vault
@@ -267,8 +267,8 @@ export function UsTab({
       {/* 1. SPECIAL DAYS & BIRTHDAYS */}
       {subTab === 'days' && (
         <div className="space-y-4">
-          <form onSubmit={handleAddMilestone} className="royal-card rounded-3xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
+          <form onSubmit={handleAddMilestone} className="surface-card rounded-2xl p-4 space-y-3">
+            <p className="text-xs uppercase tracking-wider text-accent">
               Add Birthday, Anniversary, or First
             </p>
             <input
@@ -277,7 +277,7 @@ export function UsTab({
               value={mTitle}
               onChange={(e) => setMTitle(e.target.value)}
               placeholder="e.g., Her Birthday, First Date, Anniversary"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -285,12 +285,12 @@ export function UsTab({
                 required
                 value={mDate}
                 onChange={(e) => setMDate(e.target.value)}
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               />
               <select
                 value={mCategory}
                 onChange={(e) => setMCategory(e.target.value)}
-                className="rounded-xl bg-[#140c24] border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               >
                 <option value="anniversary">Anniversary</option>
                 <option value="birthday">Birthday</option>
@@ -298,18 +298,18 @@ export function UsTab({
                 <option value="trip">Trip / Date</option>
               </select>
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#cfc5dc]/80 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-muted min-h-[44px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={mRecurring}
                 onChange={(e) => setMRecurring(e.target.checked)}
-                className="accent-[#e6c27a]"
+                className="accent-accent w-4 h-4"
               />
               Repeats every year
             </label>
             <button
               type="submit"
-              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add Special Day
             </button>
@@ -317,7 +317,7 @@ export function UsTab({
 
           <div className="space-y-2.5">
             {sortedMilestones.length === 0 ? (
-              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
                 Add both of your birthdays, your anniversary, and favorite firsts above.
               </div>
             ) : (
@@ -326,17 +326,17 @@ export function UsTab({
                 return (
                   <div
                     key={m.id}
-                    className="royal-card rounded-2xl p-4 flex items-center justify-between gap-3"
+                    className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <span className="text-[10px] uppercase tracking-widest text-[#e6c27a]">
+                    <div className="min-w-0">
+                      <span className="text-[11px] uppercase tracking-wider text-accent">
                         {m.category}
                       </span>
-                      <p className="font-royal text-xl text-[#fdf8ee] font-semibold">{m.title}</p>
-                      <p className="text-xs text-[#cfc5dc]/70">{m.milestone_date}</p>
+                      <p className="font-display text-xl text-fg font-semibold">{m.title}</p>
+                      <p className="text-xs text-muted tabular-nums">{m.milestone_date}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-[#e6c27a]/15 border border-[#e6c27a]/35 text-xs font-semibold text-[#f3d79b]">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="px-3 py-1 rounded-full bg-raised border border-line text-xs font-semibold text-accent tabular-nums">
                         {daysLeft === 0
                           ? 'Today! ✨'
                           : daysLeft > 0
@@ -346,7 +346,8 @@ export function UsTab({
                       <button
                         type="button"
                         onClick={() => void handleDeleteMilestone(m.id)}
-                        className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                        aria-label={`Delete ${m.title}`}
+                        className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -366,10 +367,10 @@ export function UsTab({
             <button
               type="button"
               onClick={() => setKnowOwner('partner')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 knowOwner === 'partner'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
               {partner ? `${partner.display_name}’s Cheat Sheet` : 'Partner’s Sheet'}
@@ -377,10 +378,10 @@ export function UsTab({
             <button
               type="button"
               onClick={() => setKnowOwner('me')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 knowOwner === 'me'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
               Edit Mine ({me.display_name})
@@ -388,27 +389,27 @@ export function UsTab({
           </div>
 
           {knowOwner === 'partner' ? (
-            <div className="royal-card rounded-3xl p-5 space-y-3">
+            <div className="surface-card rounded-2xl p-5 space-y-3">
               {!partner ? (
-                <p className="text-xs text-[#cfc5dc]/70 text-center">No partner linked yet.</p>
+                <p className="text-xs text-muted text-center">No partner linked yet.</p>
               ) : (
                 <>
                   {partner.know_me?.allergies && (
-                    <div className="rounded-2xl bg-rose-950/60 border border-rose-400/40 p-3.5 flex items-start gap-2.5">
-                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                    <div className="rounded-xl bg-accent-alt border border-line p-3.5 flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-fg shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-rose-200 font-semibold">
+                        <p className="text-[11px] uppercase tracking-wider text-fg font-semibold">
                           Allergies / Important
                         </p>
-                        <p className="text-sm text-white">{partner.know_me.allergies}</p>
+                        <p className="text-sm text-fg">{partner.know_me.allergies}</p>
                       </div>
                     </div>
                   )}
 
                   {partner.birthday && (
-                    <div className="rounded-xl bg-black/30 px-3.5 py-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">Birthday</p>
-                      <p className="text-sm text-[#fdf8ee]">{partner.birthday}</p>
+                    <div className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
+                      <p className="text-[11px] uppercase tracking-wider text-accent">Birthday</p>
+                      <p className="text-sm text-fg tabular-nums">{partner.birthday}</p>
                     </div>
                   )}
 
@@ -416,18 +417,18 @@ export function UsTab({
                     const val = partner.know_me?.[f.key];
                     if (!val) return null;
                     return (
-                      <div key={f.key} className="rounded-xl bg-black/30 px-3.5 py-2.5">
-                        <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">
+                      <div key={f.key} className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
+                        <p className="text-[11px] uppercase tracking-wider text-accent">
                           {f.label}
                         </p>
-                        <p className="text-sm text-[#fdf8ee]">{val}</p>
+                        <p className="text-sm text-fg">{val}</p>
                       </div>
                     );
                   })}
 
                   {!partner.birthday &&
                     Object.values(partner.know_me || {}).every((v) => !v) && (
-                      <p className="text-xs text-[#cfc5dc]/65 text-center py-4">
+                      <p className="text-xs text-muted text-center py-4">
                         {partner.display_name} hasn&apos;t filled out their Know Me card yet.
                       </p>
                     )}
@@ -435,21 +436,21 @@ export function UsTab({
               )}
             </div>
           ) : (
-            <form onSubmit={handleSaveKnowMe} className="royal-card rounded-3xl p-5 space-y-3">
+            <form onSubmit={handleSaveKnowMe} className="surface-card rounded-2xl p-5 space-y-3">
               <div>
-                <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                <label className="block text-[11px] uppercase tracking-wider text-accent mb-1">
                   My Birthday
                 </label>
                 <input
                   type="date"
                   value={birthdayDraft}
                   onChange={(e) => setBirthdayDraft(e.target.value)}
-                  className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                 />
               </div>
               {KNOW_ME_FIELDS.map((f) => (
                 <div key={f.key}>
-                  <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                  <label className="block text-[11px] uppercase tracking-wider text-accent mb-1">
                     {f.label}
                   </label>
                   <input
@@ -459,13 +460,13 @@ export function UsTab({
                       setKnowDraft((prev) => ({ ...prev, [f.key]: e.target.value }))
                     }
                     placeholder={f.placeholder}
-                    className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white placeholder:text-white/25"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                   />
                 </div>
               ))}
               <button
                 type="submit"
-                className="w-full gold-btn rounded-xl py-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {knowSaved ? (
                   <>
@@ -483,22 +484,22 @@ export function UsTab({
       {/* 3. SECRET GIFT VAULT — STRICTLY OWNER ONLY */}
       {subTab === 'vault' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-[#1f1338] border border-[#e6c27a]/35 p-3.5 flex items-start gap-2.5">
-            <Lock className="w-4 h-4 text-[#e6c27a] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#f6e2b3]/90">
+          <div className="rounded-xl bg-raised border border-line p-3.5 flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+            <p className="text-xs text-fg">
               <strong>Strictly Invisible to {partner?.display_name || 'Your Partner'}:</strong>{' '}
               Protected at the database level so you can stash gift ideas, rings, or surprises without spoiling anything.
             </p>
           </div>
 
-          <form onSubmit={handleAddVaultItem} className="royal-card rounded-3xl p-4 space-y-2.5">
+          <form onSubmit={handleAddVaultItem} className="surface-card rounded-2xl p-4 space-y-2.5">
             <input
               type="text"
               required
               value={vTitle}
               onChange={(e) => setVTitle(e.target.value)}
               placeholder="Gift idea she/he casually mentioned..."
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -506,14 +507,14 @@ export function UsTab({
                 value={vOccasion}
                 onChange={(e) => setVOccasion(e.target.value)}
                 placeholder="Occasion (Birthday...)"
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <input
                 type="text"
                 value={vBudget}
                 onChange={(e) => setVBudget(e.target.value)}
                 placeholder="Budget (e.g., 3500 BDT)"
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
             </div>
             <input
@@ -521,11 +522,11 @@ export function UsTab({
               value={vNotes}
               onChange={(e) => setVNotes(e.target.value)}
               placeholder="Link, shade, or secret note..."
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
-              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Stash in Secret Vault
             </button>
@@ -533,24 +534,25 @@ export function UsTab({
 
           <div className="space-y-2">
             {vaultItems.length === 0 ? (
-              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
                 Your secret gift vault is empty. Drop ideas whenever they mention loving something.
               </div>
             ) : (
               vaultItems.map((item) => (
                 <div
                   key={item.id}
-                  className={`royal-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
-                    item.purchased ? 'opacity-60' : ''
+                  className={`surface-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
+                    item.purchased ? 'opacity-65' : ''
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => void handleTogglePurchased(item)}
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
+                    aria-label={item.purchased ? 'Mark unpurchased' : 'Mark purchased'}
+                    className={`min-w-[28px] min-h-[28px] mt-0.5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
                       item.purchased
-                        ? 'bg-[#e6c27a] border-[#e6c27a] text-[#140b24]'
-                        : 'border-[#e6c27a]/45'
+                        ? 'bg-accent border-accent text-on-accent'
+                        : 'bg-page border-line'
                     }`}
                   >
                     {item.purchased && <Check className="w-3.5 h-3.5" />}
@@ -558,16 +560,16 @@ export function UsTab({
                   <div className="flex-1 min-w-0">
                     <p
                       className={`text-sm font-medium ${
-                        item.purchased ? 'line-through text-[#cfc5dc]/60' : 'text-[#fdf8ee]'
+                        item.purchased ? 'line-through text-muted' : 'text-fg'
                       }`}
                     >
                       {item.title}
                     </p>
-                    <p className="text-[11px] text-[#e6c27a]/80">
+                    <p className="text-xs text-accent">
                       {[item.occasion, item.budget].filter(Boolean).join(' · ')}
                     </p>
                     {item.notes && (
-                      <p className="text-[11px] text-[#cfc5dc]/70 mt-0.5 break-words">
+                      <p className="text-xs text-muted mt-0.5 break-words">
                         {item.notes}
                       </p>
                     )}
@@ -575,7 +577,8 @@ export function UsTab({
                   <button
                     type="button"
                     onClick={() => void handleDeleteVault(item.id)}
-                    className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                    aria-label={`Delete ${item.title}`}
+                    className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -587,14 +590,14 @@ export function UsTab({
       )}
 
       {/* Couple Timezone */}
-      <form onSubmit={handleSaveTimezone} className="royal-card rounded-3xl p-4 space-y-2.5">
+      <form onSubmit={handleSaveTimezone} className="surface-card rounded-2xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-[#e6c27a] flex items-center gap-1.5">
+          <p className="text-xs uppercase tracking-wider text-accent flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" /> Couple Timezone
           </p>
-          <span className="text-[11px] text-[#cfc5dc]/70">Today: {todayIso}</span>
+          <span className="text-xs text-muted tabular-nums">Today: {todayIso}</span>
         </div>
-        <p className="text-[11px] text-[#cfc5dc]/70">
+        <p className="text-xs text-muted">
           Used for letter unlock dates, Tonight&apos;s Question, and daily logs.
         </p>
         <div className="flex gap-2">
@@ -606,7 +609,7 @@ export function UsTab({
               setTzSaved(false);
               setTzError(null);
             }}
-            className="flex-1 rounded-xl bg-[#140c24] border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+            className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
           >
             {timezoneOptions.map((tz) => (
               <option key={tz} value={tz}>
@@ -617,7 +620,7 @@ export function UsTab({
           <button
             type="submit"
             disabled={tzSaving}
-            className="gold-btn px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             {tzSaved ? (
               <>
@@ -633,7 +636,7 @@ export function UsTab({
         {tzError && (
           <p
             role="alert"
-            className="text-xs text-rose-200 bg-rose-950/60 border border-rose-400/35 rounded-xl px-3 py-2"
+            className="text-xs text-fg bg-accent-alt border border-line rounded-xl px-3 py-2"
           >
             {tzError}
           </p>
@@ -641,7 +644,7 @@ export function UsTab({
       </form>
 
       {/* Space Management */}
-      <div className="pt-4 border-t border-[#e6c27a]/15 flex items-center justify-between gap-2">
+      <div className="pt-4 border-t border-line flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -649,7 +652,7 @@ export function UsTab({
               onLeaveSpace();
             }
           }}
-          className="text-xs text-rose-300/80 hover:text-rose-200 flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
           <Shield className="w-3.5 h-3.5" /> Leave this space
         </button>
@@ -657,7 +660,7 @@ export function UsTab({
         <button
           type="button"
           onClick={onSignOut}
-          className="text-xs text-[#cfc5dc]/75 hover:text-white flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" /> Sign out
         </button>

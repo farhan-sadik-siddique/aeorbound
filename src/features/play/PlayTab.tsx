@@ -18,7 +18,7 @@ interface PlayTabProps {
   partner: Profile | null;
 }
 
-const WHEEL_COLORS = ['#2e1954', '#5c3b1e', '#3c1d59', '#704923', '#241442', '#4c2661', '#69411f', '#311a4f'];
+const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
 export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
   const [subTab, setSubTab] = useState<'jar' | 'coupons' | 'wheel'>('jar');
@@ -97,7 +97,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       setPulledNote(pick);
       setShaking(false);
-    }, 550);
+    }, 300);
   }
 
   async function handleMintCoupon(e: React.FormEvent) {
@@ -166,7 +166,6 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
     setWinner(null);
     const sliceAngle = 360 / activeLabels.length;
     const chosenIndex = Math.floor(Math.random() * activeLabels.length);
-    // Align chosen slice center to top pointer (270deg in SVG coords or 0deg rotated)
     const extraSpins = 5 * 360;
     const targetSliceCenter = chosenIndex * sliceAngle + sliceAngle / 2;
     const finalAngle =
@@ -187,7 +186,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
     const cy = 130;
 
     return (
-      <svg viewBox="0 0 260 260" className="w-64 h-64 drop-shadow-[0_0_24px_rgba(230,194,122,0.2)]">
+      <svg viewBox="0 0 260 260" className="w-64 h-64">
         <g
           style={{
             transformOrigin: '130px 130px',
@@ -209,21 +208,21 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
             const textRad = (midAngle * Math.PI) / 180;
             const tx = cx + r * 0.62 * Math.cos(textRad);
             const ty = cy + r * 0.62 * Math.sin(textRad);
-            const shortLabel = label.length > 14 ? `${label.slice(0, 13)}…` : label;
+            const shortLabel = label.length > 14 ? `${label.slice(0, 13)}...` : label;
 
             return (
               <g key={`${label}-${i}`}>
                 <path
                   d={`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`}
-                  fill={WHEEL_COLORS[i % WHEEL_COLORS.length]}
-                  stroke="#e6c27a"
-                  strokeOpacity="0.45"
-                  strokeWidth="1.2"
+                  fill={WHEEL_FILLS[i % WHEEL_FILLS.length]}
+                  stroke="var(--accent)"
+                  strokeOpacity="0.55"
+                  strokeWidth="1"
                 />
                 <text
                   x={tx}
                   y={ty}
-                  fill="#f7e8c6"
+                  fill="var(--fg)"
                   fontSize="9.5"
                   fontWeight="600"
                   textAnchor="middle"
@@ -235,8 +234,8 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               </g>
             );
           })}
-          <circle cx={cx} cy={cy} r="18" fill="#120922" stroke="#e6c27a" strokeWidth="2.5" />
-          <circle cx={cx} cy={cy} r="6" fill="#e6c27a" />
+          <circle cx={cx} cy={cy} r="18" fill="var(--page)" stroke="var(--accent)" strokeWidth="2" />
+          <circle cx={cx} cy={cy} r="5" fill="var(--accent)" />
         </g>
       </svg>
     );
@@ -245,19 +244,19 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-royal text-3xl font-semibold gold-text">Play &amp; Spoil</h2>
-        <p className="text-xs text-[#cfc5dc]/75">
+        <h2 className="font-display text-3xl font-semibold text-fg">Play &amp; Spoil</h2>
+        <p className="text-xs text-muted">
           Little rituals to keep us laughing, flirting, and choosing together.
         </p>
       </div>
 
       {/* Sub-navigation */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/40 border border-[#e6c27a]/15">
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-page border border-line">
         <button
           type="button"
           onClick={() => setSubTab('jar')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'jar' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'jar' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Heart className="w-3.5 h-3.5" /> Love Jar
@@ -265,8 +264,8 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
         <button
           type="button"
           onClick={() => setSubTab('coupons')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'coupons' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'coupons' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Ticket className="w-3.5 h-3.5" /> Coupons
@@ -274,8 +273,8 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
         <button
           type="button"
           onClick={() => setSubTab('wheel')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'wheel' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'wheel' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Dices className="w-3.5 h-3.5" /> Date Wheel
@@ -285,19 +284,19 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       {/* 1. LOVE JAR */}
       {subTab === 'jar' && (
         <div className="space-y-4">
-          <div className="royal-card rounded-3xl p-6 text-center">
+          <div className="surface-card rounded-2xl p-6 text-center">
             <div
-              className={`mx-auto w-24 h-24 rounded-full royal-seal flex flex-col items-center justify-center mb-3 ${
-                shaking ? 'animate-shake-jar' : ''
+              className={`mx-auto w-24 h-24 rounded-full emblem-ring flex flex-col items-center justify-center mb-3 transition-opacity duration-[var(--duration-fast)] ease-slow ${
+                shaking ? 'opacity-60' : 'opacity-100'
               }`}
             >
-              <Heart className="w-7 h-7 text-[#f3d79b] fill-[#e6c27a]/30" />
-              <span className="text-xs font-bold text-[#f6e2b3] mt-1">{notes.length}</span>
+              <Heart className="w-7 h-7 text-accent" />
+              <span className="text-xs font-semibold text-fg mt-1 tabular-nums">{notes.length}</span>
             </div>
-            <p className="font-royal text-2xl text-[#fdf8ee]">
+            <p className="font-display text-2xl text-fg">
               Jar of Reasons I Love You
             </p>
-            <p className="text-xs text-[#cfc5dc]/70 mt-1 mb-4">
+            <p className="text-xs text-muted mt-1 mb-4">
               Shake it whenever you need a warm reminder.
             </p>
 
@@ -305,28 +304,28 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               type="button"
               onClick={handleShakeJar}
               disabled={notes.length === 0}
-              className="gold-btn px-6 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40"
+              className="min-h-[44px] btn-primary px-6 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
               {shaking ? 'Shaking...' : '✨ Shake the Jar'}
             </button>
 
             {pulledNote && (
-              <div className="mt-5 rounded-2xl bg-gradient-to-br from-[#2b184e]/85 to-[#160d2a]/90 border border-[#e6c27a]/45 p-4 text-left animate-fade-in">
-                <p className="text-[11px] uppercase tracking-wider text-[#e6c27a] mb-1">
+              <div className="mt-5 rounded-xl bg-raised border border-accent p-4 text-left animate-fade-in">
+                <p className="text-[11px] uppercase tracking-wider text-accent mb-1">
                   Written by{' '}
                   {pulledNote.author_id === me.id
                     ? 'You'
                     : partner?.display_name || 'Your Partner'}
                 </p>
-                <p className="font-royal text-2xl text-[#fdf8ee] leading-snug">
+                <p className="font-display text-2xl text-fg leading-snug">
                   &ldquo;{pulledNote.note}&rdquo;
                 </p>
               </div>
             )}
           </div>
 
-          <form onSubmit={handleAddJarNote} className="royal-card rounded-3xl p-4 space-y-2.5">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
+          <form onSubmit={handleAddJarNote} className="surface-card rounded-2xl p-4 space-y-2.5">
+            <p className="text-xs uppercase tracking-wider text-accent">
               Drop a New Note Inside
             </p>
             <textarea
@@ -334,12 +333,12 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="I love the way you..."
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 p-3 text-sm text-white placeholder:text-white/30"
+              className="w-full rounded-xl bg-page border border-line p-3 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
               disabled={!newNote.trim()}
-              className="w-full py-2.5 rounded-xl bg-[#e6c27a]/15 hover:bg-[#e6c27a]/25 border border-[#e6c27a]/35 text-xs font-semibold text-[#f6e2b3] cursor-pointer disabled:opacity-40"
+              className="w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
               Drop Into Jar
             </button>
@@ -350,8 +349,8 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       {/* 2. ROYAL COUPON BOOK */}
       {subTab === 'coupons' && (
         <div className="space-y-4">
-          <form onSubmit={handleMintCoupon} className="royal-card rounded-3xl p-4 space-y-2.5">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
+          <form onSubmit={handleMintCoupon} className="surface-card rounded-2xl p-4 space-y-2.5">
+            <p className="text-xs uppercase tracking-wider text-accent">
               Mint a Royal Coupon for {partner?.display_name || 'Your Partner'}
             </p>
             <input
@@ -359,19 +358,19 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               value={couponTitle}
               onChange={(e) => setCouponTitle(e.target.value)}
               placeholder="e.g., Late-night snack run, no questions asked"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-sm text-white placeholder:text-white/30"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <input
               type="text"
               value={couponDesc}
               onChange={(e) => setCouponDesc(e.target.value)}
               placeholder="Optional fine print (e.g., valid any night this month)"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2 text-xs text-white placeholder:text-white/30"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
               disabled={!couponTitle.trim()}
-              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
             >
               <Plus className="w-3.5 h-3.5" /> Mint Golden Coupon
             </button>
@@ -379,7 +378,7 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
 
           <div className="space-y-2.5">
             {coupons.length === 0 ? (
-              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
                 No coupons minted yet — create your first treat above.
               </div>
             ) : (
@@ -391,38 +390,38 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
                     key={c.id}
                     className={`rounded-2xl p-4 border flex items-center justify-between gap-3 ${
                       redeemed
-                        ? 'bg-black/25 border-white/10 opacity-65'
-                        : 'royal-card border-[#e6c27a]/40'
+                        ? 'bg-surface border-line opacity-70'
+                        : 'surface-card border-accent'
                     }`}
                   >
-                    <div>
-                      <p className="text-[10px] uppercase tracking-widest text-[#e6c27a]">
+                    <div className="min-w-0">
+                      <p className="text-[11px] uppercase tracking-wider text-accent">
                         {isMine
-                          ? `Gift from You`
+                          ? 'Gift from You'
                           : `Gift from ${partner?.display_name || 'Partner'}`}
                       </p>
-                      <p className="font-royal text-xl text-[#fdf8ee] font-semibold">
+                      <p className="font-display text-xl text-fg font-semibold">
                         {c.title}
                       </p>
                       {c.description && (
-                        <p className="text-xs text-[#cfc5dc]/75 mt-0.5">{c.description}</p>
+                        <p className="text-xs text-muted mt-0.5">{c.description}</p>
                       )}
                     </div>
 
                     {redeemed ? (
-                      <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-400/30 text-emerald-200 flex items-center gap-1 shrink-0">
-                        <Check className="w-3 h-3" /> Redeemed
+                      <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-muted flex items-center gap-1 shrink-0">
+                        <Check className="w-3 h-3 text-accent" /> Redeemed
                       </span>
                     ) : !isMine ? (
                       <button
                         type="button"
                         onClick={() => void handleRedeemCoupon(c.id)}
-                        className="gold-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
+                        className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
                       >
                         Redeem
                       </button>
                     ) : (
-                      <span className="text-[11px] text-[#e6c27a]/70 shrink-0">Waiting</span>
+                      <span className="text-xs text-muted shrink-0">Waiting</span>
                     )}
                   </div>
                 );
@@ -435,33 +434,33 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       {/* 3. DATE & FOOD WHEEL */}
       {subTab === 'wheel' && (
         <div className="space-y-4">
-          <div className="royal-card rounded-3xl p-6 flex flex-col items-center">
+          <div className="surface-card rounded-2xl p-6 flex flex-col items-center">
             {/* Pointer */}
-            <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-[#f3d79b] mb-1 drop-shadow" />
+            <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-accent mb-1" />
             {renderWheelSvg()}
 
             <button
               type="button"
               onClick={handleSpin}
               disabled={spinning}
-              className="mt-5 gold-btn px-8 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="mt-5 min-h-[44px] btn-primary px-8 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Sparkles className="w-4 h-4" />
               {spinning ? 'Destiny Spinning...' : 'Spin the Royal Wheel'}
             </button>
 
             {winner && (
-              <div className="mt-4 rounded-2xl bg-[#e6c27a]/15 border border-[#e6c27a]/45 px-5 py-3 text-center animate-fade-in">
-                <p className="text-[10px] uppercase tracking-[0.22em] text-[#e6c27a]">
+              <div className="mt-4 rounded-xl bg-raised border border-accent px-5 py-3 text-center animate-fade-in">
+                <p className="text-[11px] uppercase tracking-[0.2em] text-accent">
                   Tonight&apos;s Winner
                 </p>
-                <p className="font-royal text-2xl text-[#fdf8ee] font-semibold">{winner}</p>
+                <p className="font-display text-2xl text-fg font-semibold">{winner}</p>
               </div>
             )}
           </div>
 
-          <div className="royal-card rounded-3xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
+          <div className="surface-card rounded-2xl p-4 space-y-3">
+            <p className="text-xs uppercase tracking-wider text-accent">
               Customize Our Wheel Spots
             </p>
             <form onSubmit={handleAddWheelOption} className="flex gap-2">
@@ -470,18 +469,18 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
                 value={wheelInput}
                 onChange={(e) => setWheelInput(e.target.value)}
                 placeholder="Add café, dish, movie, or date idea..."
-                className="flex-1 rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <button
                 type="submit"
-                className="gold-btn px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
                 Add
               </button>
             </form>
 
             {wheelOptions.length < 2 && (
-              <p className="text-[11px] text-[#cfc5dc]/65">
+              <p className="text-xs text-muted">
                 Using starter ideas until you add at least 2 of your own spots.
               </p>
             )}
@@ -490,13 +489,14 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
               {wheelOptions.map((opt) => (
                 <span
                   key={opt.id}
-                  className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-black/40 border border-[#e6c27a]/25 text-[#f6efe2]"
+                  className="inline-flex items-center gap-1.5 text-xs pl-3 pr-1 min-h-[36px] rounded-full bg-raised border border-line text-fg"
                 >
                   {opt.label}
                   <button
                     type="button"
                     onClick={() => void handleDeleteWheelOption(opt.id)}
-                    className="text-rose-300/70 hover:text-rose-200 cursor-pointer"
+                    aria-label={`Remove ${opt.label}`}
+                    className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>

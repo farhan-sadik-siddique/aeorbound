@@ -15,14 +15,14 @@ export const SPARK_PRESETS: SparkPreset[] = [
     title: 'I need a hug',
     subtitle: 'Wrap me up, even from miles away',
     emoji: '🤍',
-    accent: 'from-amber-400/30 to-rose-400/20',
+    accent: 'bg-raised border-line',
   },
   {
     key: 'overwhelmed',
     title: 'Overwhelmed',
     subtitle: 'Everything feels loud — check my care guide',
     emoji: '🌙',
-    accent: 'from-indigo-500/30 to-purple-500/20',
+    accent: 'bg-raised border-accent-alt',
     showCareManual: true,
   },
   {
@@ -30,7 +30,7 @@ export const SPARK_PRESETS: SparkPreset[] = [
     title: 'Low battery',
     subtitle: 'Quiet presence, zero pressure tonight',
     emoji: '🕯️',
-    accent: 'from-violet-500/30 to-amber-500/15',
+    accent: 'bg-raised border-line',
     showCareManual: true,
   },
   {
@@ -38,21 +38,21 @@ export const SPARK_PRESETS: SparkPreset[] = [
     title: 'Thinking of you',
     subtitle: 'Just wanted you to feel me right now',
     emoji: '✨',
-    accent: 'from-amber-300/30 to-yellow-500/20',
+    accent: 'bg-raised border-accent',
   },
   {
     key: 'craving',
     title: 'Craving something',
     subtitle: 'Snack emergency or comfort food alert',
     emoji: '🍫',
-    accent: 'from-rose-400/25 to-amber-400/20',
+    accent: 'bg-raised border-line',
   },
   {
     key: 'talk',
     title: 'Want your voice',
     subtitle: 'Call me or stay close when you are free',
     emoji: '👑',
-    accent: 'from-fuchsia-500/25 to-amber-400/20',
+    accent: 'bg-raised border-line',
   },
 ];
 
@@ -101,7 +101,7 @@ export const DEFAULT_PHASE_PLAYBOOKS: Record<PhaseKey, PhasePlaybookItem & { lab
   menstrual: {
     label: 'Menstrual Phase',
     daysHint: 'Usually Days 1–5',
-    color: 'from-rose-950/70 to-purple-950/50 border-rose-400/30',
+    color: 'border-accent-alt',
     vibe: 'Rest, warmth, and extra softness. Starting hypothesis — edit to match her real rhythm.',
     cravings: 'Warm drinks, chocolate, cozy comfort food, heating pad',
     helps: 'Take decisions off her plate, gentle reassurance, quiet cuddles or calm check-ins',
@@ -110,7 +110,7 @@ export const DEFAULT_PHASE_PLAYBOOKS: Record<PhaseKey, PhasePlaybookItem & { lab
   follicular: {
     label: 'Follicular Phase',
     daysHint: 'Usually Days 6–13',
-    color: 'from-emerald-950/50 to-purple-950/50 border-emerald-400/25',
+    color: 'border-line',
     vibe: 'Often a lighter, fresher window — great for new ideas if her energy feels up.',
     cravings: 'Fresh cafés, fun snacks, iced coffee or trying somewhere new',
     helps: 'Playful banter, planning fun outings, daydreaming together',
@@ -119,7 +119,7 @@ export const DEFAULT_PHASE_PLAYBOOKS: Record<PhaseKey, PhasePlaybookItem & { lab
   ovulatory: {
     label: 'Ovulatory Phase',
     daysHint: 'Usually Days 14–16',
-    color: 'from-amber-950/55 to-purple-950/50 border-amber-400/35',
+    color: 'border-accent',
     vibe: 'Mid-cycle window — can be expressive, social, or romantic depending on the month.',
     cravings: 'Dressing up, special dinner spots, sweet treats',
     helps: 'Compliments, quality time, deep late-night talks, romantic effort',
@@ -128,7 +128,7 @@ export const DEFAULT_PHASE_PLAYBOOKS: Record<PhaseKey, PhasePlaybookItem & { lab
   luteal: {
     label: 'Luteal Phase',
     daysHint: 'Usually Days 17–28+',
-    color: 'from-indigo-950/70 to-purple-950/60 border-violet-400/35',
+    color: 'border-line',
     vibe: 'Winding down; some people feel more sensitive, tired, or craving reassurance in the final days.',
     cravings: 'Salty + sweet comfort snacks, tea, cozy blankets',
     helps: 'Extra patience, listening before fixing, reminding her she is deeply loved',
