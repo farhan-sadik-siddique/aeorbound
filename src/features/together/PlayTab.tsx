@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   BookOpen,
-  Ticket,
   Compass,
   Plus,
   Check,
@@ -10,18 +9,30 @@ import {
 import { supabase } from '../../lib/supabase';
 import { recordEvent, slugifyEventId } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
+import { Tabs } from '../../ui';
+import { CardsView } from './CardsView';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
   coupleId: string;
+  todayIso: string;
   me: Profile;
   partner: Profile | null;
 }
 
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
-export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
-  const [subTab, setSubTab] = useState<'reasons' | 'promises' | 'compass'>('reasons');
+type TogetherSubTab = 'cards' | 'reasons' | 'promises' | 'compass';
+
+const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
+  { key: 'cards', label: 'Cards' },
+  { key: 'reasons', label: 'Reasons' },
+  { key: 'promises', label: 'Promises' },
+  { key: 'compass', label: 'Compass' },
+];
+
+export function PlayTab({ coupleId, todayIso, me, partner }: PlayTabProps) {
+  const [subTab, setSubTab] = useState<TogetherSubTab>('cards');
 
   // Reasons
   const [notes, setNotes] = useState<LoveJarNote[]>([]);
@@ -257,35 +268,17 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
       </div>
 
       {/* Sub-navigation */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-page border border-line">
-        <button
-          type="button"
-          onClick={() => setSubTab('reasons')}
-          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'reasons' ? 'btn-primary' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" /> Reasons
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('promises')}
-          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'promises' ? 'btn-primary' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <Ticket className="w-3.5 h-3.5" /> Promises
-        </button>
-        <button
-          type="button"
-          onClick={() => setSubTab('compass')}
-          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'compass' ? 'btn-primary' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <Compass className="w-3.5 h-3.5" /> Compass
-        </button>
-      </div>
+      <Tabs
+        items={TOGETHER_TABS}
+        value={subTab}
+        onChange={setSubTab}
+        ariaLabel="Together sections"
+      />
+
+      {/* 0. CARDS */}
+      {subTab === 'cards' && (
+        <CardsView coupleId={coupleId} todayIso={todayIso} />
+      )}
 
       {/* 1. REASONS */}
       {subTab === 'reasons' && (
