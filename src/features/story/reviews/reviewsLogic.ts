@@ -1,4 +1,4 @@
-import type { AgreementStatus } from '../../../types/stage23';
+import type { AgreementStatus } from '../../../types';
 
 export const MAX_MONTHLY_WENT_WELL = 600;
 export const MAX_MONTHLY_WAS_HARD = 600;

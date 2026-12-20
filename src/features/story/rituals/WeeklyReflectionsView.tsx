@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Check, Lock, Unlock } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import type { Profile } from '../../../types';
-import type { WeeklyReflectionRow } from '../../../types/stage23';
+import type { Profile, WeeklyReflectionRow } from '../../../types';
 import { Button, Card } from '../../../ui';
 import { getMondayWeekStartIso } from './ritualsLogic';
 

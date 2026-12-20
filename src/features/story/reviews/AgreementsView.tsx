@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
-import type { Profile } from '../../../types';
-import type { AgreementConfirmationRow, AgreementRow } from '../../../types/stage23';
+import type { AgreementConfirmationRow, AgreementRow, Profile } from '../../../types';
 import { Button, Card, EmptyState } from '../../../ui';
 import {
   MAX_AGREEMENT_BODY,

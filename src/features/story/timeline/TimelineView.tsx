@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import type { Profile } from '../../../types';
-import type { TimelineEntryRow, TimelineFeedRow } from '../../../types/stage23';
+import type { Profile, TimelineEntryRow, TimelineFeedRow } from '../../../types';
 import { Button, Card, EmptyState } from '../../../ui';
 import {
   TIMELINE_KIND_LABELS,

@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Moon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useNowMs } from '../../lib/ticker';
-import type { Profile } from '../../types';
-import type { GoodnightNoteRow } from '../../types/stage23';
+import type { GoodnightNoteRow, Profile } from '../../types';
 import { Button, Card } from '../../ui';
 
 interface GoodnightCardProps {

@@ -1,5 +1,5 @@
 import { diffCalendarDays } from '../../../lib/dates';
-import type { RepairOutcome, RepairStatus, RepairThreadRow } from '../../../types/stage23';
+import type { RepairOutcome, RepairStatus, RepairThreadRow } from './repairTypes';
 
 export const REPAIR_DISCLAIMER =
   'This is not therapy. If you feel unsafe, contact local emergency services or someone you trust.';
