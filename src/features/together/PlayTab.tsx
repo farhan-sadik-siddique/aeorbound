@@ -7,13 +7,21 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { recordEvent, slugifyEventId } from '../../lib/events';
+import { recordEvent } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
 import { CardsView } from './CardsView';
 import { AccordView } from './AccordView';
 import { AttunementView } from './AttunementView';
 import { HorizonsView } from './HorizonsView';
+import {
+  buildCompassChoicePayload,
+  extractCompassHistory,
+  formatIsoDateInCoupleTimezone,
+  resolveCompassDisplayLabel,
+  splitPromisesByStatus,
+  type CompassHistoryEntry,
+} from './historyLogic';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
@@ -45,6 +53,13 @@ const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
   { key: 'compass', label: 'Compass' },
 ];
 
+type PromiseTab = 'active' | 'redeemed';
+
+const PROMISE_TABS: ReadonlyArray<{ key: PromiseTab; label: string }> = [
+  { key: 'active', label: 'Active' },
+  { key: 'redeemed', label: 'Redeemed' },
+];
+
 export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: PlayTabProps) {
   const [subTab, setSubTab] = useState<TogetherSubTab>('cards');
 
@@ -56,11 +71,13 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
 
   // Promises
   const [promises, setPromises] = useState<CouponItem[]>([]);
+  const [promiseTab, setPromiseTab] = useState<PromiseTab>('active');
   const [promiseTitle, setPromiseTitle] = useState('');
   const [promiseDesc, setPromiseDesc] = useState('');
 
   // Compass
   const [compassOptions, setCompassOptions] = useState<WheelOption[]>([]);
+  const [compassHistory, setCompassHistory] = useState<CompassHistoryEntry[]>([]);
   const [compassInput, setCompassInput] = useState('');
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
@@ -72,7 +89,7 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
   }, [coupleId]);
 
   async function loadPlayData() {
-    const [notesRes, promisesRes, optionsRes] = await Promise.all([
+    const [notesRes, promisesRes, optionsRes, historyRes] = await Promise.all([
       supabase
         .from('love_jar_notes')
         .select('*')
@@ -88,11 +105,19 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
         .select('*')
         .eq('couple_id', coupleId)
         .order('created_at', { ascending: true }),
+      supabase
+        .from('events')
+        .select('id, event_type, local_date, occurred_at, payload')
+        .eq('couple_id', coupleId)
+        .eq('event_type', 'choice_made')
+        .order('occurred_at', { ascending: false })
+        .limit(100),
     ]);
 
     if (notesRes.data) setNotes(notesRes.data as LoveJarNote[]);
     if (promisesRes.data) setPromises(promisesRes.data as CouponItem[]);
     if (optionsRes.data) setCompassOptions(optionsRes.data as WheelOption[]);
+    if (historyRes.data) setCompassHistory(extractCompassHistory(historyRes.data));
   }
 
   async function handleAddReason(e: React.FormEvent) {
@@ -199,13 +224,21 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
     setRotation(finalAngle);
     window.setTimeout(() => {
       const picked = activeLabels[chosenIndex];
+      const payload = buildCompassChoicePayload(activeLabels, picked);
+      const occurredAt = new Date().toISOString();
       setWinner(picked);
       setSpinning(false);
-      void recordEvent('choice_made', {
-        surface: 'compass',
-        offered_ids: activeLabels.slice(0, 12).map((label) => slugifyEventId(label)),
-        chosen_id: slugifyEventId(picked),
-      });
+      setCompassHistory((prev) => [
+        {
+          id: `local-${occurredAt}`,
+          chosen_id: payload.chosen_id,
+          offered_ids: payload.offered_ids,
+          local_date: todayIso,
+          occurred_at: occurredAt,
+        },
+        ...prev,
+      ]);
+      void recordEvent('choice_made', payload);
     }, 3400);
   }
 
@@ -381,89 +414,127 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
       )}
 
       {/* 2. PROMISES */}
-      {subTab === 'promises' && (
-        <div className="space-y-4">
-          <form onSubmit={handleAddPromise} className="surface-card rounded-2xl p-4 space-y-2.5">
-            <p className="text-xs text-accent">
-              Make a promise for {partner?.display_name || 'your partner'}
-            </p>
-            <input
-              type="text"
-              value={promiseTitle}
-              onChange={(e) => setPromiseTitle(e.target.value)}
-              placeholder="For example, late-night snack run"
-              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
-            />
-            <input
-              type="text"
-              value={promiseDesc}
-              onChange={(e) => setPromiseDesc(e.target.value)}
-              placeholder="Optional details (for example, any night this month)"
-              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
-            />
-            <button
-              type="submit"
-              disabled={!promiseTitle.trim()}
-              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add promise
-            </button>
-          </form>
+      {subTab === 'promises' && (() => {
+        const { active: activePromises, redeemed: redeemedPromises } =
+          splitPromisesByStatus(promises);
+        const visiblePromises = promiseTab === 'active' ? activePromises : redeemedPromises;
 
-          <div className="space-y-2.5">
-            {promises.length === 0 ? (
-              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                No promises added yet. Create your first one above.
-              </div>
-            ) : (
-              promises.map((c) => {
-                const isMine = c.created_by === me.id;
-                const redeemed = Boolean(c.redeemed_at);
-                return (
-                  <div
-                    key={c.id}
-                    className={`rounded-2xl p-4 border flex items-center justify-between gap-3 ${
-                      redeemed
-                        ? 'bg-surface border-line opacity-70'
-                        : 'surface-card border-accent'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs text-accent">
-                        {isMine
-                          ? 'From you'
-                          : `From ${partner?.display_name || 'your partner'}`}
-                      </p>
-                      <p className="font-display text-xl text-fg font-semibold">
-                        {c.title}
-                      </p>
-                      {c.description && (
-                        <p className="text-xs text-muted mt-0.5">{c.description}</p>
+        return (
+          <div className="space-y-4">
+            <form onSubmit={handleAddPromise} className="surface-card rounded-2xl p-4 space-y-2.5">
+              <p className="text-xs text-accent">
+                Make a promise for {partner?.display_name || 'your partner'}
+              </p>
+              <input
+                type="text"
+                value={promiseTitle}
+                onChange={(e) => setPromiseTitle(e.target.value)}
+                placeholder="For example, late-night snack run"
+                className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
+              />
+              <input
+                type="text"
+                value={promiseDesc}
+                onChange={(e) => setPromiseDesc(e.target.value)}
+                placeholder="Optional details (for example, any night this month)"
+                className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
+              />
+              <button
+                type="submit"
+                disabled={!promiseTitle.trim()}
+                className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add promise
+              </button>
+            </form>
+
+            <Tabs
+              items={PROMISE_TABS.map((t) => ({
+                key: t.key,
+                label:
+                  t.key === 'active'
+                    ? `Active (${activePromises.length})`
+                    : `Redeemed (${redeemedPromises.length})`,
+              }))}
+              value={promiseTab}
+              onChange={setPromiseTab}
+              ariaLabel="Promise status"
+            />
+
+            <div className="space-y-2.5">
+              {visiblePromises.length === 0 ? (
+                <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                  {promiseTab === 'active'
+                    ? 'No active promises right now.'
+                    : 'No redeemed promises yet.'}
+                </div>
+              ) : (
+                visiblePromises.map((c) => {
+                  const isMine = c.created_by === me.id;
+                  const redeemed = Boolean(c.redeemed_at);
+                  const createdDate = formatIsoDateInCoupleTimezone(
+                    c.created_at,
+                    coupleTimezone
+                  );
+                  const redeemedDate = c.redeemed_at
+                    ? formatIsoDateInCoupleTimezone(c.redeemed_at, coupleTimezone)
+                    : null;
+                  const redeemerLabel =
+                    c.redeemed_by === me.id
+                      ? 'you'
+                      : partner?.display_name || 'your partner';
+
+                  return (
+                    <div
+                      key={c.id}
+                      className={`rounded-2xl p-4 border flex items-center justify-between gap-3 ${
+                        redeemed
+                          ? 'bg-surface border-line opacity-80'
+                          : 'surface-card border-accent'
+                      }`}
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs text-accent">
+                          {isMine
+                            ? 'From you'
+                            : `From ${partner?.display_name || 'your partner'}`}
+                        </p>
+                        <p className="font-display text-xl text-fg font-semibold">
+                          {c.title}
+                        </p>
+                        {c.description && (
+                          <p className="text-xs text-muted">{c.description}</p>
+                        )}
+                        <p className="text-xs text-muted tabular-nums">
+                          {redeemed && redeemedDate
+                            ? `Redeemed ${redeemedDate} by ${redeemerLabel}`
+                            : `Added ${createdDate}`}
+                        </p>
+                      </div>
+
+                      {redeemed ? (
+                        <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-muted flex items-center gap-1 shrink-0">
+                          <Check className="w-3 h-3 text-accent" /> Used
+                        </span>
+                      ) : !isMine ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleRedeemPromise(c.id)}
+                          className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
+                        >
+                          Redeem
+                        </button>
+                      ) : (
+                        <span className="text-xs text-muted shrink-0">Open</span>
                       )}
                     </div>
-
-                    {redeemed ? (
-                      <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-muted flex items-center gap-1 shrink-0">
-                        <Check className="w-3 h-3 text-accent" /> Used
-                      </span>
-                    ) : !isMine ? (
-                      <button
-                        type="button"
-                        onClick={() => void handleRedeemPromise(c.id)}
-                        className="min-h-[44px] btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer"
-                      >
-                        Redeem
-                      </button>
-                    ) : (
-                      <span className="text-xs text-muted shrink-0">Open</span>
-                    )}
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* 3. COMPASS */}
       {subTab === 'compass' && (
@@ -503,7 +574,7 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
                 value={compassInput}
                 onChange={(e) => setCompassInput(e.target.value)}
                 placeholder="Add a cafe, dish, movie, or date idea"
-                className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
+                className="flex-1 min-w-0 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <button
                 type="submit"
@@ -523,20 +594,43 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
               {compassOptions.map((opt) => (
                 <span
                   key={opt.id}
-                  className="inline-flex items-center gap-1.5 text-xs pl-3 pr-1 min-h-[36px] rounded-full bg-raised border border-line text-fg"
+                  className="inline-flex items-center gap-1.5 text-xs pl-3 pr-1 min-h-[44px] rounded-full bg-raised border border-line text-fg"
                 >
                   {opt.label}
                   <button
                     type="button"
                     onClick={() => void handleDeleteCompassOption(opt.id)}
                     aria-label={`Remove ${opt.label}`}
-                    className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer"
                   >
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>
               ))}
             </div>
+          </div>
+
+          <div className="surface-card rounded-2xl p-4 space-y-3">
+            <p className="text-xs text-accent">Recent picks</p>
+            {compassHistory.length === 0 ? (
+              <p className="text-xs text-muted">No Compass picks recorded yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {compassHistory.slice(0, 15).map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-xl bg-raised border border-line px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="text-fg font-medium capitalize">
+                      {resolveCompassDisplayLabel(entry.chosen_id, activeLabels)}
+                    </span>
+                    <span className="text-muted tabular-nums shrink-0">
+                      {entry.local_date}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       )}
