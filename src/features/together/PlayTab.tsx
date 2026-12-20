@@ -11,6 +11,7 @@ import { recordEvent, slugifyEventId } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
 import { CardsView } from './CardsView';
+import { AccordView } from './AccordView';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
@@ -22,10 +23,11 @@ interface PlayTabProps {
 
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
-type TogetherSubTab = 'cards' | 'reasons' | 'promises' | 'compass';
+type TogetherSubTab = 'cards' | 'accord' | 'reasons' | 'promises' | 'compass';
 
 const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
   { key: 'cards', label: 'Cards' },
+  { key: 'accord', label: 'Accord' },
   { key: 'reasons', label: 'Reasons' },
   { key: 'promises', label: 'Promises' },
   { key: 'compass', label: 'Compass' },
@@ -278,6 +280,11 @@ export function PlayTab({ coupleId, todayIso, me, partner }: PlayTabProps) {
       {/* 0. CARDS */}
       {subTab === 'cards' && (
         <CardsView coupleId={coupleId} todayIso={todayIso} />
+      )}
+
+      {/* 0b. ACCORD */}
+      {subTab === 'accord' && (
+        <AccordView coupleId={coupleId} me={me} />
       )}
 
       {/* 1. REASONS */}
