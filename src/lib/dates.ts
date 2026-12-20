@@ -50,6 +50,11 @@ function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
+/**
+ * Calendar arithmetic rule: add the whole number of years or months first,
+ * then clamp the day of month to the last valid day of the target month
+ * (for example: 2024-02-29 + 1 year = 2025-02-28; 2026-01-31 + 1 month = 2026-02-28).
+ */
 function addCalendarMonthsClamped(
   base: CalendarDateParts,
   totalMonths: number
@@ -226,7 +231,8 @@ export interface CalendarDiffParts {
 /**
  * Elapsed calendar years, months, days, hours, minutes, and seconds from
  * 00:00 on startIso in the couple timezone up to nowMs.
- * Uses anchored calendar months so month-ends and leap days never yield negative days.
+ * Calendar rule: add years or months, then clamp the day to the last day of
+ * the target month (so leap days and month-ends never yield negative days).
  */
 export function diffCalendarParts(
   startIso: string,

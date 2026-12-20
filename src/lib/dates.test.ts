@@ -138,6 +138,34 @@ describe('diffCalendarParts', () => {
     });
   });
 
+  it('applies the clamp rule: add years or months, then clamp day to target month end', () => {
+    // 2024-02-29 + 1 year clamps to 2025-02-28
+    const oneYearLater = Date.parse('2025-02-28T00:00:00Z'); // 06:00:00 Asia/Dhaka
+    expect(diffCalendarParts('2024-02-29', oneYearLater, 'Asia/Dhaka')).toEqual({
+      years: 1,
+      months: 0,
+      days: 0,
+      hours: 6,
+      minutes: 0,
+      seconds: 0,
+      totalDays: 365,
+      isFuture: false,
+    });
+
+    // 2026-03-31 + 1 month clamps to 2026-04-30
+    const april30 = Date.parse('2026-04-30T00:00:00Z'); // 06:00:00 Asia/Dhaka
+    expect(diffCalendarParts('2026-03-31', april30, 'Asia/Dhaka')).toEqual({
+      years: 0,
+      months: 1,
+      days: 0,
+      hours: 6,
+      minutes: 0,
+      seconds: 0,
+      totalDays: 30,
+      isFuture: false,
+    });
+  });
+
   it('handles month-end 2026-01-31 plus one month and into March', () => {
     const feb27 = Date.parse('2026-02-27T00:00:00Z'); // 06:00:00 Asia/Dhaka
     expect(diffCalendarParts('2026-01-31', feb27, 'Asia/Dhaka')).toEqual({
