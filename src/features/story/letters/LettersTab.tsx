@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Lock, Mail, Plus, X, Clock, ArrowRight, Unlock } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
-import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../lib/dates';
-import { useNowMs } from '../../lib/ticker';
-import { recordEvent } from '../../lib/events';
-import type { Profile, SealedEnvelope, SealedLetterFull } from '../../types';
+import { supabase } from '../../../lib/supabase';
+import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../../lib/dates';
+import { useNowMs } from '../../../lib/ticker';
+import { recordEvent } from '../../../lib/events';
+import type { Profile, SealedEnvelope, SealedLetterFull } from '../../../types';
 
 interface LettersTabProps {
   coupleId: string;
