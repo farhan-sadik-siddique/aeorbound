@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  Moon,
   Droplets,
   Plus,
   Check,
   Edit3,
-  FileText,
   Info,
   Trash2,
 } from 'lucide-react';
@@ -14,18 +12,23 @@ import { phasePlaybooksToJson } from '../../lib/profileJson';
 import { computeCycleStatus } from '../../lib/cycle';
 import { getTodayIsoInTimezone } from '../../lib/dates';
 import { recordEvent, slugifyEventId } from '../../lib/events';
+import { Tabs } from '../../ui';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
   SYMPTOM_TAGS,
 } from '../../data/prompts';
 import type {
+  CheckIn,
   CycleEvent,
+  MilestoneItem,
   PartnerManualSection,
   PhaseKey,
   PhasePlaybooks,
   Profile,
   SymptomLog,
 } from '../../types';
+import { CareCalendarView } from './CareCalendarView';
+import { CareChartsView } from './CareChartsView';
 
 interface CareTabProps {
   coupleTimezone: string;
@@ -34,6 +37,15 @@ interface CareTabProps {
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
 }
+
+type CareSection = 'phases' | 'calendar' | 'charts' | 'notes';
+
+const CARE_TABS: ReadonlyArray<{ key: CareSection; label: string }> = [
+  { key: 'phases', label: 'Phases' },
+  { key: 'calendar', label: 'Calendar' },
+  { key: 'charts', label: 'Charts' },
+  { key: 'notes', label: 'Care notes' },
+];
 
 const PHASE_ORDER: PhaseKey[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
 
@@ -44,9 +56,11 @@ export function CareTab({
   partner,
   onProfileUpdated,
 }: CareTabProps) {
-  const [section, setSection] = useState<'phases' | 'notes'>('phases');
+  const [section, setSection] = useState<CareSection>('phases');
   const [cycleEvents, setCycleEvents] = useState<CycleEvent[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
+  const [checkins, setCheckins] = useState<CheckIn[]>([]);
+  const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
   const [manuals, setManuals] = useState<PartnerManualSection[]>([]);
 
   // Period log form
@@ -77,10 +91,12 @@ export function CareTab({
   }, [me.id, partner?.id, todayIso]);
 
   async function loadCareData(dateIso: string) {
-    const [cycRes, symRes, manRes] = await Promise.all([
+    const [cycRes, symRes, manRes, ciRes, msRes] = await Promise.all([
       supabase.from('cycle_events').select('*').order('start_date', { ascending: false }),
-      supabase.from('symptom_logs').select('*').order('log_date', { ascending: false }).limit(14),
+      supabase.from('symptom_logs').select('*').order('log_date', { ascending: false }).limit(120),
       supabase.from('partner_manuals').select('*').order('section_key', { ascending: true }),
+      supabase.from('checkins').select('*').order('checkin_date', { ascending: false }).limit(120),
+      supabase.from('milestones').select('*').order('milestone_date', { ascending: true }),
     ]);
 
     if (cycRes.data) {
@@ -101,6 +117,12 @@ export function CareTab({
     }
     if (manRes.data) {
       setManuals(manRes.data as PartnerManualSection[]);
+    }
+    if (ciRes.data) {
+      setCheckins(ciRes.data as CheckIn[]);
+    }
+    if (msRes.data) {
+      setMilestones(msRes.data as MilestoneItem[]);
     }
   }
 
@@ -253,27 +275,12 @@ export function CareTab({
         </p>
       </div>
 
-      {/* Sub-tabs */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-page border border-line">
-        <button
-          type="button"
-          onClick={() => setSection('phases')}
-          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            section === 'phases' ? 'btn-primary' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <Moon className="w-3.5 h-3.5" /> Phases
-        </button>
-        <button
-          type="button"
-          onClick={() => setSection('notes')}
-          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            section === 'notes' ? 'btn-primary' : 'text-muted hover:text-fg'
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5" /> Care notes
-        </button>
-      </div>
+      <Tabs
+        items={CARE_TABS}
+        value={section}
+        onChange={setSection}
+        ariaLabel="Care sections"
+      />
 
       {section === 'phases' && (
         <div className="space-y-4">
@@ -611,6 +618,26 @@ export function CareTab({
             </div>
           )}
         </div>
+      )}
+
+      {section === 'calendar' && (
+        <CareCalendarView
+          todayIso={todayIso}
+          irregular={isIrregular}
+          cycleEvents={cycleEvents}
+          checkins={checkins}
+          symptoms={symptoms}
+          milestones={milestones}
+        />
+      )}
+
+      {section === 'charts' && (
+        <CareChartsView
+          todayIso={todayIso}
+          checkins={checkins}
+          cycleEvents={cycleEvents}
+          symptoms={symptoms}
+        />
       )}
 
       {/* CARE NOTES */}
