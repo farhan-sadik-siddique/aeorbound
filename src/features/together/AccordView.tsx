@@ -204,7 +204,7 @@ export function AccordView({ coupleId, me }: AccordViewProps) {
 
     const { data, error: rpcErr } = await supabase.rpc('close_accord_session', {
       p_session: selectedSession.id,
-      p_chosen_item: finalItemId,
+      p_chosen_item: finalItemId ?? undefined,
     });
 
     setSaving(false);
