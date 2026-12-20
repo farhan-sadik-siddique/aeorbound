@@ -54,6 +54,7 @@ interface UsTabProps {
   me: Profile;
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
+  onOpenInsights: () => void;
   onLeaveSpace: () => void;
   onSignOut: () => void;
 }
@@ -79,6 +80,7 @@ export function UsTab({
   me,
   partner,
   onProfileUpdated,
+  onOpenInsights,
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
@@ -807,6 +809,21 @@ export function UsTab({
           </p>
         )}
       </form>
+
+      {/* Insights */}
+      <section className="surface-card rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs text-accent">Insights</p>
+        <p className="text-xs text-muted">
+          Review data quality and manage which on-device models may use your data.
+        </p>
+        <button
+          type="button"
+          onClick={onOpenInsights}
+          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
+        >
+          Open Insights
+        </button>
+      </section>
 
       {/* One-click JSON backup */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">

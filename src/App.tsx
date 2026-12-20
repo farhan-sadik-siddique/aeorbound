@@ -15,6 +15,8 @@ import { LettersTab } from './features/letters/LettersTab';
 import { PlayTab } from './features/play/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
+import { InsightsScreen } from './features/insights/InsightsScreen';
+import { ModelConsentCard } from './features/events';
 import { SIGNAL_PRESETS } from './data/prompts';
 import { AeorboundEmblem } from './ui/AeorboundEmblem';
 import { SignalIcon } from './ui/SignalIcon';
@@ -37,6 +39,7 @@ export default function App() {
   const [settings, setSettings] = useState<CoupleSettings | null>(null);
   const [recentSparks, setRecentSparks] = useState<SparkEvent[]>([]);
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [showInsights, setShowInsights] = useState(false);
   const {
     timezone: coupleTimezone,
     todayIso,
@@ -293,7 +296,17 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'us' && (
+        {activeTab === 'us' && showInsights && (
+          <InsightsScreen
+            me={me}
+            partner={partner}
+            coupleTimezone={coupleTimezone}
+            onBack={() => setShowInsights(false)}
+            consentSlot={<ModelConsentCard userId={me.id} />}
+          />
+        )}
+
+        {activeTab === 'us' && !showInsights && (
           <UsTab
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
@@ -302,6 +315,7 @@ export default function App() {
             me={me}
             partner={partner}
             onProfileUpdated={setMe}
+            onOpenInsights={() => setShowInsights(true)}
             onLeaveSpace={() => void handleLeaveSpace()}
             onSignOut={() => void handleSignOut()}
           />
@@ -318,7 +332,10 @@ export default function App() {
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setActiveTab(item.key)}
+                onClick={() => {
+                  setActiveTab(item.key);
+                  setShowInsights(false);
+                }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                   active
                     ? 'bg-raised text-accent border border-accent'
