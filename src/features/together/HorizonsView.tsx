@@ -8,12 +8,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import type { Profile } from '../../types';
 import type {
   BucketItemRow,
   DreamContributionRow,
   DreamFundRow,
-} from '../../types/stage22';
+  Profile,
+} from '../../types';
 import { Button, Card, EmptyState, Tabs } from '../../ui';
 import {
   SUPPORTED_CURRENCIES,

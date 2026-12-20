@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { recordEvent, slugifyEventId } from '../../lib/events';
-import type { Profile } from '../../types';
 import type {
   AccordKind,
   AccordResultRow,
   AccordSessionRow,
   AccordVoteValue,
-} from '../../types/stage22';
+  Profile,
+} from '../../types';
 import { Button, Card, EmptyState } from '../../ui';
 import {
   getNextUnvotedIndex,

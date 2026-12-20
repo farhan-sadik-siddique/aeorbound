@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AccordResultRow } from '../../types/stage22';
+import type { AccordResultRow } from '../../types';
 import {
   getNextUnvotedIndex,
   normalizeAccordLabel,

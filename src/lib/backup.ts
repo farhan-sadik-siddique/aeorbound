@@ -4,6 +4,7 @@ import type {
   CouponItem,
   CycleEvent,
   DailyAnswer,
+  EventRow,
   LoveJarNote,
   MilestoneItem,
   PartnerManualSection,
@@ -15,8 +16,6 @@ import type {
   VaultItem,
   WheelOption,
 } from '../types';
-
-import type { EventRow } from '../types/stage21';
 
 /**
  * Backup export format version history:

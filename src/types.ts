@@ -1,3 +1,5 @@
+import type { Database } from './types/database';
+
 export interface KnowMeData {
   favorite_food?: string;
   coffee_order?: string;
@@ -170,3 +172,19 @@ export interface SymptomLog {
   notes: string | null;
   created_at: string;
 }
+
+export type EventRow = Database['public']['Tables']['events']['Row'];
+export type AccordKind = 'movie' | 'cafe' | 'date';
+export type AccordStatus = 'open' | 'closed';
+export type AccordVoteValue = 'yes' | 'no';
+export type AccordSessionRow = Database['public']['Tables']['accord_sessions']['Row'];
+export type AccordResultRow = Omit<
+  Database['public']['Functions']['accord_results']['Returns'][number],
+  'my_vote'
+> & {
+  my_vote: string | null;
+};
+export type AttunementGuessRow = Database['public']['Tables']['attunement_guesses']['Row'];
+export type BucketItemRow = Database['public']['Tables']['bucket_items']['Row'];
+export type DreamFundRow = Database['public']['Tables']['dream_funds']['Row'];
+export type DreamContributionRow = Database['public']['Tables']['dream_contributions']['Row'];

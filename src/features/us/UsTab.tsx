@@ -42,10 +42,10 @@ import type {
   SealedLetterFull,
   SparkEvent,
   SymptomLog,
+  EventRow,
   VaultItem,
   WheelOption,
 } from '../../types';
-import type { EventRow } from '../../types/stage21';
 
 interface UsTabProps {
   coupleId: string;

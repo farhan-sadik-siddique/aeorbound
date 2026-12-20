@@ -28,19 +28,21 @@ function parseProjectRef(argv) {
 }
 
 const projectRef = parseProjectRef(process.argv.slice(2));
-if (!/^[a-z0-9]+$/i.test(projectRef)) {
-  throw new Error(`Invalid Supabase project ref: ${projectRef}`);
+if (!/^[a-z0-9]{20}$/.test(projectRef)) {
+  throw new Error(
+    `Invalid Supabase project ref "${projectRef}". Expected exactly 20 lowercase alphanumeric characters.`
+  );
 }
 
 console.log(`Generating Supabase types for project ref: ${projectRef}`);
 
-const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const output = execFileSync(
-  npxCmd,
+  'npx',
   ['--yes', 'supabase', 'gen', 'types', 'typescript', `--remote=${projectRef}`, '--schema', 'public'],
   {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
+    shell: process.platform === 'win32',
     stdio: ['inherit', 'pipe', 'inherit'],
   }
 );
