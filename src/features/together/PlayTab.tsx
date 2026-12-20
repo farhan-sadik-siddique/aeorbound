@@ -13,6 +13,7 @@ import { Tabs } from '../../ui';
 import { CardsView } from './CardsView';
 import { AccordView } from './AccordView';
 import { AttunementView } from './AttunementView';
+import { HorizonsView } from './HorizonsView';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
@@ -25,12 +26,20 @@ interface PlayTabProps {
 
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
-type TogetherSubTab = 'cards' | 'accord' | 'attunement' | 'reasons' | 'promises' | 'compass';
+type TogetherSubTab =
+  | 'cards'
+  | 'accord'
+  | 'attunement'
+  | 'horizons'
+  | 'reasons'
+  | 'promises'
+  | 'compass';
 
 const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
   { key: 'cards', label: 'Cards' },
   { key: 'accord', label: 'Accord' },
   { key: 'attunement', label: 'Attunement' },
+  { key: 'horizons', label: 'Horizons' },
   { key: 'reasons', label: 'Reasons' },
   { key: 'promises', label: 'Promises' },
   { key: 'compass', label: 'Compass' },
@@ -299,6 +308,11 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
           me={me}
           partner={partner}
         />
+      )}
+
+      {/* 0d. HORIZONS */}
+      {subTab === 'horizons' && (
+        <HorizonsView coupleId={coupleId} todayIso={todayIso} me={me} />
       )}
 
       {/* 1. REASONS */}
