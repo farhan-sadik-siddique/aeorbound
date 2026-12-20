@@ -1,14 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
-import type { Stage21Functions, Stage21Tables } from '../types/stage21';
-import type { Stage22Functions, Stage22Tables } from '../types/stage22';
+import type { Stage23Functions, Stage23Tables } from '../types/stage23';
 
 export type AppDatabase = {
   __InternalSupabase: Database['__InternalSupabase'];
   public: {
-    Tables: Database['public']['Tables'] & Stage21Tables & Stage22Tables;
+    Tables: Database['public']['Tables'] & Stage23Tables;
     Views: Database['public']['Views'];
-    Functions: Database['public']['Functions'] & Stage21Functions & Stage22Functions;
+    Functions: Database['public']['Functions'] & Stage23Functions;
     Enums: Database['public']['Enums'];
     CompositeTypes: Database['public']['CompositeTypes'];
   };

@@ -7,8 +7,7 @@ import {
   ATTUNEMENT_QUESTIONS,
   type AttunementCategory,
 } from '../../data/attunement';
-import type { Profile } from '../../types';
-import type { AttunementGuessRow } from '../../types/stage22';
+import type { AttunementGuessRow, Profile } from '../../types';
 import { Button, Card, EmptyState, Tabs } from '../../ui';
 import {
   computeCategoryScores,

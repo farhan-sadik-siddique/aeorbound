@@ -40,6 +40,22 @@ const STAGES = [
       'supabase/tests/v2_2_horizons_test.sql',
     ],
   },
+  {
+    name: 'v2_3',
+    applyFiles: [
+      'supabase/v2_3_timeline.sql',
+      'supabase/v2_3_rituals.sql',
+      'supabase/v2_3_repair.sql',
+      'supabase/v2_3_reviews.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v2_3_timeline_test.sql',
+      'supabase/tests/v2_3_rituals_test.sql',
+      'supabase/tests/v2_3_repair_test.sql',
+      'supabase/tests/v2_3_reviews_test.sql',
+      'supabase/tests/v2_3_isolation_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

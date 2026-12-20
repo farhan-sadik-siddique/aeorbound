@@ -282,6 +282,50 @@ function makeSyntheticRawData(): BackupRawData {
         created_at: '2026-12-20T12:10:00Z',
       },
     ],
+    weekly_reflections: [
+      {
+        id: 'wr-a',
+        couple_id: 'couple-1',
+        user_id: 'user-a',
+        week_start: '2026-12-14',
+        went_well: 'Quiet dinners',
+        was_hard: 'Late work',
+        intention: 'Unplug after nine',
+        submitted_at: '2026-12-20T12:00:00Z',
+      },
+      {
+        id: 'wr-b',
+        couple_id: 'couple-1',
+        user_id: 'user-b',
+        week_start: '2026-12-14',
+        went_well: 'PARTNER_WEEKLY_REFLECTION_SECRET',
+        was_hard: 'PARTNER_HARD_SECRET',
+        intention: 'PARTNER_INTENTION_SECRET',
+        submitted_at: '2026-12-20T12:05:00Z',
+      },
+    ],
+    monthly_reviews: [
+      {
+        id: 'mr-a',
+        couple_id: 'couple-1',
+        user_id: 'user-a',
+        month: '2026-12-01',
+        went_well: 'Slow weekends',
+        was_hard: 'Travel delays',
+        intention: 'Plan one day out',
+        submitted_at: '2026-12-20T12:00:00Z',
+      },
+      {
+        id: 'mr-b',
+        couple_id: 'couple-1',
+        user_id: 'user-b',
+        month: '2026-12-01',
+        went_well: 'PARTNER_MONTHLY_REVIEW_SECRET',
+        was_hard: 'PARTNER_MONTHLY_HARD_SECRET',
+        intention: 'PARTNER_MONTHLY_INTENTION_SECRET',
+        submitted_at: '2026-12-20T12:05:00Z',
+      },
+    ],
   };
 }
 
@@ -361,8 +405,8 @@ describe('backup export', () => {
     expect(payload.tables.symptom_logs[0].owner_id).toBe('user-a');
   });
 
-  it('uses format version 2 and includes only own non-repair events', () => {
-    expect(BACKUP_FORMAT_VERSION).toBe(2);
+  it('uses format version 3 and includes only own non-repair events, weekly reflections, and monthly reviews', () => {
+    expect(BACKUP_FORMAT_VERSION).toBe(3);
     const payload = buildBackupPayload(makeSyntheticRawData(), {
       coupleId: 'couple-1',
       coupleTimezone: 'Asia/Dhaka',
@@ -372,8 +416,24 @@ describe('backup export', () => {
 
     const serialized = JSON.stringify(payload);
     expect(serialized).not.toContain('REPAIR_EVENT_MUST_NOT_APPEAR');
+    expect(serialized).not.toContain('PARTNER_WEEKLY_REFLECTION_SECRET');
+    expect(serialized).not.toContain('PARTNER_MONTHLY_REVIEW_SECRET');
+
+    const tableKeys = Object.keys(payload.tables);
+    expect(tableKeys).not.toContain('repair_threads');
+    expect(tableKeys).not.toContain('repair_entries');
+    expect(tableKeys).not.toContain('repair_confirmations');
+
     expect(payload.tables.events).toHaveLength(1);
     expect(payload.tables.events[0].id).toBe('ev-a-1');
     expect(payload.tables.events[0].actor_id).toBe('user-a');
+
+    expect(payload.tables.weekly_reflections).toHaveLength(1);
+    expect(payload.tables.weekly_reflections[0].id).toBe('wr-a');
+    expect(payload.tables.weekly_reflections[0].user_id).toBe('user-a');
+
+    expect(payload.tables.monthly_reviews).toHaveLength(1);
+    expect(payload.tables.monthly_reviews[0].id).toBe('mr-a');
+    expect(payload.tables.monthly_reviews[0].user_id).toBe('user-a');
   });
 });

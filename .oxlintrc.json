@@ -78,9 +78,36 @@
                   "**/features/events",
                   "**/features/events/*",
                   "**/features/insights",
-                  "**/features/insights/*"
+                  "**/features/insights/*",
+                  "../repair",
+                  "../repair/*",
+                  "../../repair",
+                  "../../repair/*"
                 ],
-                "message": "Features may not import from each other. Import only from src/lib, src/data, src/types, src/ui, or src/features/couple."
+                "message": "Features may not import from each other or from Repair. Import only from src/lib, src/data, src/types, src/ui, or src/features/couple."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**", "src/data/**", "src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../features/story/repair",
+                  "../features/story/repair/*",
+                  "../../features/story/repair",
+                  "../../features/story/repair/*",
+                  "**/story/repair",
+                  "**/story/repair/*"
+                ],
+                "message": "Repair is quarantined. Only src/features/story/StoryTab.tsx and src/App.tsx may mount Repair views."
               }
             ]
           }

@@ -1,4 +1,4 @@
-import type { AccordResultRow } from '../../types/stage22';
+import type { AccordResultRow } from '../../types';
 
 export function normalizeAccordLabel(label: string): string {
   return label.trim().replace(/\s+/g, ' ').toLowerCase();

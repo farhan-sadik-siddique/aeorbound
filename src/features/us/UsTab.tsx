@@ -42,10 +42,11 @@ import type {
   SealedLetterFull,
   SparkEvent,
   SymptomLog,
+  EventRow,
   VaultItem,
   WheelOption,
 } from '../../types';
-import type { EventRow } from '../../types/stage21';
+import type { MonthlyReviewRow, WeeklyReflectionRow } from '../../types/stage23';
 
 interface UsTabProps {
   coupleId: string;
@@ -269,6 +270,8 @@ export function UsTab({
         cyclesRes,
         symptomsRes,
         eventsRes,
+        reflectionsRes,
+        reviewsRes,
       ] = await Promise.all([
         supabase.from('couple_settings').select('*').eq('couple_id', coupleId),
         supabase
@@ -287,6 +290,8 @@ export function UsTab({
         supabase.from('cycle_events').select('*').eq('owner_id', me.id),
         supabase.from('symptom_logs').select('*').eq('owner_id', me.id),
         supabase.from('events').select('*').eq('actor_id', me.id),
+        supabase.from('weekly_reflections').select('*').eq('user_id', me.id),
+        supabase.from('monthly_reviews').select('*').eq('user_id', me.id),
       ]);
 
       const firstError = [
@@ -305,6 +310,8 @@ export function UsTab({
         cyclesRes.error,
         symptomsRes.error,
         eventsRes.error,
+        reflectionsRes.error,
+        reviewsRes.error,
       ].find(Boolean);
 
       if (firstError) {
@@ -345,6 +352,8 @@ export function UsTab({
           cycle_events: (cyclesRes.data ?? []) as CycleEvent[],
           symptom_logs: (symptomsRes.data ?? []) as SymptomLog[],
           events: (eventsRes.data ?? []) as EventRow[],
+          weekly_reflections: (reflectionsRes.data ?? []) as WeeklyReflectionRow[],
+          monthly_reviews: (reviewsRes.data ?? []) as MonthlyReviewRow[],
         },
         {
           coupleId,
@@ -836,7 +845,7 @@ export function UsTab({
           <Download className="w-3.5 h-3.5" /> Data backup
         </p>
         <p className="text-xs text-muted">
-          Downloads a JSON file of your shared couple data, your own Private Drawer items, your own cycle and symptom logs, and your own activity events. Locked letters include only sender and unlock date.
+          Downloads a JSON file of your shared couple data, your own Private Drawer items, your own cycle and symptom logs, your own weekly reflections and monthly reviews, and your own activity events. Locked letters include only sender and unlock date. Repair entries are excluded.
         </p>
         <button
           type="button"
