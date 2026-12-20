@@ -1,0 +1,322 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BACKUP_FORMAT_VERSION,
+  buildBackupPayload,
+  getBackupFilename,
+  type BackupRawData,
+} from './backup';
+
+function makeSyntheticRawData(): BackupRawData {
+  return {
+    couple_settings: [
+      {
+        couple_id: 'couple-1',
+        couple_title: 'Aeorbound',
+        anniversary_date: '2024-02-29',
+      },
+    ],
+    profiles: [
+      {
+        id: 'user-a',
+        display_name: 'Partner A',
+        birthday: '2000-01-15',
+        timezone: 'Asia/Dhaka',
+        cycle_module_enabled: true,
+        irregular_cycle_mode: false,
+        know_me: { favorite_food: 'Ramen' },
+        phase_playbooks: {},
+      },
+      {
+        id: 'user-b',
+        display_name: 'Partner B',
+        birthday: '2000-05-20',
+        timezone: 'Asia/Dhaka',
+        cycle_module_enabled: false,
+        irregular_cycle_mode: false,
+        know_me: { coffee_order: 'Iced latte' },
+        phase_playbooks: {},
+      },
+    ],
+    milestones: [
+      {
+        id: 'ms-1',
+        couple_id: 'couple-1',
+        created_by: 'user-a',
+        title: 'Anniversary',
+        milestone_date: '2024-02-29',
+        category: 'anniversary',
+        recurring: true,
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    ],
+    sparks: [
+      {
+        id: 'sp-1',
+        couple_id: 'couple-1',
+        sender_id: 'user-b',
+        spark_key: 'hug',
+        title: 'I need a hug',
+        message: 'On my way home',
+        created_at: '2026-12-20T10:00:00Z',
+      },
+    ],
+    daily_answers: [
+      {
+        id: 'da-1',
+        couple_id: 'couple-1',
+        prompt_date: '2026-12-20',
+        prompt_text: 'What made you smile?',
+        author_id: 'user-a',
+        answer: 'Coffee together',
+        created_at: '2026-12-20T11:00:00Z',
+      },
+    ],
+    checkins: [
+      {
+        id: 'ci-1',
+        owner_id: 'user-a',
+        checkin_date: '2026-12-20',
+        mood: 7,
+        energy: 6,
+        social_battery: 4,
+        tags: [],
+        created_at: '2026-12-20T12:00:00Z',
+      },
+    ],
+    partner_manuals: [
+      {
+        id: 'pm-1',
+        owner_id: 'user-a',
+        section_key: 'what_helps',
+        title: 'What helps',
+        items: ['Quiet tea'],
+        is_shared: true,
+        updated_at: '2026-12-20T12:00:00Z',
+      },
+    ],
+    letter_envelopes: [
+      {
+        id: 'let-locked-incoming',
+        sender_id: 'user-b',
+        title: 'Secret Locked Title',
+        unlock_date: '2027-01-01',
+        created_at: '2026-12-10T00:00:00Z',
+        is_unlocked: false,
+      },
+      {
+        id: 'let-locked-mine',
+        sender_id: 'user-a',
+        title: 'Future Note Title',
+        unlock_date: '2027-02-14',
+        created_at: '2026-12-15T00:00:00Z',
+        is_unlocked: false,
+      },
+      {
+        id: 'let-unlocked',
+        sender_id: 'user-b',
+        title: 'Open Today',
+        unlock_date: '2026-12-01',
+        created_at: '2026-11-01T00:00:00Z',
+        is_unlocked: true,
+      },
+    ],
+    unlocked_letters: [
+      {
+        id: 'let-locked-incoming',
+        couple_id: 'couple-1',
+        sender_id: 'user-b',
+        title: 'Secret Locked Title',
+        body: 'SENSITIVE_LOCKED_BODY_MUST_NOT_APPEAR',
+        unlock_date: '2027-01-01',
+        created_at: '2026-12-10T00:00:00Z',
+      },
+      {
+        id: 'let-locked-mine',
+        couple_id: 'couple-1',
+        sender_id: 'user-a',
+        title: 'Future Note Title',
+        body: 'OWN_LOCKED_BODY_MUST_NOT_APPEAR',
+        unlock_date: '2027-02-14',
+        created_at: '2026-12-15T00:00:00Z',
+      },
+      {
+        id: 'let-unlocked',
+        couple_id: 'couple-1',
+        sender_id: 'user-b',
+        title: 'Open Today',
+        body: 'Happy anniversary.',
+        unlock_date: '2026-12-01',
+        created_at: '2026-11-01T00:00:00Z',
+      },
+    ],
+    love_jar_notes: [
+      {
+        id: 'ln-1',
+        couple_id: 'couple-1',
+        author_id: 'user-b',
+        note: 'You always listen calmly.',
+        created_at: '2026-12-01T00:00:00Z',
+      },
+    ],
+    coupons: [
+      {
+        id: 'cp-1',
+        couple_id: 'couple-1',
+        created_by: 'user-a',
+        title: 'Dinner of your choice',
+        description: null,
+        redeemed_at: null,
+        redeemed_by: null,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+    ],
+    wheel_options: [
+      {
+        id: 'wo-1',
+        couple_id: 'couple-1',
+        category: 'date',
+        label: 'Cafe date',
+        created_at: '2026-12-01T00:00:00Z',
+      },
+    ],
+    vault_items: [
+      {
+        id: 'vi-a',
+        owner_id: 'user-a',
+        title: 'Own gift idea',
+        link: null,
+        budget: '2000 BDT',
+        occasion: 'Birthday',
+        notes: 'Size M',
+        purchased: false,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+      {
+        id: 'vi-b',
+        owner_id: 'user-b',
+        title: 'PARTNER_PRIVATE_DRAWER_SECRET',
+        link: null,
+        budget: '5000 BDT',
+        occasion: 'Surprise',
+        notes: 'MUST_NOT_APPEAR',
+        purchased: false,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+    ],
+    cycle_events: [
+      {
+        id: 'ce-a',
+        owner_id: 'user-a',
+        start_date: '2026-12-01',
+        end_date: '2026-12-05',
+        flow: 'medium',
+        notes: null,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+      {
+        id: 'ce-b',
+        owner_id: 'user-b',
+        start_date: '2026-12-02',
+        end_date: null,
+        flow: 'light',
+        notes: 'PARTNER_CYCLE_MUST_NOT_APPEAR',
+        created_at: '2026-12-02T00:00:00Z',
+      },
+    ],
+    symptom_logs: [
+      {
+        id: 'sl-a',
+        owner_id: 'user-a',
+        log_date: '2026-12-01',
+        symptoms: ['Calm'],
+        notes: null,
+        created_at: '2026-12-01T00:00:00Z',
+      },
+      {
+        id: 'sl-b',
+        owner_id: 'user-b',
+        log_date: '2026-12-02',
+        symptoms: ['Headache'],
+        notes: 'PARTNER_SYMPTOM_MUST_NOT_APPEAR',
+        created_at: '2026-12-02T00:00:00Z',
+      },
+    ],
+  };
+}
+
+describe('backup export', () => {
+  it('formats the backup filename with YYYY-MM-DD', () => {
+    expect(getBackupFilename('2026-12-20')).toBe('aeorbound-backup-2026-12-20.json');
+    expect(getBackupFilename('bad-date')).toBe('aeorbound-backup-export.json');
+  });
+
+  it('includes format_version, exported_at, and table-by-table structure', () => {
+    const payload = buildBackupPayload(makeSyntheticRawData(), {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-20T15:00:00.000Z',
+    });
+
+    expect(payload.format_version).toBe(BACKUP_FORMAT_VERSION);
+    expect(payload.exported_at).toBe('2026-12-20T15:00:00.000Z');
+    expect(payload.tables.milestones).toHaveLength(1);
+    expect(payload.tables.checkins[0].mood).toBe(7);
+
+    const tableKeys = Object.keys(payload.tables);
+    expect(tableKeys).not.toContain('invites');
+    expect(tableKeys).not.toContain('sharing_permissions');
+    expect(tableKeys).not.toContain('audit_log');
+    expect(tableKeys).not.toContain('right_now_events');
+  });
+
+  it('excludes locked letter text and keeps envelope metadata only', () => {
+    const payload = buildBackupPayload(makeSyntheticRawData(), {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-20T15:00:00.000Z',
+    });
+
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toContain('SENSITIVE_LOCKED_BODY_MUST_NOT_APPEAR');
+    expect(serialized).not.toContain('OWN_LOCKED_BODY_MUST_NOT_APPEAR');
+    expect(serialized).not.toContain('Secret Locked Title');
+    expect(serialized).not.toContain('Future Note Title');
+
+    const lockedIncoming = payload.tables.sealed_letters.find(
+      (l) => l.id === 'let-locked-incoming'
+    );
+    expect(lockedIncoming).toEqual({
+      id: 'let-locked-incoming',
+      sender_id: 'user-b',
+      unlock_date: '2027-01-01',
+      is_unlocked: false,
+    });
+
+    const unlocked = payload.tables.sealed_letters.find((l) => l.id === 'let-unlocked');
+    expect(unlocked?.body).toBe('Happy anniversary.');
+    expect(unlocked?.title).toBe('Open Today');
+  });
+
+  it('excludes partner Private Drawer items and partner cycle or symptom logs', () => {
+    const payload = buildBackupPayload(makeSyntheticRawData(), {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-20T15:00:00.000Z',
+    });
+
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toContain('PARTNER_PRIVATE_DRAWER_SECRET');
+    expect(serialized).not.toContain('PARTNER_CYCLE_MUST_NOT_APPEAR');
+    expect(serialized).not.toContain('PARTNER_SYMPTOM_MUST_NOT_APPEAR');
+
+    expect(payload.tables.vault_items).toHaveLength(1);
+    expect(payload.tables.vault_items[0].owner_id).toBe('user-a');
+    expect(payload.tables.cycle_events).toHaveLength(1);
+    expect(payload.tables.cycle_events[0].owner_id).toBe('user-a');
+    expect(payload.tables.symptom_logs).toHaveLength(1);
+    expect(payload.tables.symptom_logs[0].owner_id).toBe('user-a');
+  });
+});
