@@ -19,6 +19,7 @@ import {
   padTwo,
 } from '../../lib/dates';
 import { useNowMs } from '../../lib/ticker';
+import { computeHoursSinceCoupleMidnight, recordEvent } from '../../lib/events';
 import { DEFAULT_SPACE_TITLE, displayCoupleTitle } from '../../lib/coupleTitle';
 import {
   SIGNAL_PRESETS,
@@ -100,6 +101,13 @@ export function HomeTab({
     setSpaceTitle(displayCoupleTitle(settings?.couple_title));
     setAnniversaryDate(settings?.anniversary_date || '');
   }, [settings]);
+
+  const shownPromptRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownPromptRef.current === todayIso) return;
+    shownPromptRef.current = todayIso;
+    void recordEvent('daily_question_shown', { prompt_id: `daily_${todayIso}` });
+  }, [todayIso]);
 
   useEffect(() => {
     void loadDailyState(todayIso);
@@ -187,6 +195,7 @@ export function HomeTab({
     setSendingSignal(false);
     if (!error && data) {
       onSparkSent(data as SparkEvent);
+      void recordEvent('signal_sent', { preset_id: preset.key });
       setSelectedSignal(null);
       setSignalNote('');
       setSignalFeedback(`Sent "${preset.title}" to ${partner?.display_name || 'your partner'}.`);
@@ -222,6 +231,10 @@ export function HomeTab({
     );
     setSavingAnswer(false);
     if (!error) {
+      void recordEvent('daily_question_answered', {
+        prompt_id: `daily_${saveDateIso}`,
+        hours_to_answer: computeHoursSinceCoupleMidnight(saveDateIso, coupleTimezone),
+      });
       onDateRefresh();
       await loadDailyState(saveDateIso);
     }
@@ -240,6 +253,7 @@ export function HomeTab({
       { onConflict: 'owner_id,checkin_date' }
     );
     if (!error) {
+      void recordEvent('pulse_logged', { mood, energy, social_battery: battery });
       onDateRefresh();
       setCheckinSaved(true);
       window.setTimeout(() => setCheckinSaved(false), 2000);

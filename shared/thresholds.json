@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "note": "Initial thresholds from Stage 2.4 spec; update from measured evaluations in Stage 2.4.",
+  "cycle_forecast": {
+    "min_cycles": 3
+  },
+  "card_picker": {
+    "min_observations": 20
+  },
+  "preference_ranking": {
+    "min_choices": 5
+  },
+  "attunement_schedule": {
+    "min_guesses": 5
+  },
+  "pattern_findings": {
+    "min_pulse_days": 14,
+    "min_paired_days": 14
+  },
+  "change_detection": {
+    "min_pulse_days": 14,
+    "baseline_window_days": 28,
+    "recent_window_days": 7
+  }
+}

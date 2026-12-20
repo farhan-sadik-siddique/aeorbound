@@ -1,0 +1,121 @@
+{
+  "registry_version": 1,
+  "max_string_length": 64,
+  "max_payload_bytes": 2048,
+  "max_future_minutes": 5,
+  "max_past_days": 30,
+  "model_keys": [
+    "cycle_forecast",
+    "card_picker",
+    "preference_ranking",
+    "attunement_schedule",
+    "pattern_findings",
+    "change_detection"
+  ],
+  "events": [
+    {
+      "event_type": "pulse_logged",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["mood", "energy", "social_battery"],
+      "required_payload_keys": ["mood", "energy", "social_battery"],
+      "description": "Daily check-in ratings on the 1 to 10 integer scale."
+    },
+    {
+      "event_type": "signal_sent",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["preset_id"],
+      "required_payload_keys": ["preset_id"],
+      "description": "A preset signal sent to the partner (never free text)."
+    },
+    {
+      "event_type": "daily_question_shown",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["prompt_id"],
+      "required_payload_keys": ["prompt_id"],
+      "description": "Daily question identifier displayed to the partner."
+    },
+    {
+      "event_type": "daily_question_answered",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["prompt_id", "hours_to_answer"],
+      "required_payload_keys": ["prompt_id", "hours_to_answer"],
+      "description": "Answer completion metadata (never answer text)."
+    },
+    {
+      "event_type": "cycle_event_logged",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["kind", "event_date"],
+      "required_payload_keys": ["kind", "event_date"],
+      "description": "Mirrors public.cycle_events RLS visibility (is_same_couple)."
+    },
+    {
+      "event_type": "symptom_logged",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["tag_ids"],
+      "required_payload_keys": ["tag_ids"],
+      "description": "Mirrors public.symptom_logs RLS visibility (is_same_couple), up to 10 tags."
+    },
+    {
+      "event_type": "recommendation_shown",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["surface", "item_id", "policy"],
+      "required_payload_keys": ["surface", "item_id", "policy"],
+      "description": "Recommendation exposure record for offline evaluation."
+    },
+    {
+      "event_type": "recommendation_chosen",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["surface", "item_id"],
+      "required_payload_keys": ["surface", "item_id"],
+      "description": "Recommendation selection record."
+    },
+    {
+      "event_type": "choice_made",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["surface", "offered_ids", "chosen_id"],
+      "required_payload_keys": ["surface", "offered_ids", "chosen_id"],
+      "description": "Multi-way choice from compass or accord (up to 12 offered ids)."
+    },
+    {
+      "event_type": "card_drawn",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["card_id", "deck"],
+      "required_payload_keys": ["card_id", "deck"],
+      "description": "Conversation card drawn from a deck."
+    },
+    {
+      "event_type": "attunement_guessed",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["question_id", "correct"],
+      "required_payload_keys": ["question_id", "correct"],
+      "description": "Attunement quiz guess outcome (never raw answer option)."
+    },
+    {
+      "event_type": "letter_locked",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": ["unlock_date"],
+      "required_payload_keys": ["unlock_date"],
+      "description": "Letter lock metadata (never title or body text)."
+    },
+    {
+      "event_type": "letter_opened",
+      "schema_version": 1,
+      "visibility": "couple",
+      "allowed_payload_keys": [],
+      "required_payload_keys": [],
+      "description": "Unlocked letter read indicator with no payload."
+    }
+  ]
+}

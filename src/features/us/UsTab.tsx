@@ -45,6 +45,7 @@ import type {
   VaultItem,
   WheelOption,
 } from '../../types';
+import type { EventRow } from '../../types/stage21';
 
 interface UsTabProps {
   coupleId: string;
@@ -54,6 +55,7 @@ interface UsTabProps {
   me: Profile;
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
+  onOpenInsights: () => void;
   onLeaveSpace: () => void;
   onSignOut: () => void;
 }
@@ -79,6 +81,7 @@ export function UsTab({
   me,
   partner,
   onProfileUpdated,
+  onOpenInsights,
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
@@ -265,6 +268,7 @@ export function UsTab({
         drawerRes,
         cyclesRes,
         symptomsRes,
+        eventsRes,
       ] = await Promise.all([
         supabase.from('couple_settings').select('*').eq('couple_id', coupleId),
         supabase
@@ -282,6 +286,7 @@ export function UsTab({
         supabase.from('vault_items').select('*').eq('owner_id', me.id),
         supabase.from('cycle_events').select('*').eq('owner_id', me.id),
         supabase.from('symptom_logs').select('*').eq('owner_id', me.id),
+        supabase.from('events').select('*').eq('actor_id', me.id),
       ]);
 
       const firstError = [
@@ -299,6 +304,7 @@ export function UsTab({
         drawerRes.error,
         cyclesRes.error,
         symptomsRes.error,
+        eventsRes.error,
       ].find(Boolean);
 
       if (firstError) {
@@ -338,6 +344,7 @@ export function UsTab({
           vault_items: (drawerRes.data ?? []) as VaultItem[],
           cycle_events: (cyclesRes.data ?? []) as CycleEvent[],
           symptom_logs: (symptomsRes.data ?? []) as SymptomLog[],
+          events: (eventsRes.data ?? []) as EventRow[],
         },
         {
           coupleId,
@@ -808,13 +815,28 @@ export function UsTab({
         )}
       </form>
 
+      {/* Insights */}
+      <section className="surface-card rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs text-accent">Insights</p>
+        <p className="text-xs text-muted">
+          Review data quality and manage which on-device models may use your data.
+        </p>
+        <button
+          type="button"
+          onClick={onOpenInsights}
+          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
+        >
+          Open Insights
+        </button>
+      </section>
+
       {/* One-click JSON backup */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">
         <p className="text-xs text-accent flex items-center gap-1.5">
           <Download className="w-3.5 h-3.5" /> Data backup
         </p>
         <p className="text-xs text-muted">
-          Downloads a JSON file of your shared couple data, your own Private Drawer items, and your own cycle and symptom logs. Locked letters include only sender and unlock date.
+          Downloads a JSON file of your shared couple data, your own Private Drawer items, your own cycle and symptom logs, and your own activity events. Locked letters include only sender and unlock date.
         </p>
         <button
           type="button"

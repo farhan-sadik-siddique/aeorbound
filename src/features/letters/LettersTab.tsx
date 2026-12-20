@@ -3,6 +3,7 @@ import { Lock, Mail, Plus, X, Clock, ArrowRight, Unlock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../lib/dates';
 import { useNowMs } from '../../lib/ticker';
+import { recordEvent } from '../../lib/events';
 import type { Profile, SealedEnvelope, SealedLetterFull } from '../../types';
 
 interface LettersTabProps {
@@ -61,6 +62,7 @@ export function LettersTab({
     });
     setSaving(false);
     if (!error) {
+      void recordEvent('letter_locked', { unlock_date: unlockDate });
       setTitle('');
       setBody('');
       setComposing(false);
@@ -225,7 +227,11 @@ export function LettersTab({
               <button
                 key={env.id}
                 type="button"
-                onClick={() => full && setReading(full)}
+                onClick={() => {
+                  if (!full) return;
+                  setReading(full);
+                  void recordEvent('letter_opened', {});
+                }}
                 className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">

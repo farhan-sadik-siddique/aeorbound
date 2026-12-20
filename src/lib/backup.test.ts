@@ -241,6 +241,47 @@ function makeSyntheticRawData(): BackupRawData {
         created_at: '2026-12-02T00:00:00Z',
       },
     ],
+    events: [
+      {
+        id: 'ev-a-1',
+        couple_id: 'couple-1',
+        actor_id: 'user-a',
+        event_type: 'pulse_logged',
+        schema_version: 1,
+        occurred_at: '2026-12-20T12:00:00Z',
+        local_date: '2026-12-20',
+        visibility: 'couple',
+        payload: { mood: 7, energy: 6, social_battery: 4 },
+        client_event_id: '00000000-0000-4000-8000-000000000001',
+        created_at: '2026-12-20T12:00:00Z',
+      },
+      {
+        id: 'ev-b-1',
+        couple_id: 'couple-1',
+        actor_id: 'user-b',
+        event_type: 'pulse_logged',
+        schema_version: 1,
+        occurred_at: '2026-12-20T12:05:00Z',
+        local_date: '2026-12-20',
+        visibility: 'couple',
+        payload: { mood: 2, energy: 3, social_battery: 1 },
+        client_event_id: '00000000-0000-4000-8000-000000000002',
+        created_at: '2026-12-20T12:05:00Z',
+      },
+      {
+        id: 'ev-a-repair',
+        couple_id: 'couple-1',
+        actor_id: 'user-a',
+        event_type: 'repair_entry_created',
+        schema_version: 1,
+        occurred_at: '2026-12-20T12:10:00Z',
+        local_date: '2026-12-20',
+        visibility: 'owner',
+        payload: { note: 'REPAIR_EVENT_MUST_NOT_APPEAR' },
+        client_event_id: '00000000-0000-4000-8000-000000000003',
+        created_at: '2026-12-20T12:10:00Z',
+      },
+    ],
   };
 }
 
@@ -318,5 +359,21 @@ describe('backup export', () => {
     expect(payload.tables.cycle_events[0].owner_id).toBe('user-a');
     expect(payload.tables.symptom_logs).toHaveLength(1);
     expect(payload.tables.symptom_logs[0].owner_id).toBe('user-a');
+  });
+
+  it('uses format version 2 and includes only own non-repair events', () => {
+    expect(BACKUP_FORMAT_VERSION).toBe(2);
+    const payload = buildBackupPayload(makeSyntheticRawData(), {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-20T15:00:00.000Z',
+    });
+
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toContain('REPAIR_EVENT_MUST_NOT_APPEAR');
+    expect(payload.tables.events).toHaveLength(1);
+    expect(payload.tables.events[0].id).toBe('ev-a-1');
+    expect(payload.tables.events[0].actor_id).toBe('user-a');
   });
 });

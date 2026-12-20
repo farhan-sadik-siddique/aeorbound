@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import { phasePlaybooksToJson } from '../../lib/profileJson';
 import { computeCycleStatus } from '../../lib/cycle';
 import { getTodayIsoInTimezone } from '../../lib/dates';
+import { recordEvent, slugifyEventId } from '../../lib/events';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
   SYMPTOM_TAGS,
@@ -170,6 +171,7 @@ export function CareTab({
       .select()
       .single();
     if (!error && data) {
+      void recordEvent('cycle_event_logged', { kind: periodFlow, event_date: periodStart });
       setCycleEvents((prev) => [data as CycleEvent, ...prev]);
       setPeriodNotes('');
       setShowLogForm(false);
@@ -198,6 +200,9 @@ export function CareTab({
       { onConflict: 'owner_id,log_date' }
     );
     if (!error) {
+      void recordEvent('symptom_logged', {
+        tag_ids: todayTags.slice(0, 10).map((t) => slugifyEventId(t)),
+      });
       setSymptomSaved(true);
       await loadCareData(saveDateIso);
       window.setTimeout(() => setSymptomSaved(false), 1800);
