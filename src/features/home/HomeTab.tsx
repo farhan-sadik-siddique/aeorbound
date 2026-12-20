@@ -36,6 +36,7 @@ import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
 import { ScaleTenControl } from '../../ui/ScaleTenControl';
 import { SignalIcon } from '../../ui/SignalIcon';
 import { OnThisDayCard } from './OnThisDayCard';
+import { GoodnightCard } from './GoodnightCard';
 import type {
   CheckIn,
   CoupleSettings,
@@ -650,6 +651,13 @@ export function HomeTab({
       </section>
 
       <OnThisDayCard todayIso={todayIso} />
+      <GoodnightCard
+        coupleId={coupleId}
+        coupleTimezone={coupleTimezone}
+        todayIso={todayIso}
+        me={me}
+        partner={partner}
+      />
     </div>
   );
 }

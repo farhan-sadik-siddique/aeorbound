@@ -3,6 +3,7 @@ import type { Profile } from '../../types';
 import { Tabs } from '../../ui';
 import { LettersTab } from './letters/LettersTab';
 import { TimelineView } from './timeline/TimelineView';
+import { WeeklyReflectionsView } from './rituals/WeeklyReflectionsView';
 
 interface StoryTabProps {
   coupleId: string;
@@ -12,11 +13,12 @@ interface StoryTabProps {
   partner: Profile | null;
 }
 
-type StorySubTab = 'letters' | 'timeline';
+type StorySubTab = 'letters' | 'timeline' | 'reflections';
 
 const STORY_TABS: ReadonlyArray<{ key: StorySubTab; label: string }> = [
   { key: 'letters', label: 'Letters' },
   { key: 'timeline', label: 'Timeline' },
+  { key: 'reflections', label: 'Reflections' },
 ];
 
 export function StoryTab({
@@ -56,6 +58,15 @@ export function StoryTab({
 
       {subTab === 'timeline' && (
         <TimelineView coupleId={coupleId} todayIso={todayIso} me={me} />
+      )}
+
+      {subTab === 'reflections' && (
+        <WeeklyReflectionsView
+          coupleId={coupleId}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
       )}
     </div>
   );
