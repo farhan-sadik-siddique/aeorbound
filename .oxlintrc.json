@@ -27,6 +27,10 @@
                   "../care/*",
                   "../us",
                   "../us/*",
+                  "../events",
+                  "../events/*",
+                  "../insights",
+                  "../insights/*",
                   "../../auth",
                   "../../auth/*",
                   "../../home",
@@ -39,6 +43,10 @@
                   "../../care/*",
                   "../../us",
                   "../../us/*",
+                  "../../events",
+                  "../../events/*",
+                  "../../insights",
+                  "../../insights/*",
                   "**/features/auth",
                   "**/features/auth/*",
                   "**/features/home",
@@ -50,9 +58,13 @@
                   "**/features/care",
                   "**/features/care/*",
                   "**/features/us",
-                  "**/features/us/*"
+                  "**/features/us/*",
+                  "**/features/events",
+                  "**/features/events/*",
+                  "**/features/insights",
+                  "**/features/insights/*"
                 ],
-                "message": "Features may not import from each other. Import only from src/lib, src/data, src/types, or src/features/couple."
+                "message": "Features may not import from each other. Import only from src/lib, src/data, src/types, src/ui, or src/features/couple."
               }
             ]
           }

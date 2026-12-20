@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { recordEvent, slugifyEventId } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
@@ -172,8 +173,14 @@ export function PlayTab({ coupleId, me, partner }: PlayTabProps) {
 
     setRotation(finalAngle);
     window.setTimeout(() => {
-      setWinner(activeLabels[chosenIndex]);
+      const picked = activeLabels[chosenIndex];
+      setWinner(picked);
       setSpinning(false);
+      void recordEvent('choice_made', {
+        surface: 'compass',
+        offered_ids: activeLabels.slice(0, 12).map((label) => slugifyEventId(label)),
+        chosen_id: slugifyEventId(picked),
+      });
     }, 3400);
   }
 
