@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Lock, Mail, Plus, X, Clock, ArrowRight, Unlock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { diffCalendarDays, getTodayIsoInTimezone } from '../../lib/dates';
+import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../lib/dates';
+import { useNowMs } from '../../lib/ticker';
 import type { Profile, SealedEnvelope, SealedLetterFull } from '../../types';
 
 interface LettersTabProps {
@@ -67,10 +68,28 @@ export function LettersTab({
     }
   }
 
+  const nowMs = useNowMs();
+  const unlockedRefreshRef = useRef<string>('');
+
   const fullById = new Map(unlockedLetters.map((l) => [l.id, l]));
   const incomingLocked = envelopes.filter((e) => e.sender_id !== me.id && !e.is_unlocked);
   const incomingUnlocked = envelopes.filter((e) => e.sender_id !== me.id && e.is_unlocked);
   const mySent = envelopes.filter((e) => e.sender_id === me.id);
+
+  const reachedLockedIds = incomingLocked
+    .filter((env) => countdownTo(env.unlock_date, nowMs, coupleTimezone).reached)
+    .map((env) => env.id)
+    .sort()
+    .join(',');
+
+  useEffect(() => {
+    if (!reachedLockedIds || unlockedRefreshRef.current === reachedLockedIds) {
+      return;
+    }
+    unlockedRefreshRef.current = reachedLockedIds;
+    void loadLetters();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reachedLockedIds]);
 
   return (
     <div className="space-y-5 pb-8">
@@ -156,7 +175,7 @@ export function LettersTab({
             Waiting for their date
           </p>
           {incomingLocked.map((env) => {
-            const left = diffCalendarDays(todayIso, env.unlock_date);
+            const cd = countdownTo(env.unlock_date, nowMs, coupleTimezone);
             return (
               <div
                 key={env.id}
@@ -173,8 +192,15 @@ export function LettersTab({
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-raised border border-line text-accent shrink-0 flex items-center gap-1 tabular-nums">
-                  <Clock className="w-3 h-3" /> {left}d
+                <span
+                  role="timer"
+                  aria-live="off"
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-raised border border-line text-accent shrink-0 flex items-center gap-1 tabular-nums"
+                >
+                  <Clock className="w-3 h-3 shrink-0" />
+                  {cd.reached
+                    ? 'Unlocking'
+                    : `${cd.days}d ${padTwo(cd.hours)}h ${padTwo(cd.minutes)}m ${padTwo(cd.seconds)}s`}
                 </span>
               </div>
             );

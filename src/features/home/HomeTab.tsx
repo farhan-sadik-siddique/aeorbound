@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
-  calcDaysTogether,
   checkSameDayInTimezone,
+  diffCalendarParts,
   getTodayIsoInTimezone,
+  padTwo,
 } from '../../lib/dates';
+import { useNowMs } from '../../lib/ticker';
 import { DEFAULT_SPACE_TITLE, displayCoupleTitle } from '../../lib/coupleTitle';
 import {
   SIGNAL_PRESETS,
@@ -244,7 +246,10 @@ export function HomeTab({
     }
   }
 
-  const counter = calcDaysTogether(settings?.anniversary_date ?? null, todayIso);
+  const nowMs = useNowMs();
+  const elapsed = settings?.anniversary_date
+    ? diffCalendarParts(settings.anniversary_date, nowMs, coupleTimezone)
+    : null;
   const mySubmitted = answers.find((a) => a.author_id === me.id);
   const partnerSubmitted = answers.find((a) => a.author_id !== me.id);
 
@@ -266,38 +271,65 @@ export function HomeTab({
           {displayCoupleTitle(settings?.couple_title)}
         </p>
 
-        <div className="relative mx-auto w-40 h-40 flex items-center justify-center mb-3">
-          <div className="w-36 h-36 rounded-full emblem-ring flex flex-col items-center justify-center px-3">
-            <AeorboundEmblem className="w-6 h-6 mb-1.5" />
-            {counter ? (
-              <>
-                <span className="font-display text-5xl font-semibold text-fg leading-none tabular-nums">
-                  {counter.days}
-                </span>
-                <span className="text-[11px] text-accent mt-1">
-                  Days of Us
-                </span>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setEditingDates(true)}
-                className="min-h-[44px] text-xs text-accent underline underline-offset-4 cursor-pointer"
-              >
-                Set anniversary date
-              </button>
-            )}
+        <div className="flex flex-col items-center justify-center mb-3">
+          <div className="w-12 h-12 rounded-full emblem-ring flex items-center justify-center mb-3">
+            <AeorboundEmblem className="w-7 h-7" />
           </div>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-accent mb-2">
+            Days of Us
+          </p>
+          {elapsed ? (
+            <div role="timer" aria-live="off" className="space-y-2">
+              <div className="flex items-baseline justify-center gap-4 tabular-nums">
+                <div className="text-center">
+                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+                    {elapsed.years}
+                  </span>
+                  <span className="block text-[11px] text-muted mt-1">
+                    {elapsed.years === 1 ? 'year' : 'years'}
+                  </span>
+                </div>
+                <div className="text-center">
+                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+                    {elapsed.months}
+                  </span>
+                  <span className="block text-[11px] text-muted mt-1">
+                    {elapsed.months === 1 ? 'month' : 'months'}
+                  </span>
+                </div>
+                <div className="text-center">
+                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+                    {elapsed.days}
+                  </span>
+                  <span className="block text-[11px] text-muted mt-1">
+                    {elapsed.days === 1 ? 'day' : 'days'}
+                  </span>
+                </div>
+              </div>
+              <p className="text-sm text-muted tabular-nums">
+                {padTwo(elapsed.hours)}h {padTwo(elapsed.minutes)}m {padTwo(elapsed.seconds)}s
+              </p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingDates(true)}
+              className="min-h-[44px] text-xs text-accent underline underline-offset-4 cursor-pointer"
+            >
+              Set anniversary date
+            </button>
+          )}
         </div>
 
         <p className="font-display text-xl text-fg">
           {me.display_name} <span className="text-accent mx-1">&amp;</span>{' '}
           {partner ? partner.display_name : 'Waiting for your partner'}
         </p>
-        {counter && (counter.years > 0 || counter.months > 0) && (
+        {elapsed && (
           <p className="text-xs text-muted mt-1 tabular-nums">
-            {counter.years > 0 ? `${counter.years}y ` : ''}
-            {counter.months}m together &middot; since {settings?.anniversary_date}
+            {elapsed.isFuture
+              ? `Starts ${settings?.anniversary_date}`
+              : `${elapsed.totalDays} days since ${settings?.anniversary_date}`}
           </p>
         )}
 

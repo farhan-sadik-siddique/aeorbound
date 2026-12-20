@@ -14,7 +14,13 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { knowMeToJson } from '../../lib/profileJson';
-import { daysUntilNextOccurrence } from '../../lib/dates';
+import {
+  countdownTo,
+  daysUntilNextOccurrence,
+  getNextOccurrenceIso,
+  padTwo,
+} from '../../lib/dates';
+import { useNowMs } from '../../lib/ticker';
 import {
   getAvailableTimezones,
   type UpdateTimezoneResult,
@@ -215,6 +221,7 @@ export function UsTab({
     window.setTimeout(() => setTzSaved(false), 1800);
   }
 
+  const nowMs = useNowMs();
   const selectedTimezone = tzDraft ?? coupleTimezone;
   const timezoneOptions = getAvailableTimezones(selectedTimezone);
 
@@ -323,6 +330,8 @@ export function UsTab({
             ) : (
               sortedMilestones.map((m) => {
                 const daysLeft = daysUntilNextOccurrence(m.milestone_date, m.recurring, todayIso);
+                const nextIso = getNextOccurrenceIso(m.milestone_date, m.recurring, todayIso);
+                const cd = nextIso ? countdownTo(nextIso, nowMs, coupleTimezone) : null;
                 return (
                   <div
                     key={m.id}
@@ -336,9 +345,15 @@ export function UsTab({
                       <p className="text-xs text-muted tabular-nums">{m.milestone_date}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-3 py-1 rounded-full bg-raised border border-line text-xs font-semibold text-accent tabular-nums">
+                      <span
+                        role="timer"
+                        aria-live="off"
+                        className="px-2.5 py-1 rounded-full bg-raised border border-line text-[11px] font-semibold text-accent tabular-nums"
+                      >
                         {daysLeft === 0
                           ? 'Today'
+                          : daysLeft > 0 && cd && !cd.reached
+                          ? `${cd.days}d ${padTwo(cd.hours)}h ${padTwo(cd.minutes)}m ${padTwo(cd.seconds)}s`
                           : daysLeft > 0
                           ? `In ${daysLeft}d`
                           : `${Math.abs(daysLeft)}d ago`}
