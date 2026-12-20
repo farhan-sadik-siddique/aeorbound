@@ -1,5 +1,5 @@
 -- ============================================================
--- AEORBOUND — STAGE 2.0 FOUNDATION MIGRATION (v2_0_foundation.sql)
+-- AEORBOUND: STAGE 2.0 FOUNDATION MIGRATION (v2_0_foundation.sql)
 -- Additive and idempotent: safe to run once or re-run.
 -- Supersedes pass2.sql; do not run pass2.sql again.
 --

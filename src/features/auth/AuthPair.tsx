@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Crown, KeyRound, Sparkles, Copy, Check, LogOut } from 'lucide-react';
+import { KeyRound, UserPlus, Copy, Check, LogOut } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
 import type { Profile } from '../../types';
 
 interface AuthScreenProps {
@@ -45,37 +46,37 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md royal-card rounded-3xl p-7 sm:p-9 animate-fade-in">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-page text-fg">
+      <div className="w-full max-w-md surface-card rounded-2xl p-7 sm:p-9 animate-fade-in">
         <div className="flex flex-col items-center text-center mb-7">
-          <div className="w-16 h-16 rounded-full royal-seal flex items-center justify-center mb-4">
-            <Crown className="w-7 h-7 text-[#f3d79b]" />
+          <div className="w-16 h-16 rounded-full emblem-ring flex items-center justify-center mb-4">
+            <AeorboundEmblem className="w-9 h-9" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[#e6c27a]/80 mb-1">
-            Private Royal Sanctuary
+          <p className="text-[11px] uppercase tracking-[0.22em] text-muted mb-1">
+            A private space for two
           </p>
-          <h1 className="font-royal text-4xl font-semibold gold-text tracking-wide">
-            Our Little Vault
+          <h1 className="font-display text-4xl font-semibold text-fg tracking-tight">
+            Aeorbound
           </h1>
-          <p className="text-sm text-[#cfc5dc]/75 mt-2">
-            Reserved exclusively for the two of us.
+          <p className="text-sm text-muted mt-2">
+            Reserved for the two of you.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/35 border border-[#e6c27a]/15 mb-6">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-page border border-line mb-6">
           <button
             type="button"
             onClick={() => {
               setMode('signin');
               setError('');
             }}
-            className={`py-2.5 rounded-xl text-sm font-medium transition ${
+            className={`min-h-[44px] py-2.5 rounded-lg text-sm font-medium transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
               mode === 'signin'
-                ? 'gold-btn font-semibold'
-                : 'text-[#cfc5dc]/80 hover:text-white'
+                ? 'btn-primary font-semibold'
+                : 'text-muted hover:text-fg'
             }`}
           >
-            Enter Vault
+            Sign in
           </button>
           <button
             type="button"
@@ -83,21 +84,21 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
               setMode('signup');
               setError('');
             }}
-            className={`py-2.5 rounded-xl text-sm font-medium transition ${
+            className={`min-h-[44px] py-2.5 rounded-lg text-sm font-medium transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
               mode === 'signup'
-                ? 'gold-btn font-semibold'
-                : 'text-[#cfc5dc]/80 hover:text-white'
+                ? 'btn-primary font-semibold'
+                : 'text-muted hover:text-fg'
             }`}
           >
-            Create Key
+            Create account
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (
             <div>
-              <label className="block text-xs uppercase tracking-wider text-[#e6c27a]/80 mb-1.5">
-                Your Name
+              <label className="block text-xs text-muted mb-1.5">
+                Your name
               </label>
               <input
                 type="text"
@@ -105,13 +106,13 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="How your partner calls you"
-                className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#e6c27a]"
+                className="w-full min-h-[44px] rounded-xl bg-page border border-line px-4 py-3 text-base text-fg placeholder:text-muted focus:border-accent"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[#e6c27a]/80 mb-1.5">
+            <label className="block text-xs text-muted mb-1.5">
               Email
             </label>
             <input
@@ -120,12 +121,12 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#e6c27a]"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-4 py-3 text-base text-fg placeholder:text-muted focus:border-accent"
             />
           </div>
 
           <div>
-            <label className="block text-xs uppercase tracking-wider text-[#e6c27a]/80 mb-1.5">
+            <label className="block text-xs text-muted mb-1.5">
               Password
             </label>
             <input
@@ -135,12 +136,12 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-[#e6c27a]"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-4 py-3 text-base text-fg placeholder:text-muted focus:border-accent"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl bg-rose-950/60 border border-rose-400/35 px-3.5 py-2.5 text-xs text-rose-200">
+            <div className="rounded-xl bg-accent-alt border border-line px-3.5 py-2.5 text-xs text-fg">
               {error}
             </div>
           )}
@@ -148,14 +149,14 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full gold-btn rounded-xl py-3.5 text-sm font-semibold tracking-wide transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
           >
             <KeyRound className="w-4 h-4" />
             {loading
-              ? 'Unlocking...'
+              ? 'Signing in...'
               : mode === 'signin'
-              ? 'Unlock Our Vault'
-              : 'Mint My Vault Key'}
+              ? 'Sign in'
+              : 'Create account'}
           </button>
         </form>
       </div>
@@ -186,7 +187,7 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
       if (rpcErr) throw rpcErr;
       const code = (data as { code?: string })?.code ?? '';
       setInviteCode(code);
-      setNotice('Share this 6-character royal key with your partner.');
+      setNotice('Share this 6-character code with your partner.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create invite code.');
     } finally {
@@ -221,43 +222,43 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md royal-card rounded-3xl p-7 sm:p-8 animate-fade-in">
-        <div className="flex items-center justify-between mb-6">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-page text-fg">
+      <div className="w-full max-w-md surface-card rounded-2xl p-7 sm:p-8 animate-fade-in">
+        <div className="flex items-center justify-between mb-6 gap-2">
           <div className="flex items-center gap-2.5">
-            <Crown className="w-5 h-5 text-[#e6c27a]" />
-            <span className="font-royal text-2xl gold-text font-semibold">
-              Link Your Vault
+            <AeorboundEmblem className="w-6 h-6 shrink-0" />
+            <span className="font-display text-2xl text-fg font-semibold">
+              Connect with your partner
             </span>
           </div>
           <button
             type="button"
             onClick={onSignOut}
-            className="text-xs text-[#cfc5dc]/70 hover:text-white flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2 text-xs text-muted hover:text-fg flex items-center gap-1 shrink-0 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" /> Sign out
           </button>
         </div>
 
-        <p className="text-sm text-[#cfc5dc]/85 mb-6 leading-relaxed">
-          Welcome, <span className="text-[#f6e2b3] font-semibold">{profile.display_name}</span>.
-          Link your two accounts to open your shared midnight vault — only the two of you can enter.
+        <p className="text-sm text-muted mb-6 leading-relaxed">
+          Welcome, <span className="text-fg font-semibold">{profile.display_name}</span>.
+          Connect your two accounts to share this space. Only the two of you can see it.
         </p>
 
         {/* Option 1: Create Code */}
-        <div className="rounded-2xl bg-black/35 border border-[#e6c27a]/20 p-5 mb-5">
-          <p className="text-xs uppercase tracking-widest text-[#e6c27a] mb-2">
-            Option 1 · Invite Your Partner
+        <div className="rounded-xl bg-raised border border-line p-5 mb-5">
+          <p className="text-xs text-accent mb-2">
+            Option 1: invite your partner
           </p>
           {inviteCode ? (
-            <div className="flex items-center justify-between gap-3 bg-[#150e28] border border-[#e6c27a]/40 rounded-xl px-4 py-3">
-              <span className="font-mono text-2xl tracking-[0.28em] text-[#f6e2b3] font-bold">
+            <div className="flex items-center justify-between gap-3 bg-page border border-line rounded-xl px-4 py-3">
+              <span className="font-mono text-2xl tracking-[0.28em] text-fg font-bold">
                 {inviteCode}
               </span>
               <button
                 type="button"
                 onClick={copyCode}
-                className="px-3 py-1.5 rounded-lg bg-[#e6c27a]/15 text-[#f6e2b3] text-xs font-medium flex items-center gap-1.5 hover:bg-[#e6c27a]/25 cursor-pointer"
+                className="min-h-[44px] px-3 py-1.5 rounded-lg btn-secondary text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 {copied ? 'Copied' : 'Copy'}
@@ -268,19 +269,19 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
               type="button"
               onClick={handleCreateCode}
               disabled={loading}
-              className="w-full gold-btn rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              <Sparkles className="w-4 h-4" />
-              Generate 6-Character Royal Key
+              <UserPlus className="w-4 h-4" />
+              Create an invite code
             </button>
           )}
           {inviteCode && (
             <button
               type="button"
               onClick={onPaired}
-              className="mt-3 w-full py-2.5 rounded-xl border border-[#e6c27a]/30 text-xs text-[#f6e2b3] hover:bg-[#e6c27a]/10 cursor-pointer"
+              className="mt-3 w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs text-fg cursor-pointer"
             >
-              Partner already entered it? Enter Vault →
+              Partner already entered the code? Continue
             </button>
           )}
         </div>
@@ -288,10 +289,10 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
         {/* Option 2: Join with Code */}
         <form
           onSubmit={handleJoin}
-          className="rounded-2xl bg-black/35 border border-[#e6c27a]/20 p-5"
+          className="rounded-xl bg-raised border border-line p-5"
         >
-          <p className="text-xs uppercase tracking-widest text-[#e6c27a] mb-2">
-            Option 2 · Enter Partner&apos;s Key
+          <p className="text-xs text-accent mb-2">
+            Option 2: enter your partner&apos;s code
           </p>
           <div className="flex gap-2">
             <input
@@ -300,12 +301,12 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
               value={joinInput}
               onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
               placeholder="A7X9K2"
-              className="flex-1 rounded-xl bg-[#150e28] border border-[#e6c27a]/25 px-3.5 py-2.5 font-mono text-center tracking-[0.25em] text-base uppercase text-white placeholder:text-white/25 focus:outline-none focus:border-[#e6c27a]"
+              className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 font-mono text-center tracking-[0.25em] text-base uppercase text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
               disabled={loading || joinInput.trim().length < 6}
-              className="gold-btn rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
               Join
             </button>
@@ -313,10 +314,10 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
         </form>
 
         {notice && (
-          <p className="mt-4 text-xs text-amber-200/90 text-center">{notice}</p>
+          <p className="mt-4 text-xs text-accent text-center">{notice}</p>
         )}
         {error && (
-          <div className="mt-4 rounded-xl bg-rose-950/60 border border-rose-400/35 px-3.5 py-2.5 text-xs text-rose-200">
+          <div className="mt-4 rounded-xl bg-accent-alt border border-line px-3.5 py-2.5 text-xs text-fg">
             {error}
           </div>
         )}

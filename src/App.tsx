@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  Crown,
+  Home,
   Mail,
-  Sparkles,
+  Compass,
   Moon,
-  Heart,
+  Users,
   X,
   AlertCircle,
 } from 'lucide-react';
@@ -15,7 +15,9 @@ import { LettersTab } from './features/letters/LettersTab';
 import { PlayTab } from './features/play/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
-import { SPARK_PRESETS } from './data/prompts';
+import { SIGNAL_PRESETS } from './data/prompts';
+import { AeorboundEmblem } from './ui/AeorboundEmblem';
+import { SignalIcon } from './ui/SignalIcon';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import type {
   CoupleSettings,
@@ -42,7 +44,7 @@ export default function App() {
     updateTimezone,
   } = useCoupleTimezone(coupleId);
 
-  // Full-screen incoming Spark Takeover
+  // Full-screen incoming Signal takeover
   const [takeoverSpark, setTakeoverSpark] = useState<SparkEvent | null>(null);
   const [takeoverCareTips, setTakeoverCareTips] = useState<string[]>([]);
 
@@ -135,12 +137,12 @@ export default function App() {
     }
   }
 
-  // Realtime subscription for live full-screen Spark Takeover
+  // Realtime subscription for live full-screen Signal takeover
   useEffect(() => {
     if (!coupleId || !userId) return;
 
     const channel = supabase
-      .channel(`royal-sparks-${coupleId}`)
+      .channel(`signals-${coupleId}`)
       .on(
         'postgres_changes',
         {
@@ -157,7 +159,7 @@ export default function App() {
 
           if (incoming.sender_id !== userId) {
             setTakeoverSpark(incoming);
-            const preset = SPARK_PRESETS.find((p) => p.key === incoming.spark_key);
+            const preset = SIGNAL_PRESETS.find((p) => p.key === incoming.spark_key);
             if (preset?.showCareManual) {
               const { data } = await supabase
                 .from('partner_manuals')
@@ -190,15 +192,15 @@ export default function App() {
 
   if (!hasSupabaseConfig) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md royal-card rounded-3xl p-6 text-center space-y-3">
-          <AlertCircle className="w-8 h-8 text-[#e6c27a] mx-auto" />
-          <h1 className="font-royal text-2xl gold-text">Missing .env.local Keys</h1>
-          <p className="text-xs text-[#cfc5dc]/80 leading-relaxed">
-            Create <code className="text-[#f3d79b]">.env.local</code> in your project folder with{' '}
-            <code className="text-[#f3d79b]">VITE_SUPABASE_URL</code> and{' '}
-            <code className="text-[#f3d79b]">VITE_SUPABASE_ANON_KEY</code>, then restart{' '}
-            <code className="text-[#f3d79b]">npm run dev</code>.
+      <div className="min-h-screen flex items-center justify-center p-6 bg-page text-fg">
+        <div className="max-w-md surface-card rounded-2xl p-6 text-center space-y-3">
+          <AlertCircle className="w-8 h-8 text-accent mx-auto" />
+          <h1 className="font-display text-2xl text-fg">Missing environment keys</h1>
+          <p className="text-sm text-muted leading-relaxed">
+            Create <code className="text-accent">.env.local</code> in your project folder with{' '}
+            <code className="text-accent">VITE_SUPABASE_URL</code> and{' '}
+            <code className="text-accent">VITE_SUPABASE_ANON_KEY</code>, then restart{' '}
+            <code className="text-accent">npm run dev</code>.
           </p>
         </div>
       </div>
@@ -207,12 +209,12 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <div className="w-16 h-16 rounded-full royal-seal flex items-center justify-center animate-pulse">
-          <Crown className="w-7 h-7 text-[#f3d79b]" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-page text-fg">
+        <div className="w-16 h-16 rounded-full emblem-ring flex items-center justify-center animate-fade-in">
+          <AeorboundEmblem className="w-9 h-9" />
         </div>
-        <p className="font-royal text-xl text-[#f3d79b]/85 tracking-wider">
-          Opening Our Little Vault...
+        <p className="font-display text-xl text-muted tracking-wide">
+          Opening Aeorbound
         </p>
       </div>
     );
@@ -232,22 +234,22 @@ export default function App() {
     );
   }
 
-  const navItems: Array<{ key: TabKey; label: string; icon: typeof Crown }> = [
-    { key: 'home', label: 'Vault', icon: Crown },
+  const navItems: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
+    { key: 'home', label: 'Home', icon: Home },
     { key: 'letters', label: 'Letters', icon: Mail },
-    { key: 'play', label: 'Play', icon: Sparkles },
+    { key: 'play', label: 'Together', icon: Compass },
     { key: 'care', label: 'Care', icon: Moon },
-    { key: 'us', label: 'Us', icon: Heart },
+    { key: 'us', label: 'Us', icon: Users },
   ];
 
   const takeoverPreset = takeoverSpark
-    ? SPARK_PRESETS.find((p) => p.key === takeoverSpark.spark_key)
+    ? SIGNAL_PRESETS.find((p) => p.key === takeoverSpark.spark_key)
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col items-center">
+    <div className="min-h-screen flex flex-col items-center bg-page text-fg">
       {/* Main Content Container */}
-      <main className="w-full max-w-lg px-4 pt-5 pb-24 flex-1">
+      <main className="w-full max-w-lg px-4 pt-5 pb-28 flex-1">
         {activeTab === 'home' && (
           <HomeTab
             coupleId={coupleId}
@@ -306,9 +308,9 @@ export default function App() {
         )}
       </main>
 
-      {/* Floating Bottom Navigation */}
+      {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none">
-        <div className="max-w-lg mx-auto royal-card rounded-2xl p-1.5 grid grid-cols-5 gap-1 pointer-events-auto">
+        <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.key;
@@ -317,57 +319,58 @@ export default function App() {
                 key={item.key}
                 type="button"
                 onClick={() => setActiveTab(item.key)}
-                className={`py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                   active
-                    ? 'bg-[#e6c27a]/18 text-[#f6e2b3] border border-[#e6c27a]/35'
-                    : 'text-[#cfc5dc]/65 hover:text-[#f6efe2]'
+                    ? 'bg-raised text-accent border border-accent'
+                    : 'text-muted hover:text-fg border border-transparent'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <span className="text-[11px] font-medium">{item.label}</span>
               </button>
             );
           })}
         </div>
       </nav>
 
-      {/* LIVE FULL-SCREEN SPARK TAKEOVER OVERLAY */}
+      {/* Incoming Signal Takeover Overlay */}
       {takeoverSpark && (
-        <div className="fixed inset-0 z-50 bg-[#090512]/95 backdrop-blur-xl flex items-center justify-center p-6 animate-fade-in">
-          <div className="w-full max-w-md royal-card rounded-3xl p-7 text-center relative border-[#e6c27a]/55">
+        <div className="fixed inset-0 z-50 bg-page/95 flex items-center justify-center p-6 animate-fade-in">
+          <div className="w-full max-w-md surface-card rounded-2xl p-7 text-center relative border-accent">
             <button
               type="button"
               onClick={() => setTakeoverSpark(null)}
-              className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 text-white/70 hover:text-white cursor-pointer"
+              aria-label="Close"
+              className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-muted hover:text-fg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="mx-auto w-24 h-24 rounded-full royal-seal flex items-center justify-center text-4xl mb-4 animate-pulse-ring">
-              {takeoverPreset?.emoji || '✨'}
+            <div className="mx-auto w-24 h-24 rounded-full emblem-ring flex items-center justify-center mb-4 animate-signal-pulse text-accent">
+              <SignalIcon name={takeoverPreset?.icon} className="w-9 h-9" />
             </div>
 
-            <p className="text-[11px] uppercase tracking-[0.26em] text-[#e6c27a] mb-1">
-              Spark from {partner.display_name}
+            <p className="text-[11px] uppercase tracking-[0.22em] text-accent mb-1">
+              Signal from {partner.display_name}
             </p>
-            <h2 className="font-royal text-4xl gold-text font-semibold">
+            <h2 className="font-display text-4xl text-fg font-semibold">
               {takeoverSpark.title}
             </h2>
 
             {takeoverSpark.message && (
-              <p className="mt-3 text-sm text-[#fdf8ee] bg-black/35 rounded-2xl p-3.5 italic">
+              <p className="mt-3 text-sm text-fg bg-raised border border-line rounded-xl p-3.5 italic">
                 &ldquo;{takeoverSpark.message}&rdquo;
               </p>
             )}
 
             {takeoverCareTips.length > 0 && (
-              <div className="mt-5 text-left rounded-2xl bg-[#221542]/80 border border-[#e6c27a]/30 p-4 space-y-1.5">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#f3d79b]">
-                  From {partner.display_name}&apos;s Care Manual
+              <div className="mt-5 text-left rounded-xl bg-raised border border-line p-4 space-y-1.5">
+                <p className="text-[11px] uppercase tracking-[0.18em] text-accent">
+                  From {partner.display_name}&apos;s care notes
                 </p>
                 {takeoverCareTips.slice(0, 4).map((tip, i) => (
-                  <p key={i} className="text-xs text-[#f6efe2]">
-                    • {tip}
+                  <p key={i} className="text-xs text-fg">
+                    &bull; {tip}
                   </p>
                 ))}
               </div>
@@ -376,9 +379,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTakeoverSpark(null)}
-              className="mt-6 w-full gold-btn rounded-xl py-3 text-sm font-semibold cursor-pointer"
+              className="mt-6 w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer"
             >
-              I&apos;m Here 🤍
+              I&apos;m here
             </button>
           </div>
         </div>

@@ -1,0 +1,100 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const APPLY_DIR = path.join(ROOT, 'supabase', 'apply');
+
+/**
+ * Manifest of stage SQL bundles.
+ * Each entry generates supabase/apply/<stage>_apply.sql and supabase/apply/<stage>_test.sql.
+ * Each source file runs inside its own transaction.
+ */
+const STAGES = [
+  {
+    name: 'v2_0_scale',
+    applyFiles: ['supabase/v2_0_scale_1_10.sql'],
+    testFiles: ['supabase/tests/v2_0_scale_1_10_test.sql'],
+  },
+];
+
+function stripTrailingNewlines(text) {
+  return text.replace(/\r\n/g, '\n').trimEnd();
+}
+
+function buildBundle(stageName, kind, files) {
+  const header = [
+    '-- ============================================================',
+    `-- GENERATED FILE: supabase/apply/${stageName}_${kind}.sql`,
+    '-- Built by scripts/build-apply.mjs. Do not edit by hand.',
+    `-- Files included (${files.length}):`,
+    ...files.map((f) => `--   - ${f}`),
+    '-- ============================================================',
+    '',
+  ].join('\n');
+
+  const sections = files.map((relPath) => {
+    const absPath = path.join(ROOT, relPath);
+    if (!fs.existsSync(absPath)) {
+      throw new Error(`Missing SQL source file: ${relPath}`);
+    }
+    const content = stripTrailingNewlines(fs.readFileSync(absPath, 'utf8'));
+    const hasOwnTx = /^\s*begin\s*;/im.test(content);
+    const body = hasOwnTx
+      ? content
+      : `begin;\n\n${content}\n\ncommit;`;
+
+    return [
+      `-- >>> START ${relPath}`,
+      body,
+      `-- <<< END ${relPath}`,
+      '',
+    ].join('\n');
+  });
+
+  return `${header}${sections.join('\n')}`;
+}
+
+function sha256(content) {
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex').toUpperCase();
+}
+
+const isCheckMode = process.argv.includes('--check');
+let mismatchCount = 0;
+
+if (!isCheckMode) {
+  fs.mkdirSync(APPLY_DIR, { recursive: true });
+}
+
+for (const stage of STAGES) {
+  for (const [kind, files] of [
+    ['apply', stage.applyFiles],
+    ['test', stage.testFiles],
+  ]) {
+    const outRel = `supabase/apply/${stage.name}_${kind}.sql`;
+    const outAbs = path.join(ROOT, outRel);
+    const expected = buildBundle(stage.name, kind, files);
+
+    if (isCheckMode) {
+      if (!fs.existsSync(outAbs)) {
+        console.error(`MISSING: ${outRel} does not exist. Run: node scripts/build-apply.mjs`);
+        mismatchCount += 1;
+        continue;
+      }
+      const actual = fs.readFileSync(outAbs, 'utf8').replace(/\r\n/g, '\n');
+      if (actual !== expected) {
+        console.error(`OUTDATED: ${outRel} differs from generated output. Run: node scripts/build-apply.mjs`);
+        mismatchCount += 1;
+        continue;
+      }
+      console.log(`OK ${outRel} SHA-256 ${sha256(actual)}`);
+    } else {
+      fs.writeFileSync(outAbs, expected, 'utf8');
+      console.log(`WROTE ${outRel} SHA-256 ${sha256(expected)}`);
+    }
+  }
+}
+
+if (mismatchCount > 0) {
+  process.exit(1);
+}

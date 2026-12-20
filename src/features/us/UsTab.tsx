@@ -11,15 +11,40 @@ import {
   LogOut,
   Shield,
   Clock,
+  Download,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { knowMeToJson } from '../../lib/profileJson';
-import { daysUntilNextOccurrence } from '../../lib/dates';
+import { buildBackupPayload, getBackupFilename } from '../../lib/backup';
+import {
+  countdownTo,
+  daysUntilNextOccurrence,
+  getNextOccurrenceIso,
+  padTwo,
+} from '../../lib/dates';
+import { useNowMs } from '../../lib/ticker';
 import {
   getAvailableTimezones,
   type UpdateTimezoneResult,
 } from '../couple/useCoupleTimezone';
-import type { KnowMeData, MilestoneItem, Profile, VaultItem } from '../../types';
+import type {
+  CheckIn,
+  CoupleSettings,
+  CouponItem,
+  CycleEvent,
+  DailyAnswer,
+  KnowMeData,
+  LoveJarNote,
+  MilestoneItem,
+  PartnerManualSection,
+  Profile,
+  SealedEnvelope,
+  SealedLetterFull,
+  SparkEvent,
+  SymptomLog,
+  VaultItem,
+  WheelOption,
+} from '../../types';
 
 interface UsTabProps {
   coupleId: string;
@@ -33,17 +58,17 @@ interface UsTabProps {
   onSignOut: () => void;
 }
 
-const KNOW_ME_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
-  { key: 'allergies', label: 'Allergies / Never Give Me', placeholder: 'Peanuts, lilies, etc.' },
-  { key: 'favorite_food', label: 'Go-To Comfort Food', placeholder: 'Kacchi, ramen, dark chocolate...' },
-  { key: 'coffee_order', label: 'Coffee / Drink Order', placeholder: 'Iced caramel latte, less ice...' },
-  { key: 'favorite_flowers', label: 'Favorite Flowers', placeholder: 'White roses, sunflowers...' },
-  { key: 'favorite_color', label: 'Favorite Colors', placeholder: 'Midnight purple, sage, gold...' },
-  { key: 'comfort_movie_song', label: 'Comfort Movie / Song', placeholder: 'Title...' },
-  { key: 'love_language', label: 'Love Language', placeholder: 'Quality time & words of affirmation' },
-  { key: 'ring_size', label: 'Ring Size', placeholder: 'e.g., 6' },
-  { key: 'clothing_size', label: 'Clothing Size', placeholder: 'e.g., M' },
-  { key: 'shoe_size', label: 'Shoe Size', placeholder: 'e.g., EU 38' },
+const PARTICULARS_FIELDS: Array<{ key: keyof KnowMeData; label: string; placeholder: string }> = [
+  { key: 'allergies', label: 'Allergies and things to avoid', placeholder: 'Peanuts, lilies, etc.' },
+  { key: 'favorite_food', label: 'Go-to comfort food', placeholder: 'Kacchi, ramen, dark chocolate' },
+  { key: 'coffee_order', label: 'Coffee or drink order', placeholder: 'Iced caramel latte, less ice' },
+  { key: 'favorite_flowers', label: 'Favorite flowers', placeholder: 'White roses, sunflowers' },
+  { key: 'favorite_color', label: 'Favorite colors', placeholder: 'Deep green, slate, ivory' },
+  { key: 'comfort_movie_song', label: 'Comfort movie or song', placeholder: 'Title' },
+  { key: 'love_language', label: 'Love language', placeholder: 'Quality time and words of affirmation' },
+  { key: 'ring_size', label: 'Ring size', placeholder: 'For example, 6' },
+  { key: 'clothing_size', label: 'Clothing size', placeholder: 'For example, M' },
+  { key: 'shoe_size', label: 'Shoe size', placeholder: 'For example, EU 38' },
 ];
 
 export function UsTab({
@@ -57,7 +82,7 @@ export function UsTab({
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
-  const [subTab, setSubTab] = useState<'days' | 'knowme' | 'vault'>('days');
+  const [subTab, setSubTab] = useState<'days' | 'particulars' | 'drawer'>('days');
 
   // Milestones
   const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
@@ -66,24 +91,29 @@ export function UsTab({
   const [mCategory, setMCategory] = useState('anniversary');
   const [mRecurring, setMRecurring] = useState(true);
 
-  // Know Me
+  // Particulars
   const [knowOwner, setKnowOwner] = useState<'partner' | 'me'>(partner ? 'partner' : 'me');
   const [knowDraft, setKnowDraft] = useState<KnowMeData>(me.know_me || {});
   const [birthdayDraft, setBirthdayDraft] = useState(me.birthday || '');
   const [knowSaved, setKnowSaved] = useState(false);
 
-  // Secret Gift Vault (Strictly owner-only)
-  const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+  // Private Drawer (owner-only in RLS)
+  const [drawerItems, setDrawerItems] = useState<VaultItem[]>([]);
   const [vTitle, setVTitle] = useState('');
   const [vBudget, setVBudget] = useState('');
   const [vOccasion, setVOccasion] = useState('');
   const [vNotes, setVNotes] = useState('');
 
-  // Couple Timezone selector (writes only via set_couple_timezone RPC)
+  // Couple timezone selector (writes only via set_couple_timezone RPC)
   const [tzDraft, setTzDraft] = useState<string | null>(null);
   const [tzSaving, setTzSaving] = useState(false);
   const [tzSaved, setTzSaved] = useState(false);
   const [tzError, setTzError] = useState<string | null>(null);
+
+  // One-click JSON backup export
+  const [backupExporting, setBackupExporting] = useState(false);
+  const [backupSaved, setBackupSaved] = useState(false);
+  const [backupError, setBackupError] = useState<string | null>(null);
 
   useEffect(() => {
     setKnowDraft(me.know_me || {});
@@ -110,7 +140,7 @@ export function UsTab({
     ]);
 
     if (mRes.data) setMilestones(mRes.data as MilestoneItem[]);
-    if (vRes.data) setVaultItems(vRes.data as VaultItem[]);
+    if (vRes.data) setDrawerItems(vRes.data as VaultItem[]);
   }
 
   async function handleAddMilestone(e: React.FormEvent) {
@@ -140,7 +170,7 @@ export function UsTab({
     setMilestones((prev) => prev.filter((m) => m.id !== id));
   }
 
-  async function handleSaveKnowMe(e: React.FormEvent) {
+  async function handleSaveParticulars(e: React.FormEvent) {
     e.preventDefault();
     const { data, error } = await supabase
       .from('profiles')
@@ -158,7 +188,7 @@ export function UsTab({
     }
   }
 
-  async function handleAddVaultItem(e: React.FormEvent) {
+  async function handleAddDrawerItem(e: React.FormEvent) {
     e.preventDefault();
     if (!vTitle.trim()) return;
     const { data, error } = await supabase
@@ -173,7 +203,7 @@ export function UsTab({
       .select()
       .single();
     if (!error && data) {
-      setVaultItems((prev) => [data as VaultItem, ...prev]);
+      setDrawerItems((prev) => [data as VaultItem, ...prev]);
       setVTitle('');
       setVBudget('');
       setVOccasion('');
@@ -189,13 +219,13 @@ export function UsTab({
       .select()
       .single();
     if (!error && data) {
-      setVaultItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
+      setDrawerItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
     }
   }
 
-  async function handleDeleteVault(id: string) {
+  async function handleDeleteDrawerItem(id: string) {
     await supabase.from('vault_items').delete().eq('id', id);
-    setVaultItems((prev) => prev.filter((v) => v.id !== id));
+    setDrawerItems((prev) => prev.filter((v) => v.id !== id));
   }
 
   async function handleSaveTimezone(e: React.FormEvent) {
@@ -215,6 +245,129 @@ export function UsTab({
     window.setTimeout(() => setTzSaved(false), 1800);
   }
 
+  async function handleExportBackup() {
+    setBackupExporting(true);
+    setBackupError(null);
+    setBackupSaved(false);
+    try {
+      const [
+        settingsRes,
+        profilesRes,
+        milestonesRes,
+        sparksRes,
+        answersRes,
+        checkinsRes,
+        manualsRes,
+        envelopesRes,
+        notesRes,
+        couponsRes,
+        wheelRes,
+        drawerRes,
+        cyclesRes,
+        symptomsRes,
+      ] = await Promise.all([
+        supabase.from('couple_settings').select('*').eq('couple_id', coupleId),
+        supabase
+          .from('profiles')
+          .select('id, display_name, birthday, timezone, cycle_module_enabled, irregular_cycle_mode, know_me, phase_playbooks'),
+        supabase.from('milestones').select('*').eq('couple_id', coupleId),
+        supabase.from('sparks').select('*').eq('couple_id', coupleId),
+        supabase.from('daily_answers').select('*').eq('couple_id', coupleId),
+        supabase.from('checkins').select('*'),
+        supabase.from('partner_manuals').select('*'),
+        supabase.rpc('get_sealed_letter_envelopes'),
+        supabase.from('love_jar_notes').select('*').eq('couple_id', coupleId),
+        supabase.from('coupons').select('*').eq('couple_id', coupleId),
+        supabase.from('wheel_options').select('*').eq('couple_id', coupleId),
+        supabase.from('vault_items').select('*').eq('owner_id', me.id),
+        supabase.from('cycle_events').select('*').eq('owner_id', me.id),
+        supabase.from('symptom_logs').select('*').eq('owner_id', me.id),
+      ]);
+
+      const firstError = [
+        settingsRes.error,
+        profilesRes.error,
+        milestonesRes.error,
+        sparksRes.error,
+        answersRes.error,
+        checkinsRes.error,
+        manualsRes.error,
+        envelopesRes.error,
+        notesRes.error,
+        couponsRes.error,
+        wheelRes.error,
+        drawerRes.error,
+        cyclesRes.error,
+        symptomsRes.error,
+      ].find(Boolean);
+
+      if (firstError) {
+        throw new Error(firstError.message);
+      }
+
+      const envelopes = (envelopesRes.data ?? []) as SealedEnvelope[];
+      const unlockedIds = envelopes.filter((env) => env.is_unlocked).map((env) => env.id);
+      let unlockedLetters: SealedLetterFull[] = [];
+
+      if (unlockedIds.length > 0) {
+        const lettersRes = await supabase
+          .from('sealed_letters')
+          .select('*')
+          .eq('couple_id', coupleId)
+          .in('id', unlockedIds);
+        if (lettersRes.error) {
+          throw new Error(lettersRes.error.message);
+        }
+        unlockedLetters = (lettersRes.data ?? []) as SealedLetterFull[];
+      }
+
+      const payload = buildBackupPayload(
+        {
+          couple_settings: (settingsRes.data ?? []) as CoupleSettings[],
+          profiles: (profilesRes.data ?? []) as Profile[],
+          milestones: (milestonesRes.data ?? []) as MilestoneItem[],
+          sparks: (sparksRes.data ?? []) as SparkEvent[],
+          daily_answers: (answersRes.data ?? []) as DailyAnswer[],
+          checkins: (checkinsRes.data ?? []) as CheckIn[],
+          partner_manuals: (manualsRes.data ?? []) as PartnerManualSection[],
+          letter_envelopes: envelopes,
+          unlocked_letters: unlockedLetters,
+          love_jar_notes: (notesRes.data ?? []) as LoveJarNote[],
+          coupons: (couponsRes.data ?? []) as CouponItem[],
+          wheel_options: (wheelRes.data ?? []) as WheelOption[],
+          vault_items: (drawerRes.data ?? []) as VaultItem[],
+          cycle_events: (cyclesRes.data ?? []) as CycleEvent[],
+          symptom_logs: (symptomsRes.data ?? []) as SymptomLog[],
+        },
+        {
+          coupleId,
+          coupleTimezone,
+          meId: me.id,
+          exportedAtIso: new Date().toISOString(),
+        }
+      );
+
+      const json = JSON.stringify(payload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = getBackupFilename(todayIso);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setBackupSaved(true);
+      window.setTimeout(() => setBackupSaved(false), 2500);
+    } catch (err) {
+      setBackupError(err instanceof Error ? err.message : 'Could not export backup.');
+    } finally {
+      setBackupExporting(false);
+    }
+  }
+
+  const nowMs = useNowMs();
   const selectedTimezone = tzDraft ?? coupleTimezone;
   const timezoneOptions = getAvailableTimezones(selectedTimezone);
 
@@ -227,57 +380,57 @@ export function UsTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-royal text-3xl font-semibold gold-text">Our World</h2>
-        <p className="text-xs text-[#cfc5dc]/75">
-          Special days, everything to know by heart, and your hidden gift vault.
+        <h2 className="font-display text-3xl font-semibold text-fg">Us</h2>
+        <p className="text-xs text-muted">
+          Special days, details worth remembering, and your Private Drawer.
         </p>
       </div>
 
       {/* Sub-tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/40 border border-[#e6c27a]/15">
+      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-page border border-line">
         <button
           type="button"
           onClick={() => setSubTab('days')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'days' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'days' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
           <Calendar className="w-3.5 h-3.5" /> Dates
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('knowme')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'knowme' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          onClick={() => setSubTab('particulars')}
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'particulars' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <User className="w-3.5 h-3.5" /> Know Me
+          <User className="w-3.5 h-3.5" /> Particulars
         </button>
         <button
           type="button"
-          onClick={() => setSubTab('vault')}
-          className={`py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            subTab === 'vault' ? 'gold-btn' : 'text-[#cfc5dc]/75'
+          onClick={() => setSubTab('drawer')}
+          className={`min-h-[44px] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+            subTab === 'drawer' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Gift className="w-3.5 h-3.5" /> Secret Vault
+          <Gift className="w-3.5 h-3.5" /> Private Drawer
         </button>
       </div>
 
       {/* 1. SPECIAL DAYS & BIRTHDAYS */}
       {subTab === 'days' && (
         <div className="space-y-4">
-          <form onSubmit={handleAddMilestone} className="royal-card rounded-3xl p-4 space-y-3">
-            <p className="text-xs uppercase tracking-wider text-[#e6c27a]">
-              Add Birthday, Anniversary, or First
+          <form onSubmit={handleAddMilestone} className="surface-card rounded-2xl p-4 space-y-3">
+            <p className="text-xs text-accent">
+              Add a birthday, anniversary, or first
             </p>
             <input
               type="text"
               required
               value={mTitle}
               onChange={(e) => setMTitle(e.target.value)}
-              placeholder="e.g., Her Birthday, First Date, Anniversary"
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+              placeholder="For example, birthday, first date, anniversary"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -285,60 +438,68 @@ export function UsTab({
                 required
                 value={mDate}
                 onChange={(e) => setMDate(e.target.value)}
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               />
               <select
                 value={mCategory}
                 onChange={(e) => setMCategory(e.target.value)}
-                className="rounded-xl bg-[#140c24] border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               >
                 <option value="anniversary">Anniversary</option>
                 <option value="birthday">Birthday</option>
-                <option value="first">Special First</option>
-                <option value="trip">Trip / Date</option>
+                <option value="first">First</option>
+                <option value="trip">Trip or date</option>
               </select>
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#cfc5dc]/80 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-muted min-h-[44px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={mRecurring}
                 onChange={(e) => setMRecurring(e.target.checked)}
-                className="accent-[#e6c27a]"
+                className="accent-accent w-4 h-4"
               />
               Repeats every year
             </label>
             <button
               type="submit"
-              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Add Special Day
+              <Plus className="w-3.5 h-3.5" /> Add date
             </button>
           </form>
 
           <div className="space-y-2.5">
             {sortedMilestones.length === 0 ? (
-              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
-                Add both of your birthdays, your anniversary, and favorite firsts above.
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                Add both of your birthdays, your anniversary, and other dates worth keeping.
               </div>
             ) : (
               sortedMilestones.map((m) => {
                 const daysLeft = daysUntilNextOccurrence(m.milestone_date, m.recurring, todayIso);
+                const nextIso = getNextOccurrenceIso(m.milestone_date, m.recurring, todayIso);
+                const cd = nextIso ? countdownTo(nextIso, nowMs, coupleTimezone) : null;
                 return (
                   <div
                     key={m.id}
-                    className="royal-card rounded-2xl p-4 flex items-center justify-between gap-3"
+                    className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3"
                   >
-                    <div>
-                      <span className="text-[10px] uppercase tracking-widest text-[#e6c27a]">
+                    <div className="min-w-0">
+                      <span className="text-xs text-accent">
                         {m.category}
                       </span>
-                      <p className="font-royal text-xl text-[#fdf8ee] font-semibold">{m.title}</p>
-                      <p className="text-xs text-[#cfc5dc]/70">{m.milestone_date}</p>
+                      <p className="font-display text-xl text-fg font-semibold">{m.title}</p>
+                      <p className="text-xs text-muted tabular-nums">{m.milestone_date}</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="px-3 py-1 rounded-full bg-[#e6c27a]/15 border border-[#e6c27a]/35 text-xs font-semibold text-[#f3d79b]">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        role="timer"
+                        aria-live="off"
+                        className="px-2.5 py-1 rounded-full bg-raised border border-line text-[11px] font-semibold text-accent tabular-nums"
+                      >
                         {daysLeft === 0
-                          ? 'Today! ✨'
+                          ? 'Today'
+                          : daysLeft > 0 && cd && !cd.reached
+                          ? `${cd.days}d ${padTwo(cd.hours)}h ${padTwo(cd.minutes)}m ${padTwo(cd.seconds)}s`
                           : daysLeft > 0
                           ? `In ${daysLeft}d`
                           : `${Math.abs(daysLeft)}d ago`}
@@ -346,7 +507,8 @@ export function UsTab({
                       <button
                         type="button"
                         onClick={() => void handleDeleteMilestone(m.id)}
-                        className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                        aria-label={`Delete ${m.title}`}
+                        className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -359,97 +521,97 @@ export function UsTab({
         </div>
       )}
 
-      {/* 2. KNOW ME CHEAT SHEET */}
-      {subTab === 'knowme' && (
+      {/* 2. PARTICULARS */}
+      {subTab === 'particulars' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setKnowOwner('partner')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 knowOwner === 'partner'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              {partner ? `${partner.display_name}’s Cheat Sheet` : 'Partner’s Sheet'}
+              {partner ? `${partner.display_name}'s details` : "Partner's details"}
             </button>
             <button
               type="button"
               onClick={() => setKnowOwner('me')}
-              className={`py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+              className={`min-h-[44px] py-2.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                 knowOwner === 'me'
-                  ? 'bg-[#2a194d] border-[#e6c27a] text-[#f6e2b3]'
-                  : 'bg-black/30 border-[#e6c27a]/15 text-[#cfc5dc]'
+                  ? 'bg-raised border-accent text-accent'
+                  : 'bg-surface border-line text-muted hover:text-fg'
               }`}
             >
-              Edit Mine ({me.display_name})
+              Edit mine ({me.display_name})
             </button>
           </div>
 
           {knowOwner === 'partner' ? (
-            <div className="royal-card rounded-3xl p-5 space-y-3">
+            <div className="surface-card rounded-2xl p-5 space-y-3">
               {!partner ? (
-                <p className="text-xs text-[#cfc5dc]/70 text-center">No partner linked yet.</p>
+                <p className="text-xs text-muted text-center">No partner linked yet.</p>
               ) : (
                 <>
                   {partner.know_me?.allergies && (
-                    <div className="rounded-2xl bg-rose-950/60 border border-rose-400/40 p-3.5 flex items-start gap-2.5">
-                      <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                    <div className="rounded-xl bg-accent-alt border border-line p-3.5 flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-fg shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-rose-200 font-semibold">
-                          Allergies / Important
+                        <p className="text-xs text-fg font-semibold">
+                          Allergies and important notes
                         </p>
-                        <p className="text-sm text-white">{partner.know_me.allergies}</p>
+                        <p className="text-sm text-fg">{partner.know_me.allergies}</p>
                       </div>
                     </div>
                   )}
 
                   {partner.birthday && (
-                    <div className="rounded-xl bg-black/30 px-3.5 py-2.5">
-                      <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">Birthday</p>
-                      <p className="text-sm text-[#fdf8ee]">{partner.birthday}</p>
+                    <div className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
+                      <p className="text-xs text-accent">Birthday</p>
+                      <p className="text-sm text-fg tabular-nums">{partner.birthday}</p>
                     </div>
                   )}
 
-                  {KNOW_ME_FIELDS.filter((f) => f.key !== 'allergies').map((f) => {
+                  {PARTICULARS_FIELDS.filter((f) => f.key !== 'allergies').map((f) => {
                     const val = partner.know_me?.[f.key];
                     if (!val) return null;
                     return (
-                      <div key={f.key} className="rounded-xl bg-black/30 px-3.5 py-2.5">
-                        <p className="text-[10px] uppercase tracking-wider text-[#e6c27a]">
+                      <div key={f.key} className="rounded-xl bg-raised border border-line px-3.5 py-2.5">
+                        <p className="text-xs text-accent">
                           {f.label}
                         </p>
-                        <p className="text-sm text-[#fdf8ee]">{val}</p>
+                        <p className="text-sm text-fg">{val}</p>
                       </div>
                     );
                   })}
 
                   {!partner.birthday &&
                     Object.values(partner.know_me || {}).every((v) => !v) && (
-                      <p className="text-xs text-[#cfc5dc]/65 text-center py-4">
-                        {partner.display_name} hasn&apos;t filled out their Know Me card yet.
+                      <p className="text-xs text-muted text-center py-4">
+                        {partner.display_name} has not filled out their details yet.
                       </p>
                     )}
                 </>
               )}
             </div>
           ) : (
-            <form onSubmit={handleSaveKnowMe} className="royal-card rounded-3xl p-5 space-y-3">
+            <form onSubmit={handleSaveParticulars} className="surface-card rounded-2xl p-5 space-y-3">
               <div>
-                <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
-                  My Birthday
+                <label className="block text-xs text-accent mb-1">
+                  My birthday
                 </label>
                 <input
                   type="date"
                   value={birthdayDraft}
                   onChange={(e) => setBirthdayDraft(e.target.value)}
-                  className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                  className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
                 />
               </div>
-              {KNOW_ME_FIELDS.map((f) => (
+              {PARTICULARS_FIELDS.map((f) => (
                 <div key={f.key}>
-                  <label className="block text-[10px] uppercase tracking-wider text-[#e6c27a] mb-1">
+                  <label className="block text-xs text-accent mb-1">
                     {f.label}
                   </label>
                   <input
@@ -459,20 +621,20 @@ export function UsTab({
                       setKnowDraft((prev) => ({ ...prev, [f.key]: e.target.value }))
                     }
                     placeholder={f.placeholder}
-                    className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white placeholder:text-white/25"
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                   />
                 </div>
               ))}
               <button
                 type="submit"
-                className="w-full gold-btn rounded-xl py-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {knowSaved ? (
                   <>
-                    <Check className="w-4 h-4" /> Saved to Our Vault
+                    <Check className="w-4 h-4" /> Saved
                   </>
                 ) : (
-                  'Save My Cheat Sheet'
+                  'Save particulars'
                 )}
               </button>
             </form>
@@ -480,102 +642,108 @@ export function UsTab({
         </div>
       )}
 
-      {/* 3. SECRET GIFT VAULT — STRICTLY OWNER ONLY */}
-      {subTab === 'vault' && (
+      {/* 3. PRIVATE DRAWER (OWNER ONLY) */}
+      {subTab === 'drawer' && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-[#1f1338] border border-[#e6c27a]/35 p-3.5 flex items-start gap-2.5">
-            <Lock className="w-4 h-4 text-[#e6c27a] shrink-0 mt-0.5" />
-            <p className="text-xs text-[#f6e2b3]/90">
-              <strong>Strictly Invisible to {partner?.display_name || 'Your Partner'}:</strong>{' '}
-              Protected at the database level so you can stash gift ideas, rings, or surprises without spoiling anything.
+          <div className="rounded-xl bg-raised border border-line p-3.5 flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+            <p className="text-xs text-fg">
+              <strong>Hidden from {partner?.display_name || 'your partner'}:</strong>{' '}
+              Protected at the database level so you can keep gift ideas and plans private.
             </p>
           </div>
 
-          <form onSubmit={handleAddVaultItem} className="royal-card rounded-3xl p-4 space-y-2.5">
+          <form onSubmit={handleAddDrawerItem} className="surface-card rounded-2xl p-4 space-y-2.5">
             <input
               type="text"
               required
               value={vTitle}
               onChange={(e) => setVTitle(e.target.value)}
-              placeholder="Gift idea she/he casually mentioned..."
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3.5 py-2.5 text-xs text-white"
+              placeholder="Gift idea your partner mentioned"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3.5 py-2.5 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="text"
                 value={vOccasion}
                 onChange={(e) => setVOccasion(e.target.value)}
-                placeholder="Occasion (Birthday...)"
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                placeholder="Occasion (birthday)"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
               <input
                 type="text"
                 value={vBudget}
                 onChange={(e) => setVBudget(e.target.value)}
-                placeholder="Budget (e.g., 3500 BDT)"
-                className="rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+                placeholder="Budget (for example, 3500 BDT)"
+                className="min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
               />
             </div>
             <input
               type="text"
               value={vNotes}
               onChange={(e) => setVNotes(e.target.value)}
-              placeholder="Link, shade, or secret note..."
-              className="w-full rounded-xl bg-black/40 border border-[#e6c27a]/20 px-3 py-2 text-xs text-white"
+              placeholder="Link, shade, or note"
+              className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
             />
             <button
               type="submit"
-              className="w-full gold-btn rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" /> Stash in Secret Vault
+              <Plus className="w-3.5 h-3.5" /> Save to Private Drawer
             </button>
           </form>
 
           <div className="space-y-2">
-            {vaultItems.length === 0 ? (
-              <div className="royal-card rounded-2xl p-6 text-center text-xs text-[#cfc5dc]/70">
-                Your secret gift vault is empty. Drop ideas whenever they mention loving something.
+            {drawerItems.length === 0 ? (
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                Your Private Drawer is empty. Add gift ideas when your partner mentions something they like.
               </div>
             ) : (
-              vaultItems.map((item) => (
+              drawerItems.map((item) => (
                 <div
                   key={item.id}
-                  className={`royal-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
-                    item.purchased ? 'opacity-60' : ''
+                  className={`surface-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
+                    item.purchased ? 'opacity-65' : ''
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => void handleTogglePurchased(item)}
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 cursor-pointer ${
-                      item.purchased
-                        ? 'bg-[#e6c27a] border-[#e6c27a] text-[#140b24]'
-                        : 'border-[#e6c27a]/45'
-                    }`}
+                    aria-label={item.purchased ? 'Mark unpurchased' : 'Mark purchased'}
+                    className="min-w-[44px] min-h-[44px] -my-2 -ml-2 flex items-center justify-center shrink-0 cursor-pointer"
                   >
-                    {item.purchased && <Check className="w-3.5 h-3.5" />}
+                    <span
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                        item.purchased
+                          ? 'bg-accent border-accent text-on-accent'
+                          : 'bg-page border-line'
+                      }`}
+                    >
+                      {item.purchased && <Check className="w-3.5 h-3.5" />}
+                    </span>
                   </button>
                   <div className="flex-1 min-w-0">
                     <p
                       className={`text-sm font-medium ${
-                        item.purchased ? 'line-through text-[#cfc5dc]/60' : 'text-[#fdf8ee]'
+                        item.purchased ? 'line-through text-muted' : 'text-fg'
                       }`}
                     >
                       {item.title}
                     </p>
-                    <p className="text-[11px] text-[#e6c27a]/80">
+                    <p className="text-xs text-accent">
                       {[item.occasion, item.budget].filter(Boolean).join(' · ')}
                     </p>
                     {item.notes && (
-                      <p className="text-[11px] text-[#cfc5dc]/70 mt-0.5 break-words">
+                      <p className="text-xs text-muted mt-0.5 break-words">
                         {item.notes}
                       </p>
                     )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => void handleDeleteVault(item.id)}
-                    className="text-rose-300/60 hover:text-rose-200 cursor-pointer"
+                    onClick={() => void handleDeleteDrawerItem(item.id)}
+                    aria-label={`Delete ${item.title}`}
+                    className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -587,26 +755,26 @@ export function UsTab({
       )}
 
       {/* Couple Timezone */}
-      <form onSubmit={handleSaveTimezone} className="royal-card rounded-3xl p-4 space-y-2.5">
+      <form onSubmit={handleSaveTimezone} className="surface-card rounded-2xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-[#e6c27a] flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" /> Couple Timezone
+          <p className="text-xs text-accent flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" /> Couple timezone
           </p>
-          <span className="text-[11px] text-[#cfc5dc]/70">Today: {todayIso}</span>
+          <span className="text-xs text-muted tabular-nums">Today: {todayIso}</span>
         </div>
-        <p className="text-[11px] text-[#cfc5dc]/70">
+        <p className="text-xs text-muted">
           Used for letter unlock dates, Tonight&apos;s Question, and daily logs.
         </p>
         <div className="flex gap-2">
           <select
-            aria-label="Couple Timezone"
+            aria-label="Couple timezone"
             value={selectedTimezone}
             onChange={(e) => {
               setTzDraft(e.target.value);
               setTzSaved(false);
               setTzError(null);
             }}
-            className="flex-1 rounded-xl bg-[#140c24] border border-[#e6c27a]/25 px-3 py-2 text-xs text-white"
+            className="flex-1 min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
           >
             {timezoneOptions.map((tz) => (
               <option key={tz} value={tz}>
@@ -617,7 +785,7 @@ export function UsTab({
           <button
             type="submit"
             disabled={tzSaving}
-            className="gold-btn px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             {tzSaved ? (
               <>
@@ -633,15 +801,51 @@ export function UsTab({
         {tzError && (
           <p
             role="alert"
-            className="text-xs text-rose-200 bg-rose-950/60 border border-rose-400/35 rounded-xl px-3 py-2"
+            className="text-xs text-fg bg-accent-alt border border-line rounded-xl px-3 py-2"
           >
             {tzError}
           </p>
         )}
       </form>
 
+      {/* One-click JSON backup */}
+      <section className="surface-card rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs text-accent flex items-center gap-1.5">
+          <Download className="w-3.5 h-3.5" /> Data backup
+        </p>
+        <p className="text-xs text-muted">
+          Downloads a JSON file of your shared couple data, your own Private Drawer items, and your own cycle and symptom logs. Locked letters include only sender and unlock date.
+        </p>
+        <button
+          type="button"
+          disabled={backupExporting}
+          onClick={() => void handleExportBackup()}
+          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+        >
+          {backupSaved ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-accent" /> Backup downloaded
+            </>
+          ) : backupExporting ? (
+            'Preparing backup...'
+          ) : (
+            <>
+              <Download className="w-3.5 h-3.5 text-accent" /> Export JSON backup
+            </>
+          )}
+        </button>
+        {backupError && (
+          <p
+            role="alert"
+            className="text-xs text-fg bg-accent-alt border border-line rounded-xl px-3 py-2"
+          >
+            {backupError}
+          </p>
+        )}
+      </section>
+
       {/* Space Management */}
-      <div className="pt-4 border-t border-[#e6c27a]/15 flex items-center justify-between gap-2">
+      <div className="pt-4 border-t border-line flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -649,7 +853,7 @@ export function UsTab({
               onLeaveSpace();
             }
           }}
-          className="text-xs text-rose-300/80 hover:text-rose-200 flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
           <Shield className="w-3.5 h-3.5" /> Leave this space
         </button>
@@ -657,7 +861,7 @@ export function UsTab({
         <button
           type="button"
           onClick={onSignOut}
-          className="text-xs text-[#cfc5dc]/75 hover:text-white flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" /> Sign out
         </button>

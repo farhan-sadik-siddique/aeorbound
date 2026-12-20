@@ -25,6 +25,7 @@ const REQUIRED_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = [
   ['muted', 'raised'],
   ['accent', 'page'],
   ['accent', 'surface'],
+  ['accent', 'raised'],
   ['on-accent', 'accent'],
   ['fg', 'accent-alt'],
 ];

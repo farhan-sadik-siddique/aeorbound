@@ -63,8 +63,11 @@ export interface CheckIn {
   id: string;
   owner_id: string;
   checkin_date: string;
+  /** Integer score on the 1 to 10 scale. */
   mood: number;
+  /** Integer score on the 1 to 10 scale. */
   energy: number;
+  /** Integer score on the 1 to 10 scale. */
   social_battery: number;
   tags: string[];
   created_at: string;
