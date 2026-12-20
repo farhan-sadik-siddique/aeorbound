@@ -16,6 +16,17 @@ const STAGES = [
     applyFiles: ['supabase/v2_0_scale_1_10.sql'],
     testFiles: ['supabase/tests/v2_0_scale_1_10_test.sql'],
   },
+  {
+    name: 'v2_1',
+    applyFiles: [
+      'supabase/v2_1_events.sql',
+      'supabase/v2_1_quality.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v2_1_events_test.sql',
+      'supabase/tests/v2_1_quality_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {
