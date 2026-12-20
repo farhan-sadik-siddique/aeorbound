@@ -283,7 +283,13 @@ export default function App() {
         )}
 
         {activeTab === 'together' && (
-          <PlayTab coupleId={coupleId} todayIso={todayIso} me={me} partner={partner} />
+          <PlayTab
+            coupleId={coupleId}
+            coupleTimezone={coupleTimezone}
+            todayIso={todayIso}
+            me={me}
+            partner={partner}
+          />
         )}
 
         {activeTab === 'care' && (

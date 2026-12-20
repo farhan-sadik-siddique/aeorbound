@@ -12,10 +12,12 @@ import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
 import { CardsView } from './CardsView';
 import { AccordView } from './AccordView';
+import { AttunementView } from './AttunementView';
 import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
 
 interface PlayTabProps {
   coupleId: string;
+  coupleTimezone: string;
   todayIso: string;
   me: Profile;
   partner: Profile | null;
@@ -23,17 +25,18 @@ interface PlayTabProps {
 
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
 
-type TogetherSubTab = 'cards' | 'accord' | 'reasons' | 'promises' | 'compass';
+type TogetherSubTab = 'cards' | 'accord' | 'attunement' | 'reasons' | 'promises' | 'compass';
 
 const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
   { key: 'cards', label: 'Cards' },
   { key: 'accord', label: 'Accord' },
+  { key: 'attunement', label: 'Attunement' },
   { key: 'reasons', label: 'Reasons' },
   { key: 'promises', label: 'Promises' },
   { key: 'compass', label: 'Compass' },
 ];
 
-export function PlayTab({ coupleId, todayIso, me, partner }: PlayTabProps) {
+export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: PlayTabProps) {
   const [subTab, setSubTab] = useState<TogetherSubTab>('cards');
 
   // Reasons
@@ -285,6 +288,17 @@ export function PlayTab({ coupleId, todayIso, me, partner }: PlayTabProps) {
       {/* 0b. ACCORD */}
       {subTab === 'accord' && (
         <AccordView coupleId={coupleId} me={me} />
+      )}
+
+      {/* 0c. ATTUNEMENT */}
+      {subTab === 'attunement' && (
+        <AttunementView
+          coupleId={coupleId}
+          coupleTimezone={coupleTimezone}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
       )}
 
       {/* 1. REASONS */}
