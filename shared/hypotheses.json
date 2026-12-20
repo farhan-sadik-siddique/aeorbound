@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "fdr_q": 0.1,
+  "bootstrap_resamples": 2000,
+  "permutations": 1000,
+  "block_days": 7,
+  "clear_p_adj_threshold": 0.1,
+  "possible_p_raw_threshold": 0.1,
+  "min_effect_for_clear": 0.2,
+  "hypotheses": [
+    {
+      "id": "h1_mood_energy_same_day",
+      "title": "Mood and energy on the same day",
+      "metric": "pearson_r",
+      "permutation_method": "block_7d",
+      "consent_scope": "owner",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "variables": {
+        "x": "own_daily_pulse.mood",
+        "y": "own_daily_pulse.energy",
+        "alignment": "same_local_date"
+      },
+      "wording": {
+        "positive": "Higher mood days tend to go along with higher energy days for you.",
+        "negative": "Higher mood days tend to go along with lower energy days for you.",
+        "none": "No clear link showed up between your mood and energy ratings."
+      }
+    },
+    {
+      "id": "h2_mood_battery_same_day",
+      "title": "Mood and social battery on the same day",
+      "metric": "pearson_r",
+      "permutation_method": "block_7d",
+      "consent_scope": "owner",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "variables": {
+        "x": "own_daily_pulse.mood",
+        "y": "own_daily_pulse.battery",
+        "alignment": "same_local_date"
+      },
+      "wording": {
+        "positive": "Higher mood days tend to go along with higher social battery days for you.",
+        "negative": "Higher mood days tend to go along with lower social battery days for you.",
+        "none": "No clear link showed up between your mood and social battery ratings."
+      }
+    },
+    {
+      "id": "h3_weekend_vs_weekday_energy",
+      "title": "Weekend vs weekday energy",
+      "metric": "cohens_d",
+      "permutation_method": "circular_shift",
+      "consent_scope": "owner",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "min_group_a": 4,
+      "min_group_b": 8,
+      "weekend_definition": "sat_sun_vs_mon_fri",
+      "variables": {
+        "group_a": "own_daily_pulse.energy (Sat, Sun)",
+        "group_b": "own_daily_pulse.energy (Mon to Fri)"
+      },
+      "wording": {
+        "positive": "Your energy ratings tend to be higher on weekends (Sat/Sun) than on weekdays.",
+        "negative": "Your energy ratings tend to be lower on weekends (Sat/Sun) than on weekdays.",
+        "none": "No clear difference showed up between your weekend and weekday energy ratings."
+      }
+    },
+    {
+      "id": "h4_cycle_phase_mood",
+      "title": "Mood across cycle-day groups",
+      "metric": "cohens_d",
+      "permutation_method": "circular_shift",
+      "consent_scope": "owner",
+      "hide_when_irregular_cycle": true,
+      "min_days": 20,
+      "min_cycles": 2,
+      "min_group_a": 5,
+      "min_group_b": 5,
+      "variables": {
+        "group_a": "own_daily_pulse.mood (cycle days 1 to 7)",
+        "group_b": "own_daily_pulse.mood (cycle days 8 to 21)"
+      },
+      "wording": {
+        "positive": "Your mood ratings tend to be higher on cycle days 1 to 7 than on days 8 to 21.",
+        "negative": "Your mood ratings tend to be lower on cycle days 1 to 7 than on days 8 to 21.",
+        "none": "No clear mood difference showed up between cycle days 1 to 7 and days 8 to 21."
+      }
+    },
+    {
+      "id": "h5_cycle_phase_energy",
+      "title": "Energy across cycle-day groups",
+      "metric": "cohens_d",
+      "permutation_method": "circular_shift",
+      "consent_scope": "owner",
+      "hide_when_irregular_cycle": true,
+      "min_days": 20,
+      "min_cycles": 2,
+      "min_group_a": 5,
+      "min_group_b": 5,
+      "variables": {
+        "group_a": "own_daily_pulse.energy (cycle days 1 to 7)",
+        "group_b": "own_daily_pulse.energy (cycle days 8 to 21)"
+      },
+      "wording": {
+        "positive": "Your energy ratings tend to be higher on cycle days 1 to 7 than on days 8 to 21.",
+        "negative": "Your energy ratings tend to be lower on cycle days 1 to 7 than on days 8 to 21.",
+        "none": "No clear energy difference showed up between cycle days 1 to 7 and days 8 to 21."
+      }
+    },
+    {
+      "id": "h6_partner_mood_same_day",
+      "title": "Both partners' mood on the same day",
+      "metric": "pearson_r",
+      "permutation_method": "block_7d",
+      "consent_scope": "both",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "variables": {
+        "x": "partner_a_daily_pulse.mood",
+        "y": "partner_b_daily_pulse.mood",
+        "alignment": "same_local_date"
+      },
+      "wording": {
+        "positive": "Higher mood days for one of you tend to go along with higher mood days for the other.",
+        "negative": "Higher mood days for one of you tend to go along with lower mood days for the other.",
+        "none": "No clear same-day link showed up between your mood ratings and your partner's."
+      }
+    },
+    {
+      "id": "h7_partner_energy_same_day",
+      "title": "Both partners' energy on the same day",
+      "metric": "pearson_r",
+      "permutation_method": "block_7d",
+      "consent_scope": "both",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "variables": {
+        "x": "partner_a_daily_pulse.energy",
+        "y": "partner_b_daily_pulse.energy",
+        "alignment": "same_local_date"
+      },
+      "wording": {
+        "positive": "Higher energy days for one of you tend to go along with higher energy days for the other.",
+        "negative": "Higher energy days for one of you tend to go along with lower energy days for the other.",
+        "none": "No clear same-day link showed up between your energy ratings and your partner's."
+      }
+    },
+    {
+      "id": "h8_signal_days_vs_mood_next_day",
+      "title": "Signals and next-day mood",
+      "metric": "cohens_d",
+      "permutation_method": "block_7d",
+      "consent_scope": "both",
+      "hide_when_irregular_cycle": false,
+      "min_days": 14,
+      "min_group_a": 4,
+      "min_group_b": 4,
+      "variables": {
+        "group_a": "own_daily_pulse.mood on local_date t+1 when any couple signal_sent occurred on local_date t",
+        "group_b": "own_daily_pulse.mood on local_date t+1 when no signal_sent occurred on local_date t"
+      },
+      "wording": {
+        "positive": "Days after a Signal tend to go along with higher mood ratings for you than other days.",
+        "negative": "Days after a Signal tend to go along with lower mood ratings for you than other days.",
+        "none": "No clear difference showed up in your next-day mood after a Signal compared with other days."
+      }
+    }
+  ]
+}
