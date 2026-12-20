@@ -16,6 +16,7 @@ import type {
   VaultItem,
   WheelOption,
 } from '../types';
+import type { MonthlyReviewRow, WeeklyReflectionRow } from '../types/stage23';
 
 /**
  * Backup export format version history:
@@ -23,8 +24,11 @@ import type {
  *   and envelope metadata only for locked letters.
  * - v2: adds tables.events containing only the signed-in user's own non-repair events
  *   (actor_id === exported_for_user_id). Repair events are never exported.
+ * - v3: adds tables.weekly_reflections and tables.monthly_reviews containing strictly
+ *   the signed-in user's own records (user_id === exported_for_user_id). Repair records
+ *   are never exported.
  */
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
 
 export interface BackupLetterEntry {
   id: string;
@@ -53,6 +57,8 @@ export interface BackupRawData {
   cycle_events: CycleEvent[];
   symptom_logs: SymptomLog[];
   events: EventRow[];
+  weekly_reflections: WeeklyReflectionRow[];
+  monthly_reviews: MonthlyReviewRow[];
 }
 
 export interface BackupPayload {
@@ -77,6 +83,8 @@ export interface BackupPayload {
     cycle_events: CycleEvent[];
     symptom_logs: SymptomLog[];
     events: EventRow[];
+    weekly_reflections: WeeklyReflectionRow[];
+    monthly_reviews: MonthlyReviewRow[];
   };
 }
 
@@ -162,6 +170,12 @@ export function buildBackupPayload(
         (item) =>
           item.actor_id === options.meId &&
           !item.event_type.toLowerCase().includes('repair')
+      ),
+      weekly_reflections: raw.weekly_reflections.filter(
+        (item) => item.user_id === options.meId
+      ),
+      monthly_reviews: raw.monthly_reviews.filter(
+        (item) => item.user_id === options.meId
       ),
     },
   };
