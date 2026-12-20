@@ -11,7 +11,7 @@ import {
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
 import { HomeTab } from './features/home/HomeTab';
-import { LettersTab } from './features/story/letters/LettersTab';
+import { StoryTab } from './features/story/StoryTab';
 import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
@@ -273,7 +273,7 @@ export default function App() {
         )}
 
         {activeTab === 'story' && (
-          <LettersTab
+          <StoryTab
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
             todayIso={todayIso}
