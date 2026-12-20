@@ -16,7 +16,16 @@ import type {
   WheelOption,
 } from '../types';
 
-export const BACKUP_FORMAT_VERSION = 1;
+import type { EventRow } from '../types/stage21';
+
+/**
+ * Backup export format version history:
+ * - v1: couple shared data, own Private Drawer, own cycle/symptom logs, unlocked letters,
+ *   and envelope metadata only for locked letters.
+ * - v2: adds tables.events containing only the signed-in user's own non-repair events
+ *   (actor_id === exported_for_user_id). Repair events are never exported.
+ */
+export const BACKUP_FORMAT_VERSION = 2;
 
 export interface BackupLetterEntry {
   id: string;
@@ -44,6 +53,7 @@ export interface BackupRawData {
   vault_items: VaultItem[];
   cycle_events: CycleEvent[];
   symptom_logs: SymptomLog[];
+  events: EventRow[];
 }
 
 export interface BackupPayload {
@@ -67,6 +77,7 @@ export interface BackupPayload {
     vault_items: VaultItem[];
     cycle_events: CycleEvent[];
     symptom_logs: SymptomLog[];
+    events: EventRow[];
   };
 }
 
@@ -85,9 +96,10 @@ export function getBackupFilename(dateIso: string): string {
 /**
  * Builds a client-side JSON backup payload strictly scoped to what the signed-in
  * user may keep: couple shared data, their own Private Drawer items, their own
- * cycle/symptom logs, and envelope-only metadata for locked letters.
- * Never includes partner Private Drawer items, partner cycle/symptom logs,
- * locked letter body/title text, invites, keys, tokens, or legacy tables.
+ * cycle/symptom logs, their own non-repair events (v2), and envelope-only metadata
+ * for locked letters. Never includes partner Private Drawer items, partner
+ * cycle/symptom logs, partner events, Repair data, locked letter body/title text,
+ * invites, keys, tokens, or legacy tables.
  */
 export function buildBackupPayload(
   raw: BackupRawData,
@@ -147,6 +159,11 @@ export function buildBackupPayload(
       vault_items: raw.vault_items.filter((item) => item.owner_id === options.meId),
       cycle_events: raw.cycle_events.filter((item) => item.owner_id === options.meId),
       symptom_logs: raw.symptom_logs.filter((item) => item.owner_id === options.meId),
+      events: raw.events.filter(
+        (item) =>
+          item.actor_id === options.meId &&
+          !item.event_type.toLowerCase().includes('repair')
+      ),
     },
   };
 }
