@@ -35,6 +35,7 @@ import {
 import { runInsightJob } from './worker/workerClient';
 import { DataQuality } from './DataQuality';
 import { InsightCard, type InsightCardStatus } from './InsightCard';
+import { ToneCard } from './ToneCard';
 import { useInsightData } from './useInsightData';
 
 interface InsightsScreenProps {
@@ -468,6 +469,13 @@ export function InsightsScreen({
             caveat="Experimental summary of recent logged numbers only. It is not a medical check, diagnosis or recommendation."
             howItWorks="Runs online Bayesian changepoint detection (Normal-Inverse-Gamma prior, Student-t predictions) over your own daily mood and energy logs. Tuned on validation seeds and evaluated on held-out synthetic seeds."
             modelCardPath="docs/model-cards/change_detection.md"
+          />
+
+          <ToneCard
+            myUserId={me.id}
+            consentEnabled={data.myConsent.bangla_sentiment}
+            consentBusy={data.savingKey === 'bangla_sentiment'}
+            onToggleConsent={(next) => void data.toggleConsent('bangla_sentiment', next)}
           />
         </div>
       )}

@@ -30,3 +30,4 @@ __pycache__/
 .ruff_cache/
 ml/data/*
 !ml/data/search_bench/
+!ml/data/banglish_eval_template.csv
