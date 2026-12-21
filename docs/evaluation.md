@@ -16,13 +16,13 @@ Synthetic setup: 12 couples per preset x 2 seeds (1, 2) x 6 presets, 365 days, n
 | overall | Mean 80% width (days) | 10.6165 | - | - |
 | overall | CRPS | 3.5149 | - | - |
 | vs last_cycle | MAE (days) | 4.3624 | 5.9467 | won |
-| vs last_cycle | 80% coverage error vs 0.80 | 0.8200 | 0.7415 | won |
+| vs last_cycle | 80% interval coverage (target 0.80) | 0.8200 | 0.7415 | won |
 | vs mean_last_3 | MAE (days) | 4.3624 | 5.2761 | won |
-| vs mean_last_3 | 80% coverage error vs 0.80 | 0.8200 | 0.7387 | won |
+| vs mean_last_3 | 80% interval coverage (target 0.80) | 0.8200 | 0.7387 | won |
 | vs median_last_5 | MAE (days) | 4.3624 | 4.5947 | won |
-| vs median_last_5 | 80% coverage error vs 0.80 | 0.8200 | 0.7660 | tied |
+| vs median_last_5 | 80% interval coverage (target 0.80) | 0.8200 | 0.7660 | tied |
 | vs population_mean | MAE (days) | 4.3624 | 4.8765 | won |
-| vs population_mean | 80% coverage error vs 0.80 | 0.8200 | 0.7696 | tied |
+| vs population_mean | 80% interval coverage (target 0.80) | 0.8200 | 0.7696 | tied |
 
 ### Calibration by observed cycle count
 
@@ -139,13 +139,16 @@ Held-out test seeds: [21, 22, 23, 24, 25] (15 series per preset per seed).
 
 Corpus: 240 entries (80 EN, 80 BN, 80 Banglish), 90 lexical queries, 36 non-lexical cross-lingual paraphrase queries, 20 unanswerable queries.
 
-Backend note: Lightweight CPU char_tfidf_proxy used in CI. Real intfloat/multilingual-e5-small (q8 ONNX ~118 MB weights + ~17 MB tokenizer, total ~135 MB) must be benchmarked via #diagnostics on both phones before flipping the app default away from keyword.
+Backend note: char_tfidf_proxy is a lightweight CPU character n-gram baseline that cannot measure multilingual-e5-small cross-lingual quality. Real multilingual-e5-small numbers require running ml/search_bench/bench_e5.py in Colab (and #diagnostics on both phones before changing the app default away from keyword).
 
 | Suite | Model | EN R@5 / MRR | BN R@5 / MRR | Banglish R@5 / MRR | Overall R@5 / MRR |
 | --- | --- | --- | --- | --- | --- |
 | Lexical (90) | bm25 | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
 | Lexical (90) | char_tfidf_proxy | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
 | Lexical (90) | hybrid_rrf_proxy | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
+| Noisy lexical (30) | bm25 | 0.1000 / 0.1000 | 0.6000 / 0.5250 | 0.4000 / 0.3500 | 0.3667 / 0.3250 |
+| Noisy lexical (30) | char_tfidf_proxy | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
+| Noisy lexical (30) | hybrid_rrf_proxy | 1.0000 / 1.0000 | 1.0000 / 0.7500 | 1.0000 / 1.0000 | 1.0000 / 0.9167 |
 | Cross-lingual paraphrase (36) | bm25 | 0.0000 / 0.0000 | 0.0000 / 0.0000 | 0.0000 / 0.0000 | 0.0000 / 0.0000 |
 | Cross-lingual paraphrase (36) | char_tfidf_proxy | 0.0000 / 0.0094 | 0.0000 / 0.0000 | 0.0000 / 0.0045 | 0.0000 / 0.0046 |
 | Cross-lingual paraphrase (36) | hybrid_rrf_proxy | 0.0000 / 0.0064 | 0.0000 / 0.0000 | 0.0000 / 0.0000 | 0.0000 / 0.0021 |

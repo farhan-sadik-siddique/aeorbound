@@ -50,19 +50,26 @@ def test_search_bench_counts_and_privacy_hygiene() -> None:
         for rel in q["relevant_ids"]:  # type: ignore[union-attr]
             assert rel in corpus_ids
 
-    for fname in ("corpus.jsonl", "queries.jsonl", "unanswerable.jsonl"):
+    for fname in ("corpus.jsonl", "queries.jsonl", "noisy_lexical.jsonl", "unanswerable.jsonl"):
         raw = (Path(DATA_DIR) / fname).read_text(encoding="utf-8")
         assert "\u2014" not in raw
         assert not EMOJI_RE.search(raw)
         assert "!" not in raw
+
+    noisy = _load("noisy_lexical.jsonl")
+    assert len(noisy) == 30
+    assert all(str(row["target_id"]) in corpus_ids for row in noisy)
 
 
 def test_search_bench_evaluator_runs_cleanly() -> None:
     res = run_benchmark(write_results=False)
     assert res["corpus_size"] == 240
     assert res["queries_size"] == 90
+    assert res["noisy_lexical_size"] == 30
     assert res["unanswerable_size"] == 20
     assert res["bm25"]["same_lang_exact"]["en"]["recall_at_5"] > 0.8
     assert res["bm25"]["same_lang_exact"]["bn"]["recall_at_5"] > 0.7
     assert res["bm25"]["same_lang_exact"]["banglish"]["recall_at_5"] > 0.8
+    assert res["bm25"]["noisy_lexical"]["overall"]["recall_at_5"] < 1.0
+    assert res["char_tfidf_proxy"]["noisy_lexical"]["overall"]["recall_at_5"] > res["bm25"]["noisy_lexical"]["overall"]["recall_at_5"]
     assert res["hybrid_rrf_proxy"]["abstention_test"]["combined_accuracy"] > 0.8
