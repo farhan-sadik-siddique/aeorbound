@@ -23,7 +23,7 @@ import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
 import { InsightsScreen } from './features/insights/InsightsScreen';
-import { DiagnosticsScreen, SearchScreen } from './features/search';
+import { AskArchiveView, DiagnosticsScreen, SearchScreen } from './features/search';
 import {
   computeLiveCycleForecastRange,
   isAttunementDueAdaptive,
@@ -439,6 +439,14 @@ export default function App() {
             semanticConsentEnabled={myConsent.semantic_search}
             onBack={() => setShowSearch(false)}
             onOpenEntry={(table) => handleOpenSearchEntry(table)}
+            askArchiveSlot={(docs, hybridAvailable) => (
+              <AskArchiveView
+                docs={docs}
+                hybridAvailable={hybridAvailable}
+                askArchiveConsentEnabled={myConsent.ask_archive}
+                onOpenEntry={(table) => handleOpenSearchEntry(table)}
+              />
+            )}
           />
         ) : (
           <>

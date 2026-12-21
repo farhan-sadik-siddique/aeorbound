@@ -25,5 +25,12 @@ export {
   type UnifiedSearchResult,
 } from './hybrid';
 export { buildAllowlistedDocuments, fetchAllowlistedDocuments } from './searchRepo';
+export {
+  ARCHIVE_ABSTAIN_TEXT,
+  BENCH_BM25_ABSTAIN_THRESHOLD,
+  BENCH_HYBRID_CONFIDENCE_THRESHOLD,
+  askTheArchive,
+} from './askArchive';
+export { AskArchiveView } from './AskArchiveView';
 export { SearchScreen } from './SearchScreen';
 export { DiagnosticsScreen } from './DiagnosticsScreen';
