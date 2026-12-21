@@ -20,6 +20,11 @@ interface AttunementViewProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
+  isQuestionDue?: (
+    history: ReadonlyArray<AttunementGuessRow>,
+    todayIso: string,
+    coupleTimezone: string
+  ) => boolean;
 }
 
 type Mode = 'answer' | 'guess' | 'scores';
@@ -43,6 +48,7 @@ export function AttunementView({
   todayIso,
   me,
   partner,
+  isQuestionDue,
 }: AttunementViewProps) {
   const [mode, setMode] = useState<Mode>('answer');
   const [categoryFilter, setCategoryFilter] = useState<AttunementCategory>('likes');
@@ -122,6 +128,9 @@ export function AttunementView({
   const dueQuestions = ATTUNEMENT_QUESTIONS.filter((q) => {
     if (!readyQuestionIds.includes(q.id)) return false;
     const history = myGuesses.filter((g) => g.question_id === q.id);
+    if (isQuestionDue) {
+      return isQuestionDue(history, todayIso, coupleTimezone);
+    }
     return isQuestionDueFixedV1(history, todayIso, coupleTimezone);
   });
 

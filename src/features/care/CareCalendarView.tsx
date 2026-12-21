@@ -4,6 +4,12 @@ import { Card } from '../../ui';
 import type { CheckIn, CycleEvent, MilestoneItem, SymptomLog } from '../../types';
 import { addDaysToIso, estimatePeriodWindow } from './analysis';
 
+interface CareCalendarForecastRange {
+  startIso: string;
+  endIso: string;
+  observedCycles: number;
+}
+
 interface CareCalendarViewProps {
   todayIso: string;
   irregular: boolean;
@@ -11,6 +17,7 @@ interface CareCalendarViewProps {
   checkins: ReadonlyArray<CheckIn>;
   symptoms: ReadonlyArray<SymptomLog>;
   milestones: ReadonlyArray<MilestoneItem>;
+  forecastRange?: CareCalendarForecastRange | null;
 }
 
 export function CareCalendarView({
@@ -20,6 +27,7 @@ export function CareCalendarView({
   checkins,
   symptoms,
   milestones,
+  forecastRange = null,
 }: CareCalendarViewProps) {
   const [monthIso, setMonthIso] = useState(todayIso.slice(0, 7));
   const [selectedDate, setSelectedDate] = useState(todayIso);
@@ -36,11 +44,14 @@ export function CareCalendarView({
     }
   }
 
-  const estimate = estimatePeriodWindow(cycleEvents, irregular, todayIso);
+  const activeForecast = !irregular ? forecastRange : null;
+  const estimate = activeForecast ? null : estimatePeriodWindow(cycleEvents, irregular, todayIso);
+  const windowStart = activeForecast ? activeForecast.startIso : estimate?.startIso ?? null;
+  const windowEnd = activeForecast ? activeForecast.endIso : estimate?.endIso ?? null;
   const estimateDays = new Set<string>();
-  if (estimate) {
-    let cur = estimate.startIso;
-    for (let i = 0; i < 10 && cur <= estimate.endIso; i++) {
+  if (windowStart && windowEnd) {
+    let cur = windowStart;
+    for (let i = 0; i < 45 && cur <= windowEnd; i++) {
       estimateDays.add(cur);
       cur = addDaysToIso(cur, 1);
     }
@@ -76,7 +87,7 @@ export function CareCalendarView({
     }
     if (!periodDays.has(iso) && estimateDays.has(iso)) {
       markers.push('E');
-      descParts.push('Estimated window');
+      descParts.push(activeForecast ? '80% forecast range' : 'Estimated window');
     }
     const symList = symptomByDate.get(iso) ?? [];
     if (symList.length > 0) {
@@ -132,6 +143,17 @@ export function CareCalendarView({
           <p className="text-xs text-muted">
             Irregular-cycle mode is on. No estimated window is drawn.
           </p>
+        ) : activeForecast ? (
+          <div className="space-y-1 text-xs text-muted tabular-nums">
+            <p className="text-fg">
+              Next period expected between {activeForecast.startIso} and {activeForecast.endIso}{' '}
+              (80% range)
+            </p>
+            <p>
+              Based on {activeForecast.observedCycles} cycles. This is an estimate. It is not
+              contraception, fertility advice or a diagnosis.
+            </p>
+          </div>
         ) : (
           estimate && (
             <p className="text-xs text-muted tabular-nums">
@@ -145,7 +167,9 @@ export function CareCalendarView({
         <p className="text-accent tabular-nums">{selectedDate}</p>
         {periodDays.has(selectedDate) && <p className="text-fg">Period logged</p>}
         {!periodDays.has(selectedDate) && estimateDays.has(selectedDate) && (
-          <p className="text-fg">Within estimated window</p>
+          <p className="text-fg">
+            {activeForecast ? 'Within 80% forecast range' : 'Within estimated window'}
+          </p>
         )}
         {selectedCi && (
           <p className="text-fg tabular-nums">

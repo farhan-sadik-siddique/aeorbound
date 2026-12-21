@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Home,
   Mail,
@@ -9,6 +9,11 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
+import {
+  createDefaultConsentMap,
+  fetchMyModelConsent,
+  type ConsentMap,
+} from './lib/events';
 import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
 import { HomeTab } from './features/home/HomeTab';
 import { StoryTab, type StorySubTab } from './features/story/StoryTab';
@@ -17,19 +22,30 @@ import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
 import { InsightsScreen } from './features/insights/InsightsScreen';
+import {
+  computeLiveCycleForecastRange,
+  isAttunementDueAdaptive,
+  readStoredTargetRetention,
+  selectAdaptiveCard,
+  type TargetRetentionOption,
+} from './features/insights/liveAdapters';
 import { ModelConsentCard } from './features/events';
+import { CONVERSATION_CARDS } from './data/cards';
 import { SIGNAL_PRESETS } from './data/prompts';
 import { AeorboundEmblem } from './ui/AeorboundEmblem';
 import { SignalIcon } from './ui/SignalIcon';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import type {
   CoupleSettings,
+  EventRow,
   PartnerManualSection,
   Profile,
   SparkEvent,
 } from './types';
 
 type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
+
+const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -42,6 +58,15 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [storyInitialTab, setStoryInitialTab] = useState<StorySubTab>('letters');
   const [showInsights, setShowInsights] = useState(false);
+  const [myConsent, setMyConsent] = useState<ConsentMap>(createDefaultConsentMap);
+  const [partnerConsent, setPartnerConsent] = useState<ConsentMap>(createDefaultConsentMap);
+  const [insightEvents, setInsightEvents] = useState<
+    Array<Pick<EventRow, 'event_type' | 'local_date' | 'payload'>>
+  >([]);
+  const [ownCycleStarts, setOwnCycleStarts] = useState<string[]>([]);
+  const [targetRetention, setTargetRetention] = useState<TargetRetentionOption>(() =>
+    readStoredTargetRetention()
+  );
   const {
     timezone: coupleTimezone,
     todayIso,
@@ -186,6 +211,93 @@ export default function App() {
     };
   }, [coupleId, userId]);
 
+  useEffect(() => {
+    if (!coupleId || !userId) return;
+    let active = true;
+
+    async function loadLiveInsightsContext() {
+      const [myConsentRes, evRes, cycRes, cardPartnerRes] = await Promise.all([
+        fetchMyModelConsent(userId!),
+        supabase
+          .from('events')
+          .select('event_type, local_date, payload')
+          .eq('couple_id', coupleId!)
+          .in('event_type', ['pulse_logged', 'recommendation_shown', 'recommendation_chosen'])
+          .order('occurred_at', { ascending: true })
+          .limit(3000),
+        supabase
+          .from('cycle_events')
+          .select('start_date')
+          .eq('owner_id', userId!)
+          .order('start_date', { ascending: true }),
+        partner
+          ? supabase.rpc('has_model_consent', { p_user: partner.id, p_key: 'card_picker' })
+          : Promise.resolve({ data: false, error: null }),
+      ]);
+
+      if (!active) return;
+      if (!myConsentRes.error) setMyConsent(myConsentRes.consent);
+      if (evRes.data) {
+        setInsightEvents(
+          evRes.data as Array<Pick<EventRow, 'event_type' | 'local_date' | 'payload'>>
+        );
+      }
+      if (cycRes.data) {
+        setOwnCycleStarts(cycRes.data.map((r) => r.start_date));
+      }
+      if (partner) {
+        setPartnerConsent((prev) => ({
+          ...prev,
+          card_picker: !cardPartnerRes.error && Boolean(cardPartnerRes.data),
+        }));
+      }
+    }
+
+    void loadLiveInsightsContext();
+    return () => {
+      active = false;
+    };
+  }, [coupleId, userId, partner, activeTab, showInsights]);
+
+  const liveForecastRange = useMemo(
+    () =>
+      me
+        ? computeLiveCycleForecastRange(
+            ownCycleStarts,
+            Boolean(me.irregular_cycle_mode),
+            myConsent.cycle_forecast
+          )
+        : null,
+    [me, ownCycleStarts, myConsent.cycle_forecast]
+  );
+
+  const cardBothConsent = myConsent.card_picker && partnerConsent.card_picker;
+  const pickCardAdapter = useMemo(
+    () =>
+      (pool: ReadonlyArray<(typeof CONVERSATION_CARDS)[number]>) =>
+        selectAdaptiveCard(
+          pool,
+          ALL_CARDS_BY_ID,
+          insightEvents,
+          todayIso,
+          cardBothConsent,
+          Date.now()
+        ),
+    [insightEvents, todayIso, cardBothConsent]
+  );
+
+  const isQuestionDueAdapter = useMemo(
+    () =>
+      myConsent.attunement_schedule
+        ? (
+            history: ReadonlyArray<Parameters<typeof isAttunementDueAdaptive>[0][number]>,
+            dateIso: string,
+            tz: string
+          ) => isAttunementDueAdaptive(history, dateIso, tz, targetRetention)
+        : undefined,
+    [myConsent.attunement_schedule, targetRetention]
+  );
+
   async function handleSignOut() {
     await supabase.auth.signOut();
   }
@@ -303,6 +415,8 @@ export default function App() {
             todayIso={todayIso}
             me={me}
             partner={partner}
+            pickCard={pickCardAdapter}
+            isQuestionDue={isQuestionDueAdapter}
           />
         )}
 
@@ -312,6 +426,7 @@ export default function App() {
             todayIso={todayIso}
             me={me}
             partner={partner}
+            forecastRange={liveForecastRange}
             onProfileUpdated={setMe}
           />
         )}
@@ -322,6 +437,8 @@ export default function App() {
             partner={partner}
             coupleTimezone={coupleTimezone}
             onBack={() => setShowInsights(false)}
+            targetRetention={targetRetention}
+            onChangeTargetRetention={setTargetRetention}
             consentSlot={<ModelConsentCard userId={me.id} />}
           />
         )}

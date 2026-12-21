@@ -16,9 +16,16 @@ import {
   type CardDrawHistoryItem,
 } from './cardsLogic';
 
+interface CardPickResult {
+  card: ConversationCard;
+  policy: 'thompson_v1' | 'random';
+  reasons: string[];
+}
+
 interface CardsViewProps {
   coupleId: string;
   todayIso: string;
+  pickCard?: (pool: ReadonlyArray<ConversationCard>) => CardPickResult | null;
 }
 
 const DECK_TABS: ReadonlyArray<{ key: CardDeck; label: string }> = [
@@ -29,12 +36,15 @@ const DECK_TABS: ReadonlyArray<{ key: CardDeck; label: string }> = [
 
 const CARD_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 
-export function CardsView({ coupleId, todayIso }: CardsViewProps) {
+export function CardsView({ coupleId, todayIso, pickCard }: CardsViewProps) {
   const [deck, setDeck] = useState<CardDeck>('depth');
   const [history, setHistory] = useState<CardDrawHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentCard, setCurrentCard] = useState<ConversationCard | null>(null);
+  const [currentPolicy, setCurrentPolicy] = useState<'thompson_v1' | 'random'>('random');
+  const [currentReasons, setCurrentReasons] = useState<string[]>([]);
+  const [showWhy, setShowWhy] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,13 +93,20 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
 
   const eligible = filterEligibleCards(CONVERSATION_CARDS, deck, history, todayIso);
 
-  function handleDraw(overrideAllowRepeat = false) {
+  function handleDraw(overrideAllowRepeat = false, forceRandom = false) {
     const deckCards = CONVERSATION_CARDS.filter((c) => c.deck === deck);
     const pool = eligible.length > 0 ? eligible : overrideAllowRepeat ? deckCards : [];
-    const next = pickRandomCard(pool);
+    const picked = !forceRandom && pickCard ? pickCard(pool) : null;
+    const next = picked ? picked.card : pickRandomCard(pool);
     if (!next) return;
 
+    const policy: 'thompson_v1' | 'random' = picked ? picked.policy : 'random';
+    const reasons = picked ? picked.reasons.slice(0, 2) : [];
+
     setCurrentCard(next);
+    setCurrentPolicy(policy);
+    setCurrentReasons(reasons);
+    setShowWhy(false);
     setChosenId(null);
 
     const nowIso = new Date().toISOString();
@@ -102,7 +119,7 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
     void recordEvent('recommendation_shown', {
       surface: 'cards',
       item_id: next.id,
-      policy: 'random',
+      policy,
     });
   }
 
@@ -125,6 +142,8 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
         onChange={(nextDeck) => {
           setDeck(nextDeck);
           setCurrentCard(null);
+          setCurrentReasons([]);
+          setShowWhy(false);
           setChosenId(null);
         }}
         ariaLabel="Conversation card decks"
@@ -160,6 +179,25 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
                 <span className="capitalize">{currentCard.tags.join(', ')}</span>
               </div>
               <p className="font-display text-2xl text-fg leading-snug">{currentCard.text}</p>
+              {currentPolicy === 'thompson_v1' && currentReasons.length > 0 && (
+                <div className="space-y-1.5 border-t border-line pt-2">
+                  <button
+                    type="button"
+                    aria-expanded={showWhy}
+                    onClick={() => setShowWhy((v) => !v)}
+                    className="min-h-[44px] text-xs text-accent hover:text-fg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    Why this card?
+                  </button>
+                  {showWhy && (
+                    <ul className="space-y-1 text-xs text-muted">
+                      {currentReasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
                   variant="primary"
@@ -178,12 +216,23 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
                 </Button>
                 <Button
                   variant="secondary"
-                  onClick={() => handleDraw(eligible.length === 0)}
+                  onClick={() => handleDraw(eligible.length === 0, false)}
                   className="flex-1 min-w-[120px]"
                 >
                   <RefreshCw className="w-4 h-4" /> Another
                 </Button>
               </div>
+              {pickCard && (
+                <div className="pt-1">
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleDraw(eligible.length === 0, true)}
+                    className="w-full"
+                  >
+                    Draw random card
+                  </Button>
+                </div>
+              )}
             </div>
           ) : eligible.length === 0 ? (
             <EmptyState
@@ -191,7 +240,7 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
               title="Every card in this deck was drawn recently"
               description={`Cards rest for ${CARD_NO_REPEAT_DAYS} days before repeating. Switch decks or draw a repeat.`}
               action={
-                <Button variant="secondary" onClick={() => handleDraw(true)}>
+                <Button variant="secondary" onClick={() => handleDraw(true, false)}>
                   Draw a repeat
                 </Button>
               }
@@ -201,9 +250,16 @@ export function CardsView({ coupleId, todayIso }: CardsViewProps) {
               <p className="text-xs text-muted">
                 No card repeats within {CARD_NO_REPEAT_DAYS} days.
               </p>
-              <Button variant="primary" onClick={() => handleDraw(false)}>
-                <Layers className="w-4 h-4" /> Draw a card
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <Button variant="primary" onClick={() => handleDraw(false, false)}>
+                  <Layers className="w-4 h-4" /> Draw a card
+                </Button>
+                {pickCard && (
+                  <Button variant="secondary" onClick={() => handleDraw(false, true)}>
+                    Draw random card
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </Card>

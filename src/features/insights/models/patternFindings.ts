@@ -1,5 +1,8 @@
 import hypothesesConfig from '../../../../shared/hypotheses.json';
+import thresholds from '../../../../shared/thresholds.json';
 import { PCG32 } from '../prng';
+
+export const PATTERN_FINDINGS_MIN_DAYS = thresholds.pattern_findings.min_pulse_days;
 
 export type PatternStatus =
   | 'clear pattern'

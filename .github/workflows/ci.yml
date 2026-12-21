@@ -64,3 +64,6 @@ jobs:
 
       - name: Test Python
         run: pytest ml/tests
+
+      - name: Run 5-couple evaluation smoke check
+        run: python -m ml.reports.smoke_eval

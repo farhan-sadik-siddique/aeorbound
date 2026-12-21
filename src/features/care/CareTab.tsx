@@ -35,6 +35,7 @@ interface CareTabProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
+  forecastRange?: { startIso: string; endIso: string; observedCycles: number } | null;
   onProfileUpdated: (p: Profile) => void;
 }
 
@@ -54,6 +55,7 @@ export function CareTab({
   todayIso,
   me,
   partner,
+  forecastRange = null,
   onProfileUpdated,
 }: CareTabProps) {
   const [section, setSection] = useState<CareSection>('phases');
@@ -628,6 +630,7 @@ export function CareTab({
           checkins={checkins}
           symptoms={symptoms}
           milestones={milestones}
+          forecastRange={forecastRange}
         />
       )}
 
