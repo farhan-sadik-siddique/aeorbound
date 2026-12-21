@@ -2,8 +2,17 @@
   "benchmark": "search_bench_v1",
   "corpus_size": 240,
   "queries_size": 90,
+  "cross_lingual_size": 36,
   "unanswerable_size": 20,
-  "semantic_backend_note": "Lightweight CPU char_tfidf_proxy used in CI. Replace/compare against multilingual-e5-small in Task 2.5.4 / Colab before choosing default search mode.",
+  "semantic_backend_note": "Lightweight CPU char_tfidf_proxy used in CI. Real intfloat/multilingual-e5-small (q8 ONNX ~118 MB weights + ~17 MB tokenizer, total ~135 MB) must be benchmarked via #diagnostics on both phones before flipping the app default away from keyword.",
+  "default_mode_decision": {
+    "cpu_proxy_langs_beating_bm25": [
+      "en"
+    ],
+    "multilingual_e5_small_phone_bench_completed": false,
+    "app_default_mode": "keyword",
+    "reason": "App keeps keyword search as default until real multilingual-e5-small beats BM25 on at least 2 languages AND phone #diagnostics checks pass."
+  },
   "bm25": {
     "any_parallel_lang": {
       "en": {
@@ -47,6 +56,28 @@
         "recall_at_5": 1.0,
         "mrr": 1.0,
         "n": 90
+      }
+    },
+    "cross_lingual_paraphrase": {
+      "en": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "bn": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "banglish": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "overall": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 36
       }
     },
     "abstention_test": {
@@ -101,6 +132,28 @@
         "n": 90
       }
     },
+    "cross_lingual_paraphrase": {
+      "en": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0094,
+        "n": 12
+      },
+      "bn": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "banglish": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0045,
+        "n": 12
+      },
+      "overall": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0046,
+        "n": 36
+      }
+    },
     "abstention_test": {
       "threshold": 0.350853,
       "unanswerable_abstain_rate": 1.0,
@@ -151,6 +204,28 @@
         "recall_at_5": 1.0,
         "mrr": 0.9944,
         "n": 90
+      }
+    },
+    "cross_lingual_paraphrase": {
+      "en": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0064,
+        "n": 12
+      },
+      "bn": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "banglish": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "n": 12
+      },
+      "overall": {
+        "recall_at_5": 0.0,
+        "mrr": 0.0021,
+        "n": 36
       }
     },
     "abstention_test": {

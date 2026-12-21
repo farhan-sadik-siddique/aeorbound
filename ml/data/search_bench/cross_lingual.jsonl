@@ -1,0 +1,36 @@
+{"id": "xp01_en", "concept_id": "c001", "lang": "en", "target_lang": "bn", "target_id": "c001_bn", "text": "hot spiced beverage upstairs during a storm", "kind": "cross_lingual_paraphrase"}
+{"id": "xp02_en", "concept_id": "c002", "lang": "en", "target_lang": "bn", "target_id": "c002_bn", "text": "browsing fiction shelves silently together", "kind": "cross_lingual_paraphrase"}
+{"id": "xp03_en", "concept_id": "c003", "lang": "en", "target_lang": "bn", "target_id": "c003_bn", "text": "early dawn stroll by water before rush hour", "kind": "cross_lingual_paraphrase"}
+{"id": "xp04_en", "concept_id": "c004", "lang": "en", "target_lang": "bn", "target_id": "c004_bn", "text": "comfort rice and lentils dish when electricity came back", "kind": "cross_lingual_paraphrase"}
+{"id": "xp05_en", "concept_id": "c005", "lang": "en", "target_lang": "bn", "target_id": "c005_bn", "text": "railway journey saving a stub in a journal", "kind": "cross_lingual_paraphrase"}
+{"id": "xp06_en", "concept_id": "c006", "lang": "en", "target_lang": "bn", "target_id": "c006_bn", "text": "moving a fragrant white flower into a fresh pot", "kind": "cross_lingual_paraphrase"}
+{"id": "xp07_en", "concept_id": "c007", "lang": "en", "target_lang": "banglish", "target_id": "c007_banglish", "text": "keeping devices away over weekend supper", "kind": "cross_lingual_paraphrase"}
+{"id": "xp08_en", "concept_id": "c008", "lang": "en", "target_lang": "banglish", "target_id": "c008_banglish", "text": "extra warm wrap for late cold nights", "kind": "cross_lingual_paraphrase"}
+{"id": "xp09_en", "concept_id": "c009", "lang": "en", "target_lang": "banglish", "target_id": "c009_banglish", "text": "strategy board match in the dark during blackout", "kind": "cross_lingual_paraphrase"}
+{"id": "xp10_en", "concept_id": "c010", "lang": "en", "target_lang": "banglish", "target_id": "c010_banglish", "text": "freshly baked sweet spice rolls near transit stop", "kind": "cross_lingual_paraphrase"}
+{"id": "xp11_en", "concept_id": "c011", "lang": "en", "target_lang": "banglish", "target_id": "c011_banglish", "text": "tidying bed linens with an audio episode on", "kind": "cross_lingual_paraphrase"}
+{"id": "xp12_en", "concept_id": "c012", "lang": "en", "target_lang": "banglish", "target_id": "c012_banglish", "text": "watching river vessels drift at dusk from walkway", "kind": "cross_lingual_paraphrase"}
+{"id": "xp01_bn", "concept_id": "c001", "lang": "bn", "target_lang": "en", "target_id": "c001_en", "text": "ঝড়ের দিনে উপরের তলায় গরম পানীয়", "kind": "cross_lingual_paraphrase"}
+{"id": "xp02_bn", "concept_id": "c002", "lang": "bn", "target_lang": "en", "target_id": "c002_en", "text": "নিরিবিলি গল্পের পাতা ঘেঁটে সময় কাটানো", "kind": "cross_lingual_paraphrase"}
+{"id": "xp03_bn", "concept_id": "c003", "lang": "bn", "target_lang": "en", "target_id": "c003_en", "text": "ভোরবেলা জলের ধার দিয়ে পদযাত্রা", "kind": "cross_lingual_paraphrase"}
+{"id": "xp04_bn", "concept_id": "c004", "lang": "bn", "target_lang": "en", "target_id": "c004_en", "text": "ডালভাতের মতো ঘরোয়া খাবার আর আলো ফেরা", "kind": "cross_lingual_paraphrase"}
+{"id": "xp05_bn", "concept_id": "c005", "lang": "bn", "target_lang": "en", "target_id": "c005_en", "text": "রেলগাড়ির জানালার পাশে বসে ভ্রমণের স্মৃতিচিহ্ন", "kind": "cross_lingual_paraphrase"}
+{"id": "xp06_bn", "concept_id": "c006", "lang": "bn", "target_lang": "en", "target_id": "c006_en", "text": "নতুন টবে সুগন্ধি ফুলের চারা বসানো", "kind": "cross_lingual_paraphrase"}
+{"id": "xp07_bn", "concept_id": "c007", "lang": "bn", "target_lang": "banglish", "target_id": "c007_banglish", "text": "সাপ্তাহিক রাতের খাবারে মোবাইল দূরে রাখার সিদ্ধান্ত", "kind": "cross_lingual_paraphrase"}
+{"id": "xp08_bn", "concept_id": "c008", "lang": "bn", "target_lang": "banglish", "target_id": "c008_banglish", "text": "শীতের রাতে বেরোলে বাড়তি গরম কাপড় নেওয়া", "kind": "cross_lingual_paraphrase"}
+{"id": "xp09_bn", "concept_id": "c009", "lang": "bn", "target_lang": "banglish", "target_id": "c009_banglish", "text": "অন্ধকারে আলোর ফ্ল্যাশ জ্বালিয়ে দাবা খেলা", "kind": "cross_lingual_paraphrase"}
+{"id": "xp10_bn", "concept_id": "c010", "lang": "bn", "target_lang": "banglish", "target_id": "c010_banglish", "text": "স্টেশনের কাছে বিকেলে গরম মিষ্টি রুটি পাওয়া", "kind": "cross_lingual_paraphrase"}
+{"id": "xp11_bn", "concept_id": "c011", "lang": "bn", "target_lang": "banglish", "target_id": "c011_banglish", "text": "রবিবার সকালে কাপড় গোছাতে গোছাতে অনুষ্ঠান শোনা", "kind": "cross_lingual_paraphrase"}
+{"id": "xp12_bn", "concept_id": "c012", "lang": "bn", "target_lang": "banglish", "target_id": "c012_banglish", "text": "কমলা আকাশের নিচে সেতুতে দাঁড়িয়ে নৌযান দেখা", "kind": "cross_lingual_paraphrase"}
+{"id": "xp01_bg", "concept_id": "c001", "lang": "banglish", "target_lang": "en", "target_id": "c001_en", "text": "jhore uporer talay gorom paniyo khawa", "kind": "cross_lingual_paraphrase"}
+{"id": "xp02_bg", "concept_id": "c002", "lang": "banglish", "target_lang": "en", "target_id": "c002_en", "text": "niribili golper katha ar shomoy katano", "kind": "cross_lingual_paraphrase"}
+{"id": "xp03_bg", "concept_id": "c003", "lang": "banglish", "target_lang": "en", "target_id": "c003_en", "text": "bhorbela pani er dhar diye ghura", "kind": "cross_lingual_paraphrase"}
+{"id": "xp04_bg", "concept_id": "c004", "lang": "banglish", "target_lang": "en", "target_id": "c004_en", "text": "ghoroa khabar ar alo fire asha", "kind": "cross_lingual_paraphrase"}
+{"id": "xp05_bg", "concept_id": "c005", "lang": "banglish", "target_lang": "en", "target_id": "c005_en", "text": "relgari bhromon ar sritichinho rakha", "kind": "cross_lingual_paraphrase"}
+{"id": "xp06_bg", "concept_id": "c006", "lang": "banglish", "target_lang": "en", "target_id": "c006_en", "text": "notun tobe sugondhi fuler chara lagano", "kind": "cross_lingual_paraphrase"}
+{"id": "xp07_bg", "concept_id": "c007", "lang": "banglish", "target_lang": "bn", "target_id": "c007_bn", "text": "rater khabare mobile dure rakhar kotha", "kind": "cross_lingual_paraphrase"}
+{"id": "xp08_bg", "concept_id": "c008", "lang": "banglish", "target_lang": "bn", "target_id": "c008_bn", "text": "shiter rate barti gorom kapor ana", "kind": "cross_lingual_paraphrase"}
+{"id": "xp09_bg", "concept_id": "c009", "lang": "banglish", "target_lang": "bn", "target_id": "c009_bn", "text": "ondhokare torch jaliye board khela", "kind": "cross_lingual_paraphrase"}
+{"id": "xp10_bg", "concept_id": "c010", "lang": "banglish", "target_lang": "bn", "target_id": "c010_bn", "text": "station er kache mishti pao ruti paoa", "kind": "cross_lingual_paraphrase"}
+{"id": "xp11_bg", "concept_id": "c011", "lang": "banglish", "target_lang": "bn", "target_id": "c011_bn", "text": "robibar shokale kapor bhaj korte shona", "kind": "cross_lingual_paraphrase"}
+{"id": "xp12_bg", "concept_id": "c012", "lang": "banglish", "target_lang": "bn", "target_id": "c012_bn", "text": "shondhar akashe setu theke noujan dekha", "kind": "cross_lingual_paraphrase"}

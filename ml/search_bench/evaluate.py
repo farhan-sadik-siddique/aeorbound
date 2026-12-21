@@ -266,28 +266,93 @@ def run_benchmark(write_results: bool = True) -> dict[str, Any]:
             "combined_accuracy": round(combined, 4),
         }
 
+    cross_path = DATA_DIR / "cross_lingual.jsonl"
+    cross_queries = load_jsonl(cross_path) if cross_path.exists() else []
+
+    def _score_cross(rows: list[dict[str, Any]], rank_fn: Any) -> dict[str, Any]:
+        buckets: dict[str, dict[str, list[float]]] = {
+            "en": {"r5": [], "mrr": []},
+            "bn": {"r5": [], "mrr": []},
+            "banglish": {"r5": [], "mrr": []},
+        }
+        for q in rows:
+            ranked = [doc_id for doc_id, score in rank_fn(q["text"]) if score > 0]
+            target = q["target_id"]
+            hit5 = 1.0 if target in ranked[:5] else 0.0
+            rr = 0.0
+            for idx, doc_id in enumerate(ranked):
+                if doc_id == target:
+                    rr = 1.0 / (idx + 1)
+                    break
+            buckets[q["lang"]]["r5"].append(hit5)
+            buckets[q["lang"]]["mrr"].append(rr)
+        out: dict[str, Any] = {}
+        all_r5: list[float] = []
+        all_mrr: list[float] = []
+        for lang, b in buckets.items():
+            out[lang] = {
+                "recall_at_5": round(sum(b["r5"]) / max(len(b["r5"]), 1), 4),
+                "mrr": round(sum(b["mrr"]) / max(len(b["mrr"]), 1), 4),
+                "n": len(b["r5"]),
+            }
+            all_r5.extend(b["r5"])
+            all_mrr.extend(b["mrr"])
+        out["overall"] = {
+            "recall_at_5": round(sum(all_r5) / max(len(all_r5), 1), 4),
+            "mrr": round(sum(all_mrr) / max(len(all_mrr), 1), 4),
+            "n": len(all_r5),
+        }
+        return out
+
+    bm25_cross = _score_cross(cross_queries, bm25.rank) if cross_queries else None
+    proxy_cross = _score_cross(cross_queries, proxy.rank) if cross_queries else None
+    hybrid_cross = _score_cross(cross_queries, hybrid_rank) if cross_queries else None
+
+    langs_where_hybrid_beats_bm25: list[str] = []
+    if bm25_cross and hybrid_cross:
+        for lang in ("en", "bn", "banglish"):
+            if (
+                hybrid_cross[lang]["mrr"] > bm25_cross[lang]["mrr"]
+                or hybrid_cross[lang]["recall_at_5"] > bm25_cross[lang]["recall_at_5"]
+            ):
+                langs_where_hybrid_beats_bm25.append(lang)
+
     results = {
         "benchmark": "search_bench_v1",
         "corpus_size": len(corpus),
         "queries_size": len(queries),
+        "cross_lingual_size": len(cross_queries),
         "unanswerable_size": len(unanswerable),
         "semantic_backend_note": (
-            "Lightweight CPU char_tfidf_proxy used in CI. Replace/compare against "
-            "multilingual-e5-small in Task 2.5.4 / Colab before choosing default search mode."
+            "Lightweight CPU char_tfidf_proxy used in CI. Real intfloat/multilingual-e5-small "
+            "(q8 ONNX ~118 MB weights + ~17 MB tokenizer, total ~135 MB) must be benchmarked "
+            "via #diagnostics on both phones before flipping the app default away from keyword."
         ),
+        "default_mode_decision": {
+            "cpu_proxy_langs_beating_bm25": langs_where_hybrid_beats_bm25,
+            "multilingual_e5_small_phone_bench_completed": False,
+            "app_default_mode": "keyword",
+            "reason": (
+                "App keeps keyword search as default until real multilingual-e5-small "
+                "beats BM25 on at least 2 languages AND phone #diagnostics checks pass."
+            ),
+        },
         "bm25": {
             "any_parallel_lang": _score_metrics(queries, bm25.rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, bm25.rank, use_same_lang=True),
+            "cross_lingual_paraphrase": bm25_cross,
             "abstention_test": abstention_acc(lambda t: top_score(bm25.rank, t), bm25_thr),
         },
         "char_tfidf_proxy": {
             "any_parallel_lang": _score_metrics(queries, proxy.rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, proxy.rank, use_same_lang=True),
+            "cross_lingual_paraphrase": proxy_cross,
             "abstention_test": abstention_acc(lambda t: top_score(proxy.rank, t), proxy_thr),
         },
         "hybrid_rrf_proxy": {
             "any_parallel_lang": _score_metrics(queries, hybrid_rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, hybrid_rank, use_same_lang=True),
+            "cross_lingual_paraphrase": hybrid_cross,
             "abstention_test": abstention_acc(hybrid_confidence, hybrid_thr),
         },
     }

@@ -5,6 +5,7 @@ import {
   Compass,
   Moon,
   Users,
+  Search,
   X,
   AlertCircle,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { PlayTab } from './features/together/PlayTab';
 import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
 import { InsightsScreen } from './features/insights/InsightsScreen';
+import { DiagnosticsScreen, SearchScreen } from './features/search';
 import {
   computeLiveCycleForecastRange,
   isAttunementDueAdaptive,
@@ -58,7 +60,17 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [storyInitialTab, setStoryInitialTab] = useState<StorySubTab>('letters');
   const [showInsights, setShowInsights] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
+  );
   const [myConsent, setMyConsent] = useState<ConsentMap>(createDefaultConsentMap);
+
+  useEffect(() => {
+    const syncHash = () => setShowDiagnostics(window.location.hash === '#diagnostics');
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
   const [partnerConsent, setPartnerConsent] = useState<ConsentMap>(createDefaultConsentMap);
   const [insightEvents, setInsightEvents] = useState<
     Array<Pick<EventRow, 'event_type' | 'local_date' | 'payload'>>
@@ -307,6 +319,17 @@ export default function App() {
     if (userId) await loadWorkspace(userId);
   }
 
+  if (showDiagnostics) {
+    return (
+      <DiagnosticsScreen
+        onBack={() => {
+          window.location.hash = '';
+          setShowDiagnostics(false);
+        }}
+      />
+    );
+  }
+
   if (!hasSupabaseConfig) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-page text-fg">
@@ -363,10 +386,62 @@ export default function App() {
     ? SIGNAL_PRESETS.find((p) => p.key === takeoverSpark.spark_key)
     : null;
 
+  function handleOpenSearchEntry(sourceTable: string) {
+    setShowSearch(false);
+    setShowInsights(false);
+    if (sourceTable === 'sealed_letters') {
+      setStoryInitialTab('letters');
+      setActiveTab('story');
+    } else if (sourceTable === 'timeline_entries') {
+      setStoryInitialTab('timeline');
+      setActiveTab('story');
+    } else if (sourceTable === 'weekly_reflections') {
+      setStoryInitialTab('reflections');
+      setActiveTab('story');
+    } else if (sourceTable === 'monthly_reviews') {
+      setStoryInitialTab('reviews');
+      setActiveTab('story');
+    } else if (sourceTable === 'agreements') {
+      setStoryInitialTab('agreements');
+      setActiveTab('story');
+    } else if (sourceTable === 'goodnight_notes') {
+      setActiveTab('home');
+    } else if (sourceTable === 'love_jar_notes' || sourceTable === 'coupons') {
+      setActiveTab('together');
+    } else {
+      setActiveTab('us');
+    }
+  }
+
   return (
     <div className="min-h-screen flex flex-col items-center bg-page text-fg">
       {/* Main Content Container */}
-      <main className="w-full max-w-lg px-4 pt-5 pb-28 flex-1">
+      <main className="w-full max-w-lg px-4 pt-4 pb-28 flex-1">
+        {!showSearch && (
+          <div className="flex justify-end mb-2">
+            <button
+              type="button"
+              onClick={() => setShowSearch(true)}
+              aria-label="Search shared archive"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {showSearch ? (
+          <SearchScreen
+            coupleId={coupleId}
+            todayIso={todayIso}
+            myUserId={me.id}
+            partnerName={partner.display_name}
+            semanticConsentEnabled={myConsent.semantic_search}
+            onBack={() => setShowSearch(false)}
+            onOpenEntry={(table) => handleOpenSearchEntry(table)}
+          />
+        ) : (
+          <>
         {activeTab === 'home' && (
           <HomeTab
             coupleId={coupleId}
@@ -457,6 +532,8 @@ export default function App() {
             onSignOut={() => void handleSignOut()}
           />
         )}
+          </>
+        )}
       </main>
 
       {/* Bottom Navigation */}
@@ -464,7 +541,7 @@ export default function App() {
         <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.key;
+            const active = activeTab === item.key && !showSearch;
             return (
               <button
                 key={item.key}
@@ -472,6 +549,7 @@ export default function App() {
                 onClick={() => {
                   setActiveTab(item.key);
                   setShowInsights(false);
+                  setShowSearch(false);
                 }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                   active
