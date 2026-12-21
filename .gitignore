@@ -28,4 +28,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-ml/data/
+ml/data/*
+!ml/data/search_bench/

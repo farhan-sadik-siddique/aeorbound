@@ -1,0 +1,163 @@
+{
+  "benchmark": "search_bench_v1",
+  "corpus_size": 240,
+  "queries_size": 90,
+  "unanswerable_size": 20,
+  "semantic_backend_note": "Lightweight CPU char_tfidf_proxy used in CI. Replace/compare against multilingual-e5-small in Task 2.5.4 / Colab before choosing default search mode.",
+  "bm25": {
+    "any_parallel_lang": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 90
+      }
+    },
+    "same_lang_exact": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 90
+      }
+    },
+    "abstention_test": {
+      "threshold": 9.3289,
+      "unanswerable_abstain_rate": 1.0,
+      "answerable_keep_rate": 1.0,
+      "combined_accuracy": 1.0
+    }
+  },
+  "char_tfidf_proxy": {
+    "any_parallel_lang": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 90
+      }
+    },
+    "same_lang_exact": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 0.9833,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 0.9944,
+        "n": 90
+      }
+    },
+    "abstention_test": {
+      "threshold": 0.350853,
+      "unanswerable_abstain_rate": 1.0,
+      "answerable_keep_rate": 0.9667,
+      "combined_accuracy": 0.9726
+    }
+  },
+  "hybrid_rrf_proxy": {
+    "any_parallel_lang": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 90
+      }
+    },
+    "same_lang_exact": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 0.9833,
+        "n": 30
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 0.9944,
+        "n": 90
+      }
+    },
+    "abstention_test": {
+      "threshold": 0.331945,
+      "unanswerable_abstain_rate": 1.0,
+      "answerable_keep_rate": 1.0,
+      "combined_accuracy": 1.0
+    }
+  }
+}
