@@ -268,6 +268,8 @@ def run_benchmark(write_results: bool = True) -> dict[str, Any]:
 
     cross_path = DATA_DIR / "cross_lingual.jsonl"
     cross_queries = load_jsonl(cross_path) if cross_path.exists() else []
+    noisy_path = DATA_DIR / "noisy_lexical.jsonl"
+    noisy_queries = load_jsonl(noisy_path) if noisy_path.exists() else []
 
     def _score_cross(rows: list[dict[str, Any]], rank_fn: Any) -> dict[str, Any]:
         buckets: dict[str, dict[str, list[float]]] = {
@@ -308,6 +310,10 @@ def run_benchmark(write_results: bool = True) -> dict[str, Any]:
     proxy_cross = _score_cross(cross_queries, proxy.rank) if cross_queries else None
     hybrid_cross = _score_cross(cross_queries, hybrid_rank) if cross_queries else None
 
+    bm25_noisy = _score_cross(noisy_queries, bm25.rank) if noisy_queries else None
+    proxy_noisy = _score_cross(noisy_queries, proxy.rank) if noisy_queries else None
+    hybrid_noisy = _score_cross(noisy_queries, hybrid_rank) if noisy_queries else None
+
     langs_where_hybrid_beats_bm25: list[str] = []
     if bm25_cross and hybrid_cross:
         for lang in ("en", "bn", "banglish"):
@@ -321,12 +327,14 @@ def run_benchmark(write_results: bool = True) -> dict[str, Any]:
         "benchmark": "search_bench_v1",
         "corpus_size": len(corpus),
         "queries_size": len(queries),
+        "noisy_lexical_size": len(noisy_queries),
         "cross_lingual_size": len(cross_queries),
         "unanswerable_size": len(unanswerable),
         "semantic_backend_note": (
-            "Lightweight CPU char_tfidf_proxy used in CI. Real intfloat/multilingual-e5-small "
-            "(q8 ONNX ~118 MB weights + ~17 MB tokenizer, total ~135 MB) must be benchmarked "
-            "via #diagnostics on both phones before flipping the app default away from keyword."
+            "char_tfidf_proxy is a lightweight CPU character n-gram baseline that cannot "
+            "measure multilingual-e5-small cross-lingual quality. Real multilingual-e5-small "
+            "numbers require running ml/search_bench/bench_e5.py in Colab (and #diagnostics "
+            "on both phones before changing the app default away from keyword)."
         ),
         "default_mode_decision": {
             "cpu_proxy_langs_beating_bm25": langs_where_hybrid_beats_bm25,
@@ -340,18 +348,21 @@ def run_benchmark(write_results: bool = True) -> dict[str, Any]:
         "bm25": {
             "any_parallel_lang": _score_metrics(queries, bm25.rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, bm25.rank, use_same_lang=True),
+            "noisy_lexical": bm25_noisy,
             "cross_lingual_paraphrase": bm25_cross,
             "abstention_test": abstention_acc(lambda t: top_score(bm25.rank, t), bm25_thr),
         },
         "char_tfidf_proxy": {
             "any_parallel_lang": _score_metrics(queries, proxy.rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, proxy.rank, use_same_lang=True),
+            "noisy_lexical": proxy_noisy,
             "cross_lingual_paraphrase": proxy_cross,
             "abstention_test": abstention_acc(lambda t: top_score(proxy.rank, t), proxy_thr),
         },
         "hybrid_rrf_proxy": {
             "any_parallel_lang": _score_metrics(queries, hybrid_rank, use_same_lang=False),
             "same_lang_exact": _score_metrics(queries, hybrid_rank, use_same_lang=True),
+            "noisy_lexical": hybrid_noisy,
             "cross_lingual_paraphrase": hybrid_cross,
             "abstention_test": abstention_acc(hybrid_confidence, hybrid_thr),
         },

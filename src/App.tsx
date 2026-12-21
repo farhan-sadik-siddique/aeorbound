@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
+import { clearDeviceData } from './lib/auth/clearDeviceData';
 import {
   createDefaultConsentMap,
   fetchMyModelConsent,
@@ -98,7 +99,10 @@ export default function App() {
 
     void bootstrapSession();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => {
+      if (evt === 'SIGNED_OUT') {
+        void clearDeviceData();
+      }
       if (session?.user) {
         setUserId(session.user.id);
         void loadWorkspace(session.user.id);
@@ -311,6 +315,7 @@ export default function App() {
   );
 
   async function handleSignOut() {
+    await clearDeviceData();
     await supabase.auth.signOut();
   }
 

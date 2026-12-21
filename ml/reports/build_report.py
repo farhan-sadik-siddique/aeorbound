@@ -59,7 +59,7 @@ def _build_cycle_section(data: dict[str, Any]) -> list[str]:
             f"{_fmt_num(brow['mae'])} | {brow['mae_result']} |"
         )
         lines.append(
-            f"| vs {bname} | 80% coverage error vs 0.80 | {_fmt_num(ov_m['coverage_80'])} | "
+            f"| vs {bname} | 80% interval coverage (target 0.80) | {_fmt_num(ov_m['coverage_80'])} | "
             f"{_fmt_num(brow['coverage_80'])} | {brow['coverage_error_result']} |"
         )
 
@@ -292,6 +292,17 @@ def _build_stage25_sections(
         f"| Lexical (90) | char_tfidf_proxy | {_fmt_num(px['any_parallel_lang']['en']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['en']['mrr'])} | {_fmt_num(px['any_parallel_lang']['bn']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['bn']['mrr'])} | {_fmt_num(px['any_parallel_lang']['banglish']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['banglish']['mrr'])} | {_fmt_num(px['any_parallel_lang']['overall']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['overall']['mrr'])} |",
         f"| Lexical (90) | hybrid_rrf_proxy | {_fmt_num(hy['any_parallel_lang']['en']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['en']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['bn']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['bn']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['banglish']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['banglish']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['overall']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['overall']['mrr'])} |",
     ]
+    if bm.get("noisy_lexical"):
+        bmn = bm["noisy_lexical"]
+        pxn = px["noisy_lexical"]
+        hyn = hy["noisy_lexical"]
+        lines.extend(
+            [
+                f"| Noisy lexical (30) | bm25 | {_fmt_num(bmn['en']['recall_at_5'])} / {_fmt_num(bmn['en']['mrr'])} | {_fmt_num(bmn['bn']['recall_at_5'])} / {_fmt_num(bmn['bn']['mrr'])} | {_fmt_num(bmn['banglish']['recall_at_5'])} / {_fmt_num(bmn['banglish']['mrr'])} | {_fmt_num(bmn['overall']['recall_at_5'])} / {_fmt_num(bmn['overall']['mrr'])} |",
+                f"| Noisy lexical (30) | char_tfidf_proxy | {_fmt_num(pxn['en']['recall_at_5'])} / {_fmt_num(pxn['en']['mrr'])} | {_fmt_num(pxn['bn']['recall_at_5'])} / {_fmt_num(pxn['bn']['mrr'])} | {_fmt_num(pxn['banglish']['recall_at_5'])} / {_fmt_num(pxn['banglish']['mrr'])} | {_fmt_num(pxn['overall']['recall_at_5'])} / {_fmt_num(pxn['overall']['mrr'])} |",
+                f"| Noisy lexical (30) | hybrid_rrf_proxy | {_fmt_num(hyn['en']['recall_at_5'])} / {_fmt_num(hyn['en']['mrr'])} | {_fmt_num(hyn['bn']['recall_at_5'])} / {_fmt_num(hyn['bn']['mrr'])} | {_fmt_num(hyn['banglish']['recall_at_5'])} / {_fmt_num(hyn['banglish']['mrr'])} | {_fmt_num(hyn['overall']['recall_at_5'])} / {_fmt_num(hyn['overall']['mrr'])} |",
+            ]
+        )
     if bm.get("cross_lingual_paraphrase"):
         bmc = bm["cross_lingual_paraphrase"]
         pxc = px["cross_lingual_paraphrase"]

@@ -2,9 +2,10 @@
   "benchmark": "search_bench_v1",
   "corpus_size": 240,
   "queries_size": 90,
+  "noisy_lexical_size": 30,
   "cross_lingual_size": 36,
   "unanswerable_size": 20,
-  "semantic_backend_note": "Lightweight CPU char_tfidf_proxy used in CI. Real intfloat/multilingual-e5-small (q8 ONNX ~118 MB weights + ~17 MB tokenizer, total ~135 MB) must be benchmarked via #diagnostics on both phones before flipping the app default away from keyword.",
+  "semantic_backend_note": "char_tfidf_proxy is a lightweight CPU character n-gram baseline that cannot measure multilingual-e5-small cross-lingual quality. Real multilingual-e5-small numbers require running ml/search_bench/bench_e5.py in Colab (and #diagnostics on both phones before changing the app default away from keyword).",
   "default_mode_decision": {
     "cpu_proxy_langs_beating_bm25": [
       "en"
@@ -56,6 +57,28 @@
         "recall_at_5": 1.0,
         "mrr": 1.0,
         "n": 90
+      }
+    },
+    "noisy_lexical": {
+      "en": {
+        "recall_at_5": 0.1,
+        "mrr": 0.1,
+        "n": 10
+      },
+      "bn": {
+        "recall_at_5": 0.6,
+        "mrr": 0.525,
+        "n": 10
+      },
+      "banglish": {
+        "recall_at_5": 0.4,
+        "mrr": 0.35,
+        "n": 10
+      },
+      "overall": {
+        "recall_at_5": 0.3667,
+        "mrr": 0.325,
+        "n": 30
       }
     },
     "cross_lingual_paraphrase": {
@@ -132,6 +155,28 @@
         "n": 90
       }
     },
+    "noisy_lexical": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 10
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 10
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 10
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 30
+      }
+    },
     "cross_lingual_paraphrase": {
       "en": {
         "recall_at_5": 0.0,
@@ -204,6 +249,28 @@
         "recall_at_5": 1.0,
         "mrr": 0.9944,
         "n": 90
+      }
+    },
+    "noisy_lexical": {
+      "en": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 10
+      },
+      "bn": {
+        "recall_at_5": 1.0,
+        "mrr": 0.75,
+        "n": 10
+      },
+      "banglish": {
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "n": 10
+      },
+      "overall": {
+        "recall_at_5": 1.0,
+        "mrr": 0.9167,
+        "n": 30
       }
     },
     "cross_lingual_paraphrase": {

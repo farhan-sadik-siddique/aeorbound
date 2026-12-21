@@ -4,20 +4,18 @@ Aeorbound is a private two-person web app built with React, TypeScript, and Supa
 
 ## Current status
 
-Stages 2.0 through 2.5 are merged and live (6 of 10 planned stages, 60% of the roadmap). Stages 2.6 through 2.9 are planned next: offline CRDT sync, media and hardening, and a public synthetic Demo Mode.
+Stages 2.0 through 2.5 are merged and live (6 of 10 planned stages, 60% of the roadmap), with Stage 2.5.1 review hardening on branch `fix/review-hardening-2-5`. Stages 2.6 through 2.9 are planned next: offline CRDT sync, media and hardening, and a public synthetic Demo Mode.
 
-## What is built (Stages 2.0 to 2.5)
+## Engineering problems solved
 
-- **2.0 Foundation:** App foundation and the Nocturne theme.
-- **2.1 Events and Simulator:** Events and simulator.
-- **2.2 Together and Horizons:** Together and Horizons.
-- **2.3 Story, Care Charts, and Repair:** Story, Care Charts, and Repair.
-- **2.4 On-device Insights:** All 6 models (`cycle_forecast`, `card_picker`, `preference_ranking`, `attunement_schedule`, `pattern_findings`, and experimental `change_detection`).
-- **2.5 Bangla and Search:** Bangla language support, BM25/pgvector search, and extractive Ask the Archive.
+- **SQL-enforced blind reveals and Repair quarantine:** Simultaneous-reveal features (`daily_answers`, `weekly_reflections`, `monthly_reviews`, `accord_votes`, `attunement_answers`, and `repair_entries`) enforce reveal and post-reveal edit/delete locks inside Postgres RLS and `SECURITY DEFINER` RPCs rather than trusting client state. Repair tables are strictly excluded from events, backups, search, Realtime, and ML pipelines.
+- **Bit-exact Python/TS PCG32 and NumPyro posterior parity:** All 6 on-device statistical models share a deterministic PCG32 PRNG across Python and TypeScript with golden parity fixtures (`shared/parity/*.json`), keeping browser inference consistent with the offline NumPyro/Python reference fits and reporting measured tolerances honestly.
+- **Corpus-invariant local search with honest abstention:** Bilingual search handles Unicode NFC normalization, Bengali digits, ZWJ/ZWNJ matching keys, and `Intl.Segmenter` word tokenization in IndexedDB BM25 with an opt-in Web Worker embedding path. Extractive Ask the Archive uses relative content-term coverage with a smooth score floor (no corpus-size threshold cliff) and abstains with `"I could not find that in your archive"` when evidence is insufficient.
 
 ## Privacy and security boundaries
 
-- **Blind reveals and letter time locks:** Enforced in SQL at the database layer.
+- **Blind reveals and letter time locks:** Enforced in SQL at the database layer, with post-reveal edit/delete locks hardened in `v2_5_1_hardening.sql`.
+- **Sign-out device cleanup:** Manual sign-out and `SIGNED_OUT` auth events clear IndexedDB search documents, local tone scores, active ML workers, and ML opt-in flags via `Promise.allSettled`.
 - **Repair quarantine:** Repair data is excluded from events, backups, search, Realtime, and ML.
 - **Search table allowlist:** 42-table boundary with 10 tables allowlisted and 32 denylisted.
 - **Opt-in modeling:** Per-person opt-in via `model_consent`, with zero third-party AI APIs.
@@ -50,17 +48,26 @@ Documentation links:
 - [docs/design-notes/](docs/design-notes/)
 - [docs/adr/0001-no-on-device-llm.md](docs/adr/0001-no-on-device-llm.md)
 
+## Local setup
+
+1. Install dependencies: `npm install`.
+2. Create `.env.local` in the project root with your scratch Supabase project values:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Apply SQL bundles to your scratch Supabase project in order (each verified with `npm run apply:check`):
+   - Base schema: `supabase/royal.sql`, then `supabase/v2_0_foundation.sql`
+   - Additive bundles in `supabase/apply/`: `v2_0_scale_apply.sql`, `v2_1_apply.sql`, `v2_2_apply.sql`, `v2_3_apply.sql`, `v2_5_apply.sql`, `v2_5_1_apply.sql`
+4. Start the local dev server: `npm run dev`.
+
 ## Local verification
 
-The suite has 197 automated tests: 46 Vitest files (168 tests) and 29 pytest tests.
-
 ```bash
-# Run frontend tests
-npx vitest run
-
-# Run Python/ML tests
-.venv/bin/pytest
-
-# Regenerate docs/evaluation.md and the README evaluation table
+npm run apply:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+.venv/bin/ruff check ml
+.venv/bin/python -m pytest -q ml/tests
 .venv/bin/python -m ml.reports.build_report
 ```
