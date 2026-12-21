@@ -56,6 +56,15 @@ const STAGES = [
       'supabase/tests/v2_3_isolation_test.sql',
     ],
   },
+  {
+    name: 'v2_5',
+    applyFiles: [
+      'supabase/v2_5_search.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v2_5_search_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

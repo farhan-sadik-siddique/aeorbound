@@ -10,7 +10,10 @@
     "preference_ranking",
     "attunement_schedule",
     "pattern_findings",
-    "change_detection"
+    "change_detection",
+    "bangla_sentiment",
+    "semantic_search",
+    "ask_archive"
   ],
   "events": [
     {

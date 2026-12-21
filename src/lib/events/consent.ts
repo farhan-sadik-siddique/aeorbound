@@ -11,6 +11,9 @@ export function createDefaultConsentMap(): ConsentMap {
     attunement_schedule: false,
     pattern_findings: false,
     change_detection: false,
+    bangla_sentiment: false,
+    semantic_search: false,
+    ask_archive: false,
   };
 }
 

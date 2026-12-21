@@ -38,6 +38,18 @@ const MODEL_DESCRIPTIONS: Record<ModelKey, { title: string; detail: string }> = 
     title: 'Change detection',
     detail: 'Note sustained shifts in daily mood or energy averages.',
   },
+  bangla_sentiment: {
+    title: 'Tone of your writing',
+    detail: 'Estimate tone trend on your own text on this device only.',
+  },
+  semantic_search: {
+    title: 'Semantic search',
+    detail: 'Opt in to on-device embeddings across allowlisted shared entries.',
+  },
+  ask_archive: {
+    title: 'Ask the Archive',
+    detail: 'Experimental extractive retrieval with cited entries and abstention.',
+  },
 };
 
 export function ModelConsentCard({ userId }: ModelConsentCardProps) {

@@ -8,7 +8,10 @@ export type ModelKey =
   | 'preference_ranking'
   | 'attunement_schedule'
   | 'pattern_findings'
-  | 'change_detection';
+  | 'change_detection'
+  | 'bangla_sentiment'
+  | 'semantic_search'
+  | 'ask_archive';
 
 export const MODEL_KEYS: ReadonlyArray<ModelKey> = [
   'cycle_forecast',
@@ -17,6 +20,9 @@ export const MODEL_KEYS: ReadonlyArray<ModelKey> = [
   'attunement_schedule',
   'pattern_findings',
   'change_detection',
+  'bangla_sentiment',
+  'semantic_search',
+  'ask_archive',
 ];
 
 export interface EventRegistryEntry {
