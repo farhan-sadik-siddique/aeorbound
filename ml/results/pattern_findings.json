@@ -1,0 +1,39 @@
+{
+  "model": "pattern_findings",
+  "trials_null": 80,
+  "trials_per_power_cell": 40,
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "fdr_q": 0.1,
+  "null_effects": {
+    "fpr_block_7d_at_0_10": 0.075,
+    "fpr_circular_shift_at_0_10": 0.125,
+    "baseline_no_claim_fpr": 0.0,
+    "fpr_vs_no_claim": "lost"
+  },
+  "power_grid": {
+    "d_0.3": {
+      "30": 0.125,
+      "60": 0.1,
+      "120": 0.325,
+      "240": 0.65
+    },
+    "d_0.5": {
+      "30": 0.3,
+      "60": 0.45,
+      "120": 0.575,
+      "240": 0.925
+    },
+    "d_0.8": {
+      "30": 0.45,
+      "60": 0.725,
+      "120": 0.925,
+      "240": 1.0
+    }
+  },
+  "power_vs_no_claim_d08_120d": "won"
+}

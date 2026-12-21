@@ -22,7 +22,14 @@ import {
   splitPromisesByStatus,
   type CompassHistoryEntry,
 } from './historyLogic';
-import type { CouponItem, LoveJarNote, Profile, WheelOption } from '../../types';
+import type { ConversationCard } from '../../data/cards';
+import type {
+  AttunementGuessRow,
+  CouponItem,
+  LoveJarNote,
+  Profile,
+  WheelOption,
+} from '../../types';
 
 interface PlayTabProps {
   coupleId: string;
@@ -30,6 +37,16 @@ interface PlayTabProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
+  pickCard?: (pool: ReadonlyArray<ConversationCard>) => {
+    card: ConversationCard;
+    policy: 'thompson_v1' | 'random';
+    reasons: string[];
+  } | null;
+  isQuestionDue?: (
+    history: ReadonlyArray<AttunementGuessRow>,
+    todayIso: string,
+    coupleTimezone: string
+  ) => boolean;
 }
 
 const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'var(--raised)'];
@@ -60,7 +77,15 @@ const PROMISE_TABS: ReadonlyArray<{ key: PromiseTab; label: string }> = [
   { key: 'redeemed', label: 'Redeemed' },
 ];
 
-export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: PlayTabProps) {
+export function PlayTab({
+  coupleId,
+  coupleTimezone,
+  todayIso,
+  me,
+  partner,
+  pickCard,
+  isQuestionDue,
+}: PlayTabProps) {
   const [subTab, setSubTab] = useState<TogetherSubTab>('cards');
 
   // Reasons
@@ -324,7 +349,7 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
 
       {/* 0. CARDS */}
       {subTab === 'cards' && (
-        <CardsView coupleId={coupleId} todayIso={todayIso} />
+        <CardsView coupleId={coupleId} todayIso={todayIso} pickCard={pickCard} />
       )}
 
       {/* 0b. ACCORD */}
@@ -340,6 +365,7 @@ export function PlayTab({ coupleId, coupleTimezone, todayIso, me, partner }: Pla
           todayIso={todayIso}
           me={me}
           partner={partner}
+          isQuestionDue={isQuestionDue}
         />
       )}
 

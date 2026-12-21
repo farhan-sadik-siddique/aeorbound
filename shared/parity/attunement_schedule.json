@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "model": "attunement_schedule",
+  "grid_days": [
+    1.0,
+    1.1386,
+    1.2965,
+    1.4762,
+    1.6808,
+    1.9139,
+    2.1792,
+    2.4813,
+    2.8252,
+    3.2169,
+    3.6628,
+    4.1706,
+    4.7488,
+    5.4071,
+    6.1567,
+    7.0101,
+    7.9819,
+    9.0885,
+    10.3484,
+    11.783,
+    13.4164,
+    15.2763,
+    17.394,
+    19.8053,
+    22.5509,
+    25.6771,
+    29.2366,
+    33.2896,
+    37.9045,
+    43.1591,
+    49.1422,
+    55.9547,
+    63.7115,
+    72.5437,
+    82.6003,
+    94.051,
+    107.0891,
+    121.9346,
+    138.8382,
+    158.085,
+    180.0
+  ],
+  "target_retention": 0.8,
+  "guess_prob": 0.25,
+  "slip_prob": 0.05,
+  "h_tolerance": 1e-06,
+  "cases": [
+    {
+      "name": "empty",
+      "observations": [],
+      "posterior_mean_h": 16.235550595741277,
+      "posterior_median_h": 10.3484,
+      "next_interval_days": 2
+    },
+    {
+      "name": "one_correct_3d",
+      "observations": [
+        {
+          "elapsed_days": 3.0,
+          "correct": true
+        }
+      ],
+      "posterior_mean_h": 18.100735983800774,
+      "posterior_median_h": 11.783,
+      "next_interval_days": 2
+    },
+    {
+      "name": "one_miss_3d",
+      "observations": [
+        {
+          "elapsed_days": 3.0,
+          "correct": false
+        }
+      ],
+      "posterior_mean_h": 9.536490418551157,
+      "posterior_median_h": 5.4071,
+      "next_interval_days": 1
+    },
+    {
+      "name": "mixed_history",
+      "observations": [
+        {
+          "elapsed_days": 1.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 3.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 7.0,
+          "correct": false
+        },
+        {
+          "elapsed_days": 2.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 5.0,
+          "correct": true
+        }
+      ],
+      "posterior_mean_h": 14.475466283730217,
+      "posterior_median_h": 10.3484,
+      "next_interval_days": 2
+    },
+    {
+      "name": "all_correct_long",
+      "observations": [
+        {
+          "elapsed_days": 1.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 4.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 10.0,
+          "correct": true
+        },
+        {
+          "elapsed_days": 25.0,
+          "correct": true
+        }
+      ],
+      "posterior_mean_h": 29.851430824166428,
+      "posterior_median_h": 22.5509,
+      "next_interval_days": 5
+    }
+  ]
+}

@@ -188,3 +188,16 @@ export type AttunementGuessRow = Database['public']['Tables']['attunement_guesse
 export type BucketItemRow = Database['public']['Tables']['bucket_items']['Row'];
 export type DreamFundRow = Database['public']['Tables']['dream_funds']['Row'];
 export type DreamContributionRow = Database['public']['Tables']['dream_contributions']['Row'];
+
+export type TimelineEntryRow = Database['public']['Tables']['timeline_entries']['Row'];
+export type TimelineFeedKind = 'entry' | 'milestone' | 'letter' | 'bucket' | 'promise' | 'fund';
+export type TimelineFeedRow = Database['public']['Functions']['timeline_feed']['Returns'][number];
+export type WeeklyReflectionRow = Database['public']['Tables']['weekly_reflections']['Row'];
+export type GoodnightNoteRow = Database['public']['Tables']['goodnight_notes']['Row'];
+export type MonthlyReviewRow = Database['public']['Tables']['monthly_reviews']['Row'];
+export type AgreementStatus = 'draft' | 'active' | 'reviewed' | 'retired';
+export type AgreementRow = Omit<Database['public']['Tables']['agreements']['Row'], 'status'> & {
+  status: AgreementStatus;
+};
+export type AgreementConfirmationRow =
+  Database['public']['Tables']['agreement_confirmations']['Row'];

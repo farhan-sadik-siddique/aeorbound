@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "model": "preference_ranking",
+  "prior_std": 1.5,
+  "score_tolerance": 1e-06,
+  "prob_tolerance": 0.0001,
+  "cases": [
+    {
+      "name": "clear_leader",
+      "choices": [
+        {
+          "offered": [
+            "cafe",
+            "park",
+            "movie"
+          ],
+          "chosen": "cafe"
+        },
+        {
+          "offered": [
+            "cafe",
+            "dinner",
+            "walk"
+          ],
+          "chosen": "cafe"
+        },
+        {
+          "offered": [
+            "cafe",
+            "movie",
+            "walk"
+          ],
+          "chosen": "cafe"
+        },
+        {
+          "offered": [
+            "cafe",
+            "park",
+            "dinner"
+          ],
+          "chosen": "cafe"
+        },
+        {
+          "offered": [
+            "cafe",
+            "park",
+            "movie"
+          ],
+          "chosen": "cafe"
+        },
+        {
+          "offered": [
+            "park",
+            "movie"
+          ],
+          "chosen": "park"
+        },
+        {
+          "offered": [
+            "park",
+            "walk"
+          ],
+          "chosen": "park"
+        },
+        {
+          "offered": [
+            "movie",
+            "walk"
+          ],
+          "chosen": "movie"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "cafe",
+          "score": 1.9991595709271408,
+          "std": 1.0129442041900953,
+          "prob_beats_next": 0.9436664689751839,
+          "label": "clear lead"
+        },
+        {
+          "item_id": "park",
+          "score": 0.19630084977353013,
+          "std": 1.038570253658272,
+          "prob_beats_next": 0.6397315306739201,
+          "label": "too close to call"
+        },
+        {
+          "item_id": "dinner",
+          "score": -0.38110518202712557,
+          "std": 1.3178536575900672,
+          "prob_beats_next": 0.5346670083876878,
+          "label": "too close to call"
+        },
+        {
+          "item_id": "movie",
+          "score": -0.5239395709038762,
+          "std": 1.060713265132984,
+          "prob_beats_next": 0.7220386331491526,
+          "label": "too close to call"
+        },
+        {
+          "item_id": "walk",
+          "score": -1.2904156677696692,
+          "std": 1.1377978832183633,
+          "prob_beats_next": null,
+          "label": null
+        }
+      ]
+    },
+    {
+      "name": "close_tie",
+      "choices": [
+        {
+          "offered": [
+            "a",
+            "b",
+            "c"
+          ],
+          "chosen": "a"
+        },
+        {
+          "offered": [
+            "a",
+            "b",
+            "c"
+          ],
+          "chosen": "b"
+        },
+        {
+          "offered": [
+            "a",
+            "b",
+            "c"
+          ],
+          "chosen": "c"
+        }
+      ],
+      "items": [
+        {
+          "item_id": "a",
+          "score": 0.0,
+          "std": 1.0453980786557544,
+          "prob_beats_next": 0.5,
+          "label": "too close to call"
+        },
+        {
+          "item_id": "b",
+          "score": 0.0,
+          "std": 1.0453980786557546,
+          "prob_beats_next": 0.5,
+          "label": "too close to call"
+        },
+        {
+          "item_id": "c",
+          "score": 0.0,
+          "std": 1.0453980786557544,
+          "prob_beats_next": null,
+          "label": null
+        }
+      ]
+    }
+  ]
+}

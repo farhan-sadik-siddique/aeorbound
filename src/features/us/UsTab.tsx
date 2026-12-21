@@ -45,8 +45,9 @@ import type {
   EventRow,
   VaultItem,
   WheelOption,
+  MonthlyReviewRow,
+  WeeklyReflectionRow,
 } from '../../types';
-import type { MonthlyReviewRow, WeeklyReflectionRow } from '../../types/stage23';
 
 interface UsTabProps {
   coupleId: string;

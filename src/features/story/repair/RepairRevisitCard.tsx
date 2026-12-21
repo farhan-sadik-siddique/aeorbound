@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
-import type { RepairThreadRow } from '../../../types/stage23';
+import type { RepairThreadRow } from './repairTypes';
 import { Button, Card } from '../../../ui';
 import { isRevisitDue } from './repairMachine';
 

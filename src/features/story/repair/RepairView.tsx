@@ -6,7 +6,7 @@ import type {
   RepairEntryRow,
   RepairOutcome,
   RepairThreadRow,
-} from '../../../types/stage23';
+} from './repairTypes';
 import { Button, Card, EmptyState } from '../../../ui';
 import {
   COOLING_OFF_HOURS,

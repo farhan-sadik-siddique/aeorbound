@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import type { TimelineFeedRow } from '../../types/stage23';
+import type { TimelineFeedRow } from '../../types';
 import { Card } from '../../ui';
 
 interface OnThisDayCardProps {

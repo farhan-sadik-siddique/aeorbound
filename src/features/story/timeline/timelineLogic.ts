@@ -1,4 +1,4 @@
-import type { TimelineFeedRow } from '../../../types/stage23';
+import type { TimelineFeedRow } from '../../../types';
 
 export const TIMELINE_KIND_LABELS: Record<string, string> = {
   all: 'All',

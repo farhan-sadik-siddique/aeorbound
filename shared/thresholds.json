@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Initial thresholds from Stage 2.4 spec; update from measured evaluations in Stage 2.4.",
+  "note": "Thresholds confirmed in Stage 2.4: cycle_forecast.min_cycles = 3 gave measured 80% coverage of 0.8194 (n = 144) in ml/results/cycle_forecast.json.",
   "cycle_forecast": {
     "min_cycles": 3
   },

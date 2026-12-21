@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TimelineFeedRow } from '../../../types/stage23';
+import type { TimelineFeedRow } from '../../../types';
 import { filterTimelineByKind, groupTimelineByYearAndMonth } from './timelineLogic';
 
 const ITEMS: TimelineFeedRow[] = [
