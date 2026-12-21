@@ -1,35 +1,30 @@
-# React + TypeScript + Vite
+# Aeorbound
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aeorbound is a private two-person web app built with React, TypeScript, and Supabase using Row Level Security and pgvector. It includes on-device Bayesian models for Insights and bilingual Bangla/English search without third-party AI APIs.
 
-Currently, two official plugins are available:
+## Current status
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Stages 2.0 through 2.5 are merged and live (6 of 10 planned stages, 60% of the roadmap). Stages 2.6 through 2.9 are planned next: offline CRDT sync, media and hardening, and a public synthetic Demo Mode.
 
-## React Compiler
+## What is built (Stages 2.0 to 2.5)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **2.0 Foundation:** App foundation and the Nocturne theme.
+- **2.1 Events and Simulator:** Events and simulator.
+- **2.2 Together and Horizons:** Together and Horizons.
+- **2.3 Story, Care Charts, and Repair:** Story, Care Charts, and Repair.
+- **2.4 On-device Insights:** All 6 models (`cycle_forecast`, `card_picker`, `preference_ranking`, `attunement_schedule`, `pattern_findings`, and experimental `change_detection`).
+- **2.5 Bangla and Search:** Bangla language support, BM25/pgvector search, and extractive Ask the Archive.
 
-## Expanding the Oxlint configuration
+## Privacy and security boundaries
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+- **Blind reveals and letter time locks:** Enforced in SQL at the database layer.
+- **Repair quarantine:** Repair data is excluded from events, backups, search, Realtime, and ML.
+- **Search table allowlist:** 42-table boundary with 10 tables allowlisted and 32 denylisted.
+- **Opt-in modeling:** Per-person opt-in via `model_consent`, with zero third-party AI APIs.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+## Model evaluation
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Each model is checked against simple baselines using automated scripts, and the report records where baselines win or tie. The table below is generated automatically from `ml/results/*.json` by `ml/reports/build_report.py`.
 
 <!-- RESULTS_TABLE_START -->
 ## Evaluation Summary (Stages 2.4 and 2.5)
@@ -47,3 +42,25 @@ Generated automatically by `python -m ml.reports.build_report` from `ml/results/
 | search_retrieval (2.5) | Cross-lingual MRR (proxy) | 0.0021 | Keyword stays default pending real E5 phone bench; abstention acc 1.0000 |
 | bangla_sentiment (2.5) | Smoke Bangla / Banglish F1 | 1.0000 / 0.1667 | Synthetic smoke fixture only; SentNoB Colab run pending |
 <!-- RESULTS_TABLE_END -->
+
+Documentation links:
+
+- [docs/evaluation.md](docs/evaluation.md) (full tables and `Where it lost`)
+- [docs/model-cards/](docs/model-cards/)
+- [docs/design-notes/](docs/design-notes/)
+- [docs/adr/0001-no-on-device-llm.md](docs/adr/0001-no-on-device-llm.md)
+
+## Local verification
+
+The suite has 197 automated tests: 46 Vitest files (168 tests) and 29 pytest tests.
+
+```bash
+# Run frontend tests
+npx vitest run
+
+# Run Python/ML tests
+.venv/bin/pytest
+
+# Regenerate docs/evaluation.md and the README evaluation table
+.venv/bin/python -m ml.reports.build_report
+```
