@@ -14,6 +14,7 @@ declare
   v_b1 uuid := gen_random_uuid();
   v_couple_a uuid := gen_random_uuid();
   v_couple_b uuid := gen_random_uuid();
+  v_today_a date;
 
   v_tl_a uuid;
   v_bucket_a uuid;
@@ -41,25 +42,55 @@ begin
   v_vec_1 := v_vec_arr::extensions.vector(384);
   v_vec_2 := v_vec_arr2::extensions.vector(384);
 
-  -- Create synthetic users and profiles
-  insert into auth.users (id, email, aud, role, instance_id)
+  -- Create synthetic users and profiles (matching v2_3_timeline_test.sql format)
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+    created_at, updated_at
+  )
   values
-    (v_a1, 's25_a1@example.invalid', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
-    (v_a2, 's25_a2@example.invalid', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
-    (v_b1, 's25_b1@example.invalid', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
+    (
+      '00000000-0000-0000-0000-000000000000', v_a1, 'authenticated', 'authenticated',
+      's25_a1_' || v_a1::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"A1"}'::jsonb, now(), now()
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000', v_a2, 'authenticated', 'authenticated',
+      's25_a2_' || v_a2::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"A2"}'::jsonb, now(), now()
+    ),
+    (
+      '00000000-0000-0000-0000-000000000000', v_b1, 'authenticated', 'authenticated',
+      's25_b1_' || v_b1::text || '@example.invalid', '', now(),
+      '{"provider":"email","providers":["email"]}'::jsonb,
+      '{"display_name":"B1"}'::jsonb, now(), now()
+    );
 
   insert into public.profiles (id, display_name)
   values (v_a1, 'A1'), (v_a2, 'A2'), (v_b1, 'B1')
   on conflict (id) do nothing;
 
   insert into public.couples (id, timezone)
-  values (v_couple_a, 'UTC'), (v_couple_b, 'UTC');
+  values (v_couple_a, 'Asia/Dhaka'), (v_couple_b, 'America/New_York');
+
+  insert into public.couple_settings (couple_id, couple_title)
+  values (v_couple_a, 'Synthetic A'), (v_couple_b, 'Synthetic B')
+  on conflict (couple_id) do nothing;
 
   insert into public.couple_members (couple_id, user_id)
   values
     (v_couple_a, v_a1),
     (v_couple_a, v_a2),
     (v_couple_b, v_b1);
+
+  -- Set JWT claims for A1 so public.couple_today(v_couple_a) resolves via my_couple_id()
+  perform set_config('request.jwt.claims', json_build_object('sub', v_a1::text, 'role', 'authenticated')::text, true);
+  v_today_a := public.couple_today(v_couple_a);
+  if v_today_a is null then
+    raise exception 'public.couple_today(v_couple_a) returned null for authenticated member A1';
+  end if;
 
   -- Verify search_embeddings is NOT in supabase_realtime
   select count(*) into v_cnt
@@ -73,7 +104,7 @@ begin
 
   -- Seed source rows for Couple A
   insert into public.timeline_entries (couple_id, entry_date, title, body, created_by)
-  values (v_couple_a, current_date, 'Synthetic walk', 'Quiet evening walk', v_a1)
+  values (v_couple_a, v_today_a, 'Synthetic walk', 'Quiet evening walk', v_a1)
   returning id into v_tl_a;
 
   insert into public.bucket_items (couple_id, title, created_by)
@@ -85,11 +116,11 @@ begin
   returning id into v_reason_a;
 
   insert into public.sealed_letters (couple_id, sender_id, title, body, unlock_date)
-  values (v_couple_a, v_a1, 'Locked', 'Secret body', (public.couple_today(v_couple_a) + 7))
+  values (v_couple_a, v_a1, 'Locked', 'Secret body', (v_today_a + 7))
   returning id into v_letter_locked;
 
   insert into public.sealed_letters (couple_id, sender_id, title, body, unlock_date)
-  values (v_couple_a, v_a1, 'Unlocked', 'Open body', (public.couple_today(v_couple_a) - 1))
+  values (v_couple_a, v_a1, 'Unlocked', 'Open body', (v_today_a - 1))
   returning id into v_letter_open;
 
   insert into public.agreements (couple_id, title, body, review_on, status, created_by)
