@@ -100,8 +100,7 @@ begin
   insert into public.daily_answers (couple_id, prompt_date, prompt_text, author_id, answer)
   values (v_couple_a, v_today_a, 'Test prompt', v_a2, 'Partner B answer');
 
-  insert into public.attunement_guesses (couple_id, guesser_id, subject_id, question_id, round, guess_option, correct)
-  values (v_couple_a, v_a2, v_a1, 'q_hardening_1', 1, 2, true);
+  perform public.submit_attunement_guess(v_a1, 'q_hardening_1', 2::smallint);
 
   -- 4. Switch back to Partner A: UPDATE and DELETE on daily_answers MUST affect 0 rows
   reset role;
