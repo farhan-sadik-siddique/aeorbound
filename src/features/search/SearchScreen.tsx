@@ -205,9 +205,6 @@ export function SearchScreen({
     setMode('keyword');
   }
 
-  const effectiveSemanticHits =
-    mode === 'hybrid' && query.trim() && semanticConsentEnabled && optedIn ? semanticHits : [];
-
   const results: UnifiedSearchResult[] = useMemo(() => {
     const trimmed = query.trim();
     if (!trimmed) return [];
@@ -215,8 +212,9 @@ export function SearchScreen({
       .search(trimmed, 50)
       .filter((h) => matchesSearchFilters(h.doc, filters, myUserId));
 
-    if (mode === 'hybrid' && effectiveSemanticHits.length > 0) {
-      const filteredSem = effectiveSemanticHits.filter((s) => {
+    const canUseSemantic = mode === 'hybrid' && semanticConsentEnabled && optedIn;
+    if (canUseSemantic && semanticHits.length > 0) {
+      const filteredSem = semanticHits.filter((s) => {
         const doc = docsByKey.get(s.key);
         return doc ? matchesSearchFilters(doc, filters, myUserId) : false;
       });
@@ -231,7 +229,7 @@ export function SearchScreen({
       semanticScore: 0,
       mode: 'keyword',
     }));
-  }, [query, bm25Index, docsByKey, filters, myUserId, mode, effectiveSemanticHits]);
+  }, [query, bm25Index, docsByKey, filters, myUserId, mode, semanticConsentEnabled, optedIn, semanticHits]);
 
   return (
     <div className="space-y-4 pb-8">
