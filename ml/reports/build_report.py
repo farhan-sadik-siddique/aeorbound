@@ -269,12 +269,80 @@ def _build_change_section(data: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _build_stage25_sections(
+    sb: dict[str, Any],
+    sent: dict[str, Any],
+) -> list[str]:
+    bm = sb["bm25"]
+    px = sb["char_tfidf_proxy"]
+    hy = sb["hybrid_rrf_proxy"]
+    dec = sb["default_mode_decision"]
+    lines = [
+        "## 7. Stage 2.5 retrieval benchmark (synthetic)",
+        "",
+        f"Corpus: {sb['corpus_size']} entries (80 EN, 80 BN, 80 Banglish), "
+        f"{sb['queries_size']} lexical queries, {sb.get('cross_lingual_size', 0)} non-lexical cross-lingual paraphrase queries, "
+        f"{sb['unanswerable_size']} unanswerable queries.",
+        "",
+        f"Backend note: {sb['semantic_backend_note']}",
+        "",
+        "| Suite | Model | EN R@5 / MRR | BN R@5 / MRR | Banglish R@5 / MRR | Overall R@5 / MRR |",
+        "| --- | --- | --- | --- | --- | --- |",
+        f"| Lexical (90) | bm25 | {_fmt_num(bm['any_parallel_lang']['en']['recall_at_5'])} / {_fmt_num(bm['any_parallel_lang']['en']['mrr'])} | {_fmt_num(bm['any_parallel_lang']['bn']['recall_at_5'])} / {_fmt_num(bm['any_parallel_lang']['bn']['mrr'])} | {_fmt_num(bm['any_parallel_lang']['banglish']['recall_at_5'])} / {_fmt_num(bm['any_parallel_lang']['banglish']['mrr'])} | {_fmt_num(bm['any_parallel_lang']['overall']['recall_at_5'])} / {_fmt_num(bm['any_parallel_lang']['overall']['mrr'])} |",
+        f"| Lexical (90) | char_tfidf_proxy | {_fmt_num(px['any_parallel_lang']['en']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['en']['mrr'])} | {_fmt_num(px['any_parallel_lang']['bn']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['bn']['mrr'])} | {_fmt_num(px['any_parallel_lang']['banglish']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['banglish']['mrr'])} | {_fmt_num(px['any_parallel_lang']['overall']['recall_at_5'])} / {_fmt_num(px['any_parallel_lang']['overall']['mrr'])} |",
+        f"| Lexical (90) | hybrid_rrf_proxy | {_fmt_num(hy['any_parallel_lang']['en']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['en']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['bn']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['bn']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['banglish']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['banglish']['mrr'])} | {_fmt_num(hy['any_parallel_lang']['overall']['recall_at_5'])} / {_fmt_num(hy['any_parallel_lang']['overall']['mrr'])} |",
+    ]
+    if bm.get("cross_lingual_paraphrase"):
+        bmc = bm["cross_lingual_paraphrase"]
+        pxc = px["cross_lingual_paraphrase"]
+        hyc = hy["cross_lingual_paraphrase"]
+        lines.extend(
+            [
+                f"| Cross-lingual paraphrase (36) | bm25 | {_fmt_num(bmc['en']['recall_at_5'])} / {_fmt_num(bmc['en']['mrr'])} | {_fmt_num(bmc['bn']['recall_at_5'])} / {_fmt_num(bmc['bn']['mrr'])} | {_fmt_num(bmc['banglish']['recall_at_5'])} / {_fmt_num(bmc['banglish']['mrr'])} | {_fmt_num(bmc['overall']['recall_at_5'])} / {_fmt_num(bmc['overall']['mrr'])} |",
+                f"| Cross-lingual paraphrase (36) | char_tfidf_proxy | {_fmt_num(pxc['en']['recall_at_5'])} / {_fmt_num(pxc['en']['mrr'])} | {_fmt_num(pxc['bn']['recall_at_5'])} / {_fmt_num(pxc['bn']['mrr'])} | {_fmt_num(pxc['banglish']['recall_at_5'])} / {_fmt_num(pxc['banglish']['mrr'])} | {_fmt_num(pxc['overall']['recall_at_5'])} / {_fmt_num(pxc['overall']['mrr'])} |",
+                f"| Cross-lingual paraphrase (36) | hybrid_rrf_proxy | {_fmt_num(hyc['en']['recall_at_5'])} / {_fmt_num(hyc['en']['mrr'])} | {_fmt_num(hyc['bn']['recall_at_5'])} / {_fmt_num(hyc['bn']['mrr'])} | {_fmt_num(hyc['banglish']['recall_at_5'])} / {_fmt_num(hyc['banglish']['mrr'])} | {_fmt_num(hyc['overall']['recall_at_5'])} / {_fmt_num(hyc['overall']['mrr'])} |",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            f"Abstention test accuracy: bm25 `{_fmt_num(bm['abstention_test']['combined_accuracy'])}` "
+            f"(thr `{bm['abstention_test']['threshold']}`), "
+            f"char_tfidf_proxy `{_fmt_num(px['abstention_test']['combined_accuracy'])}` "
+            f"(thr `{px['abstention_test']['threshold']}`), "
+            f"hybrid_rrf_proxy `{_fmt_num(hy['abstention_test']['combined_accuracy'])}` "
+            f"(thr `{hy['abstention_test']['threshold']}`).",
+            "",
+            f"App default mode: **`{dec['app_default_mode']}`** ({dec['reason']})",
+            "",
+            "## 8. Stage 2.5 Bangla sentiment smoke baselines (synthetic only)",
+            "",
+            sent["note"],
+            "",
+            "| Model / Eval set | Accuracy | Macro-F1 | Note |",
+            "| --- | --- | --- | --- |",
+            f"| Majority class | {_fmt_num(sent['majority_baseline']['accuracy'])} | {_fmt_num(sent['majority_baseline']['macro_f1'])} | Smoke fixture ({sent['n_train']} train / {sent['n_test']} test) |",
+            f"| TF-IDF char + LogReg (Bangla) | {_fmt_num(sent['tfidf_logreg_bangla']['accuracy'])} | {_fmt_num(sent['tfidf_logreg_bangla']['macro_f1'])} | 95% CI {sent['tfidf_logreg_bangla']['macro_f1_ci95']} |",
+        ]
+    )
+    for scheme, row in sent["tfidf_logreg_synthetic_banglish"].items():
+        lines.append(
+            f"| TF-IDF char + LogReg (synthetic {scheme}) | {_fmt_num(row['accuracy'])} | "
+            f"{_fmt_num(row['macro_f1'])} | Drop vs Bangla: {_fmt_num(row['macro_f1_drop_vs_bn'])} |"
+        )
+    lines.append("")
+    return lines
+
+
 def _build_where_it_lost(
     cf: dict[str, Any],
     pr: dict[str, Any],
     att: dict[str, Any],
     pf: dict[str, Any],
     cd: dict[str, Any],
+    sb: dict[str, Any],
+    sent: dict[str, Any],
 ) -> list[str]:
     cf_reg = cf["by_preset"]["regular"]
     cf_null = cf["by_preset"]["null_effects"]
@@ -286,6 +354,9 @@ def _build_where_it_lost(
     cd_m = cd["overall"]["model"]
     cd_b = cd["overall"]["baseline_fixed_rule"]
     cd_sp = cd["by_preset"]["sparse_logging"]
+    bm_c = sb["bm25"]["cross_lingual_paraphrase"]["overall"]
+    hy_c = sb["hybrid_rrf_proxy"]["cross_lingual_paraphrase"]["overall"]
+    bg_drop = sent["tfidf_logreg_synthetic_banglish"]["phonetic_simple"]["macro_f1_drop_vs_bn"]
 
     return [
         "## Where it lost",
@@ -315,10 +386,18 @@ def _build_where_it_lost(
         f"({_fmt_num(pr['learning_curve']['5']['model']['held_out_accuracy'])} vs {_fmt_num(pr['learning_curve']['5']['baselines']['most_picked']['held_out_accuracy'])}) "
         "and at 20 choices "
         f"({_fmt_num(pr['learning_curve']['20']['model']['held_out_accuracy'])} vs {_fmt_num(pr['learning_curve']['20']['baselines']['most_picked']['held_out_accuracy'])}).",
+        "- **Stage 2.5 cross-lingual retrieval (lexical & CPU proxy limits):** On the 36 non-lexical cross-lingual paraphrase queries, "
+        f"BM25 scored R@5 `{_fmt_num(bm_c['recall_at_5'])}` / MRR `{_fmt_num(bm_c['mrr'])}` and `hybrid_rrf_proxy` scored "
+        f"R@5 `{_fmt_num(hy_c['recall_at_5'])}` / MRR `{_fmt_num(hy_c['mrr'])}` (beating BM25 on only 1 language, `en`). "
+        "App keeps `keyword` as default until real `multilingual-e5-small` beats BM25 on at least 2 languages and `#diagnostics` passes on both phones.",
+        "- **Stage 2.5 Bangla sentiment (script transfer drop on synthetic smoke fixture):** A TF-IDF char n-gram baseline trained on Bengali script "
+        f"dropped by `{_fmt_num(bg_drop)}` macro-F1 on synthetic romanized Banglish. Real SentNoB + `csebuetnlp/banglabert_small` Colab run is pending developer execution.",
         "",
         "## Reproducing",
         "",
         "```bash",
+        "python -m ml.search_bench.evaluate",
+        "python -m ml.sentiment.baseline",
         "python -m ml.reports.build_report",
         "python -m ml.reports.smoke_eval",
         "```",
@@ -333,10 +412,12 @@ def _build_readme_table(
     att: dict[str, Any],
     pf: dict[str, Any],
     cd: dict[str, Any],
+    sb: dict[str, Any],
+    sent: dict[str, Any],
 ) -> str:
     rows = [
         README_START,
-        "## Stage 2.4 Evaluation Summary",
+        "## Evaluation Summary (Stages 2.4 and 2.5)",
         "",
         "Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.",
         "",
@@ -348,6 +429,8 @@ def _build_readme_table(
         f"| attunement_schedule | Recall / rev-efficiency | {_fmt_num(att['model_metrics']['mean_recall_on_due'])} / {_fmt_num(att['model_metrics']['recall_per_review'])} | Won recall vs fixed_v1 and weekly; lost recall per review |",
         f"| pattern_findings | Null FPR (block/circ) | {_fmt_num(pf['null_effects']['fpr_block_7d_at_0_10'])} / {_fmt_num(pf['null_effects']['fpr_circular_shift_at_0_10'])} | Lost FPR vs no_claim (0.0000); won power at d=0.8, 120d ({_fmt_num(pf['power_grid']['d_0.8']['120'], 3)}) |",
         f"| change_detection | Delay / FA / missed | {_fmt_num(cd['overall']['model']['mean_delay_days'], 3)} d / {_fmt_num(cd['overall']['model']['false_alarms_per_100d'])} / {_fmt_num(cd['overall']['model']['missed_rate'])} | Won delay vs fixed rule; lost FA/100d and missed rate |",
+        f"| search_retrieval (2.5) | Cross-lingual MRR (proxy) | {_fmt_num(sb['hybrid_rrf_proxy']['cross_lingual_paraphrase']['overall']['mrr'])} | Keyword stays default pending real E5 phone bench; abstention acc {_fmt_num(sb['bm25']['abstention_test']['combined_accuracy'])} |",
+        f"| bangla_sentiment (2.5) | Smoke Bangla / Banglish F1 | {_fmt_num(sent['tfidf_logreg_bangla']['macro_f1'])} / {_fmt_num(sent['tfidf_logreg_synthetic_banglish']['phonetic_simple']['macro_f1'])} | Synthetic smoke fixture only; SentNoB Colab run pending |",
         README_END,
     ]
     return "\n".join(rows)
@@ -360,9 +443,11 @@ def main() -> None:
     att = _load("attunement_schedule")
     pf = _load("pattern_findings")
     cd = _load("change_detection")
+    sb = _load("search_bench")
+    sent = _load("bangla_sentiment_baseline")
 
     lines = [
-        "# Stage 2.4 Evaluation Report",
+        "# Evaluation Report (Stages 2.4 and 2.5)",
         "",
         "Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`.",
         "Do not edit numbers in this file by hand.",
@@ -374,12 +459,13 @@ def main() -> None:
     lines.extend(_build_attunement_section(att))
     lines.extend(_build_pattern_section(pf))
     lines.extend(_build_change_section(cd))
-    lines.extend(_build_where_it_lost(cf, pr, att, pf, cd))
+    lines.extend(_build_stage25_sections(sb, sent))
+    lines.extend(_build_where_it_lost(cf, pr, att, pf, cd, sb, sent))
 
     EVAL_DOC.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
     readme_text = README_PATH.read_text(encoding="utf-8")
-    block = _build_readme_table(cf, cp, pr, att, pf, cd)
+    block = _build_readme_table(cf, cp, pr, att, pf, cd, sb, sent)
     if README_START in readme_text and README_END in readme_text:
         start_idx = readme_text.index(README_START)
         end_idx = readme_text.index(README_END) + len(README_END)

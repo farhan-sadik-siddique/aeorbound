@@ -1,0 +1,124 @@
+{
+  "note": "Synthetic invented smoke-check fixture ONLY (zero SentNoB rows). Run ml/notebooks/bangla_sentiment_colab.ipynb for real SentNoB + csebuetnlp/banglabert_small fine-tuning and int8 ONNX quantization results.",
+  "dataset_type": "synthetic_smoke_fixture",
+  "n_train": 24,
+  "n_test": 9,
+  "majority_baseline": {
+    "accuracy": 0.3333,
+    "macro_f1": 0.1667,
+    "per_class": {
+      "negative": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "neutral": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "positive": {
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1": 0.5
+      }
+    }
+  },
+  "tfidf_logreg_bangla": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "negative": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "neutral": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "positive": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "macro_f1_ci95": [
+      0.6667,
+      1.0
+    ],
+    "accuracy_ci95": [
+      1.0,
+      1.0
+    ]
+  },
+  "tfidf_logreg_synthetic_banglish": {
+    "phonetic_simple": {
+      "accuracy": 0.3333,
+      "macro_f1": 0.1667,
+      "per_class": {
+        "negative": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "neutral": {
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "positive": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "macro_f1_drop_vs_bn": -0.8333
+    },
+    "avro_like": {
+      "accuracy": 0.3333,
+      "macro_f1": 0.1667,
+      "per_class": {
+        "negative": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "neutral": {
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "positive": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "macro_f1_drop_vs_bn": -0.8333
+    },
+    "casual_chat": {
+      "accuracy": 0.3333,
+      "macro_f1": 0.1667,
+      "per_class": {
+        "negative": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "neutral": {
+          "precision": 0.3333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "positive": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "macro_f1_drop_vs_bn": -0.8333
+    }
+  }
+}

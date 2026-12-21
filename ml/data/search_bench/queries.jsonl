@@ -1,0 +1,90 @@
+{"id": "q01_en", "lang": "en", "split": "val", "text": "ginger tea rooftop rain", "relevant_ids": ["c001_en", "c001_bn", "c001_banglish"], "same_lang_id": "c001_en"}
+{"id": "q01_bn", "lang": "bn", "split": "val", "text": "ছাদে আদা চা বৃষ্টি", "relevant_ids": ["c001_en", "c001_bn", "c001_banglish"], "same_lang_id": "c001_bn"}
+{"id": "q01_banglish", "lang": "banglish", "split": "val", "text": "chade ada cha brishti", "relevant_ids": ["c001_en", "c001_bn", "c001_banglish"], "same_lang_id": "c001_banglish"}
+{"id": "q02_en", "lang": "en", "split": "val", "text": "quiet bookstore paperback novels", "relevant_ids": ["c002_en", "c002_bn", "c002_banglish"], "same_lang_id": "c002_en"}
+{"id": "q02_bn", "lang": "bn", "split": "val", "text": "বইয়ের দোকানে উপন্যাস", "relevant_ids": ["c002_en", "c002_bn", "c002_banglish"], "same_lang_id": "c002_bn"}
+{"id": "q02_banglish", "lang": "banglish", "split": "val", "text": "boiyer dokane uponnash", "relevant_ids": ["c002_en", "c002_bn", "c002_banglish"], "same_lang_id": "c002_banglish"}
+{"id": "q03_en", "lang": "en", "split": "val", "text": "morning lake walk toast", "relevant_ids": ["c003_en", "c003_bn", "c003_banglish"], "same_lang_id": "c003_en"}
+{"id": "q03_bn", "lang": "bn", "split": "val", "text": "সকালে লেকের পাড়ে হাঁটা", "relevant_ids": ["c003_en", "c003_bn", "c003_banglish"], "same_lang_id": "c003_bn"}
+{"id": "q03_banglish", "lang": "banglish", "split": "val", "text": "shokale leker pare hata", "relevant_ids": ["c003_en", "c003_bn", "c003_banglish"], "same_lang_id": "c003_banglish"}
+{"id": "q04_en", "lang": "en", "split": "val", "text": "khichuri fried eggplant", "relevant_ids": ["c004_en", "c004_bn", "c004_banglish"], "same_lang_id": "c004_en"}
+{"id": "q04_bn", "lang": "bn", "split": "val", "text": "খিচুড়ি বেগুন ভাজা", "relevant_ids": ["c004_en", "c004_bn", "c004_banglish"], "same_lang_id": "c004_bn"}
+{"id": "q04_banglish", "lang": "banglish", "split": "val", "text": "khichuri begun bhaja", "relevant_ids": ["c004_en", "c004_bn", "c004_banglish"], "same_lang_id": "c004_banglish"}
+{"id": "q05_en", "lang": "en", "split": "val", "text": "early train window ticket", "relevant_ids": ["c005_en", "c005_bn", "c005_banglish"], "same_lang_id": "c005_en"}
+{"id": "q05_bn", "lang": "bn", "split": "val", "text": "ভোরের ট্রেনের টিকিট", "relevant_ids": ["c005_en", "c005_bn", "c005_banglish"], "same_lang_id": "c005_bn"}
+{"id": "q05_banglish", "lang": "banglish", "split": "val", "text": "bhorer train er ticket", "relevant_ids": ["c005_en", "c005_bn", "c005_banglish"], "same_lang_id": "c005_banglish"}
+{"id": "q06_en", "lang": "en", "split": "val", "text": "balcony jasmine plant water", "relevant_ids": ["c006_en", "c006_bn", "c006_banglish"], "same_lang_id": "c006_en"}
+{"id": "q06_bn", "lang": "bn", "split": "val", "text": "বারান্দার বেলি গাছ পানি", "relevant_ids": ["c006_en", "c006_bn", "c006_banglish"], "same_lang_id": "c006_bn"}
+{"id": "q06_banglish", "lang": "banglish", "split": "val", "text": "barandar beli gach pani", "relevant_ids": ["c006_en", "c006_bn", "c006_banglish"], "same_lang_id": "c006_banglish"}
+{"id": "q07_en", "lang": "en", "split": "val", "text": "Friday dinner phones away", "relevant_ids": ["c007_en", "c007_bn", "c007_banglish"], "same_lang_id": "c007_en"}
+{"id": "q07_bn", "lang": "bn", "split": "val", "text": "শুক্রবার খাবারের সময় ফোন", "relevant_ids": ["c007_en", "c007_bn", "c007_banglish"], "same_lang_id": "c007_bn"}
+{"id": "q07_banglish", "lang": "banglish", "split": "val", "text": "shukrobar khabarer shomoy phone", "relevant_ids": ["c007_en", "c007_bn", "c007_banglish"], "same_lang_id": "c007_banglish"}
+{"id": "q08_en", "lang": "en", "split": "val", "text": "grey wool shawl evening", "relevant_ids": ["c008_en", "c008_bn", "c008_banglish"], "same_lang_id": "c008_en"}
+{"id": "q08_bn", "lang": "bn", "split": "val", "text": "ধূসর পশমি শাল সন্ধ্যা", "relevant_ids": ["c008_en", "c008_bn", "c008_banglish"], "same_lang_id": "c008_bn"}
+{"id": "q08_banglish", "lang": "banglish", "split": "val", "text": "dushhor wool shal shondha", "relevant_ids": ["c008_en", "c008_bn", "c008_banglish"], "same_lang_id": "c008_banglish"}
+{"id": "q09_en", "lang": "en", "split": "val", "text": "chess flashlight power outage", "relevant_ids": ["c009_en", "c009_bn", "c009_banglish"], "same_lang_id": "c009_en"}
+{"id": "q09_bn", "lang": "bn", "split": "val", "text": "ফোনের আলোয় দাবা খেলা", "relevant_ids": ["c009_en", "c009_bn", "c009_banglish"], "same_lang_id": "c009_bn"}
+{"id": "q09_banglish", "lang": "banglish", "split": "val", "text": "current chara daba khela", "relevant_ids": ["c009_en", "c009_bn", "c009_banglish"], "same_lang_id": "c009_banglish"}
+{"id": "q10_en", "lang": "en", "split": "val", "text": "station bakery cardamom buns", "relevant_ids": ["c010_en", "c010_bn", "c010_banglish"], "same_lang_id": "c010_en"}
+{"id": "q10_bn", "lang": "bn", "split": "val", "text": "স্টেশনের বেকারি এলাচ বান", "relevant_ids": ["c010_en", "c010_bn", "c010_banglish"], "same_lang_id": "c010_bn"}
+{"id": "q10_banglish", "lang": "banglish", "split": "val", "text": "stationer bakery elach bun", "relevant_ids": ["c010_en", "c010_bn", "c010_banglish"], "same_lang_id": "c010_banglish"}
+{"id": "q11_en", "lang": "en", "split": "test", "text": "Sunday sheets history podcast", "relevant_ids": ["c011_en", "c011_bn", "c011_banglish"], "same_lang_id": "c011_en"}
+{"id": "q11_bn", "lang": "bn", "split": "test", "text": "রোববার চাদর পডকাস্ট", "relevant_ids": ["c011_en", "c011_bn", "c011_banglish"], "same_lang_id": "c011_bn"}
+{"id": "q11_banglish", "lang": "banglish", "split": "test", "text": "robbar chador podcast", "relevant_ids": ["c011_en", "c011_bn", "c011_banglish"], "same_lang_id": "c011_banglish"}
+{"id": "q12_en", "lang": "en", "split": "test", "text": "pedestrian bridge sunset barges", "relevant_ids": ["c012_en", "c012_bn", "c012_banglish"], "same_lang_id": "c012_en"}
+{"id": "q12_bn", "lang": "bn", "split": "test", "text": "সেতুর ওপর সূর্যাস্ত নৌকা", "relevant_ids": ["c012_en", "c012_bn", "c012_banglish"], "same_lang_id": "c012_bn"}
+{"id": "q12_banglish", "lang": "banglish", "split": "test", "text": "shetur opor shurjasto nouka", "relevant_ids": ["c012_en", "c012_bn", "c012_banglish"], "same_lang_id": "c012_banglish"}
+{"id": "q13_en", "lang": "en", "split": "test", "text": "lemon mint drink market", "relevant_ids": ["c013_en", "c013_bn", "c013_banglish"], "same_lang_id": "c013_en"}
+{"id": "q13_bn", "lang": "bn", "split": "test", "text": "লেবু পুদিনার শরবত", "relevant_ids": ["c013_en", "c013_bn", "c013_banglish"], "same_lang_id": "c013_bn"}
+{"id": "q13_banglish", "lang": "banglish", "split": "test", "text": "lebu pudinar shorbot", "relevant_ids": ["c013_en", "c013_bn", "c013_banglish"], "same_lang_id": "c013_banglish"}
+{"id": "q14_en", "lang": "en", "split": "test", "text": "first anniversary pasta notes", "relevant_ids": ["c014_en", "c014_bn", "c014_banglish"], "same_lang_id": "c014_en"}
+{"id": "q14_bn", "lang": "bn", "split": "test", "text": "প্রথম বর্ষপূর্তি পাস্তা", "relevant_ids": ["c014_en", "c014_bn", "c014_banglish"], "same_lang_id": "c014_bn"}
+{"id": "q14_banglish", "lang": "banglish", "split": "test", "text": "prothom anniversary pasta", "relevant_ids": ["c014_en", "c014_bn", "c014_banglish"], "same_lang_id": "c014_banglish"}
+{"id": "q15_en", "lang": "en", "split": "test", "text": "clinic shift soup lozenges", "relevant_ids": ["c015_en", "c015_bn", "c015_banglish"], "same_lang_id": "c015_en"}
+{"id": "q15_bn", "lang": "bn", "split": "test", "text": "ক্লিনিক গরম স্যুপ লজেন্স", "relevant_ids": ["c015_en", "c015_bn", "c015_banglish"], "same_lang_id": "c015_bn"}
+{"id": "q15_banglish", "lang": "banglish", "split": "test", "text": "clinic gorom soup lozenge", "relevant_ids": ["c015_en", "c015_bn", "c015_banglish"], "same_lang_id": "c015_banglish"}
+{"id": "q16_en", "lang": "en", "split": "test", "text": "library wooden table essays", "relevant_ids": ["c016_en", "c016_bn", "c016_banglish"], "same_lang_id": "c016_en"}
+{"id": "q16_bn", "lang": "bn", "split": "test", "text": "লাইব্রেরি কাঠের টেবিল প্রবন্ধ", "relevant_ids": ["c016_en", "c016_bn", "c016_banglish"], "same_lang_id": "c016_bn"}
+{"id": "q16_banglish", "lang": "banglish", "split": "test", "text": "library kather table article", "relevant_ids": ["c016_en", "c016_bn", "c016_banglish"], "same_lang_id": "c016_banglish"}
+{"id": "q17_en", "lang": "en", "split": "test", "text": "ferry railing river lanterns", "relevant_ids": ["c017_en", "c017_bn", "c017_banglish"], "same_lang_id": "c017_en"}
+{"id": "q17_bn", "lang": "bn", "split": "test", "text": "ফেরির রেলিং নদীর আলো", "relevant_ids": ["c017_en", "c017_bn", "c017_banglish"], "same_lang_id": "c017_bn"}
+{"id": "q17_banglish", "lang": "banglish", "split": "test", "text": "ferryr railing nodir alo", "relevant_ids": ["c017_en", "c017_bn", "c017_banglish"], "same_lang_id": "c017_banglish"}
+{"id": "q18_en", "lang": "en", "split": "test", "text": "bus terminal rice mango pickle", "relevant_ids": ["c018_en", "c018_bn", "c018_banglish"], "same_lang_id": "c018_en"}
+{"id": "q18_bn", "lang": "bn", "split": "test", "text": "ভাত ডাল আমের আচার", "relevant_ids": ["c018_en", "c018_bn", "c018_banglish"], "same_lang_id": "c018_bn"}
+{"id": "q18_banglish", "lang": "banglish", "split": "test", "text": "bhat dal amer achar", "relevant_ids": ["c018_en", "c018_bn", "c018_banglish"], "same_lang_id": "c018_banglish"}
+{"id": "q19_en", "lang": "en", "split": "test", "text": "rickshaw plastic cover rain", "relevant_ids": ["c019_en", "c019_bn", "c019_banglish"], "same_lang_id": "c019_en"}
+{"id": "q19_bn", "lang": "bn", "split": "test", "text": "রিকশার ত্রিপলে বৃষ্টি", "relevant_ids": ["c019_en", "c019_bn", "c019_banglish"], "same_lang_id": "c019_bn"}
+{"id": "q19_banglish", "lang": "banglish", "split": "test", "text": "rickshawr cover brishti", "relevant_ids": ["c019_en", "c019_bn", "c019_banglish"], "same_lang_id": "c019_banglish"}
+{"id": "q20_en", "lang": "en", "split": "test", "text": "hand grinder dark roast coffee", "relevant_ids": ["c020_en", "c020_bn", "c020_banglish"], "same_lang_id": "c020_en"}
+{"id": "q20_bn", "lang": "bn", "split": "test", "text": "কফি গ্রাইন্ডার রোস্ট", "relevant_ids": ["c020_en", "c020_bn", "c020_banglish"], "same_lang_id": "c020_bn"}
+{"id": "q20_banglish", "lang": "banglish", "split": "test", "text": "hand grinder coffee gura", "relevant_ids": ["c020_en", "c020_bn", "c020_banglish"], "same_lang_id": "c020_banglish"}
+{"id": "q21_en", "lang": "en", "split": "test", "text": "afternoon walks sleep week", "relevant_ids": ["c021_en", "c021_bn", "c021_banglish"], "same_lang_id": "c021_en"}
+{"id": "q21_bn", "lang": "bn", "split": "test", "text": "বিকেলের হাঁটা ঘুম", "relevant_ids": ["c021_en", "c021_bn", "c021_banglish"], "same_lang_id": "c021_bn"}
+{"id": "q21_banglish", "lang": "banglish", "split": "test", "text": "bikeler hata ghum", "relevant_ids": ["c021_en", "c021_bn", "c021_banglish"], "same_lang_id": "c021_banglish"}
+{"id": "q22_en", "lang": "en", "split": "test", "text": "Sylhet tea garden winter trip", "relevant_ids": ["c022_en", "c022_bn", "c022_banglish"], "same_lang_id": "c022_en"}
+{"id": "q22_bn", "lang": "bn", "split": "test", "text": "সিলেট চা বাগান শীত", "relevant_ids": ["c022_en", "c022_bn", "c022_banglish"], "same_lang_id": "c022_bn"}
+{"id": "q22_banglish", "lang": "banglish", "split": "test", "text": "Sylhet cha bagan shit", "relevant_ids": ["c022_en", "c022_bn", "c022_banglish"], "same_lang_id": "c022_banglish"}
+{"id": "q23_en", "lang": "en", "split": "test", "text": "return navy umbrella grocer", "relevant_ids": ["c023_en", "c023_bn", "c023_banglish"], "same_lang_id": "c023_en"}
+{"id": "q23_bn", "lang": "bn", "split": "test", "text": "নীল ছাতা ফেরত", "relevant_ids": ["c023_en", "c023_bn", "c023_banglish"], "same_lang_id": "c023_bn"}
+{"id": "q23_banglish", "lang": "banglish", "split": "test", "text": "nil chata ferot", "relevant_ids": ["c023_en", "c023_bn", "c023_banglish"], "same_lang_id": "c023_banglish"}
+{"id": "q24_en", "lang": "en", "split": "test", "text": "banana oat pancakes walnuts", "relevant_ids": ["c024_en", "c024_bn", "c024_banglish"], "same_lang_id": "c024_en"}
+{"id": "q24_bn", "lang": "bn", "split": "test", "text": "কলা ওটস প্যানকেক আখরোট", "relevant_ids": ["c024_en", "c024_bn", "c024_banglish"], "same_lang_id": "c024_bn"}
+{"id": "q24_banglish", "lang": "banglish", "split": "test", "text": "kola oats pancake akhrot", "relevant_ids": ["c024_en", "c024_bn", "c024_banglish"], "same_lang_id": "c024_banglish"}
+{"id": "q25_en", "lang": "en", "split": "test", "text": "museum black-and-white river photos", "relevant_ids": ["c025_en", "c025_bn", "c025_banglish"], "same_lang_id": "c025_en"}
+{"id": "q25_bn", "lang": "bn", "split": "test", "text": "জাদুঘর সাদা-কালো নদীর ছবি", "relevant_ids": ["c025_en", "c025_bn", "c025_banglish"], "same_lang_id": "c025_bn"}
+{"id": "q25_banglish", "lang": "banglish", "split": "test", "text": "museum shada kalo nodir chobi", "relevant_ids": ["c025_en", "c025_bn", "c025_banglish"], "same_lang_id": "c025_banglish"}
+{"id": "q26_en", "lang": "en", "split": "test", "text": "fridge door grocery list", "relevant_ids": ["c026_en", "c026_bn", "c026_banglish"], "same_lang_id": "c026_en"}
+{"id": "q26_bn", "lang": "bn", "split": "test", "text": "ফ্রিজের দরজায় তালিকা", "relevant_ids": ["c026_en", "c026_bn", "c026_banglish"], "same_lang_id": "c026_bn"}
+{"id": "q26_banglish", "lang": "banglish", "split": "test", "text": "fridge er dorjay list", "relevant_ids": ["c026_en", "c026_bn", "c026_banglish"], "same_lang_id": "c026_banglish"}
+{"id": "q27_en", "lang": "en", "split": "test", "text": "roof stars Orion tower", "relevant_ids": ["c027_en", "c027_bn", "c027_banglish"], "same_lang_id": "c027_en"}
+{"id": "q27_bn", "lang": "bn", "split": "test", "text": "রাতের ছাদে কালপুরুষ তারা", "relevant_ids": ["c027_en", "c027_bn", "c027_banglish"], "same_lang_id": "c027_bn"}
+{"id": "q27_banglish", "lang": "banglish", "split": "test", "text": "rater chade tara", "relevant_ids": ["c027_en", "c027_bn", "c027_banglish"], "same_lang_id": "c027_banglish"}
+{"id": "q28_en", "lang": "en", "split": "test", "text": "late highway bus water door", "relevant_ids": ["c028_en", "c028_bn", "c028_banglish"], "same_lang_id": "c028_en"}
+{"id": "q28_bn", "lang": "bn", "split": "test", "text": "বাস দেরি দরজায় পানি", "relevant_ids": ["c028_en", "c028_bn", "c028_banglish"], "same_lang_id": "c028_bn"}
+{"id": "q28_banglish", "lang": "banglish", "split": "test", "text": "bus deri dorjay pani", "relevant_ids": ["c028_en", "c028_bn", "c028_banglish"], "same_lang_id": "c028_banglish"}
+{"id": "q29_en", "lang": "en", "split": "test", "text": "chipped blue ceramic mug pens", "relevant_ids": ["c029_en", "c029_bn", "c029_banglish"], "same_lang_id": "c029_en"}
+{"id": "q29_bn", "lang": "bn", "split": "test", "text": "নীল মগ কলম রাখা", "relevant_ids": ["c029_en", "c029_bn", "c029_banglish"], "same_lang_id": "c029_bn"}
+{"id": "q29_banglish", "lang": "banglish", "split": "test", "text": "nil mug desk kolom", "relevant_ids": ["c029_en", "c029_bn", "c029_banglish"], "same_lang_id": "c029_banglish"}
+{"id": "q30_en", "lang": "en", "split": "test", "text": "Rajshahi first sweet mango", "relevant_ids": ["c031_en", "c031_bn", "c031_banglish"], "same_lang_id": "c031_en"}
+{"id": "q30_bn", "lang": "bn", "split": "test", "text": "রাজশাহীর প্রথম মিষ্টি আম", "relevant_ids": ["c031_en", "c031_bn", "c031_banglish"], "same_lang_id": "c031_bn"}
+{"id": "q30_banglish", "lang": "banglish", "split": "test", "text": "Rajshahir prothom mishti aam", "relevant_ids": ["c031_en", "c031_bn", "c031_banglish"], "same_lang_id": "c031_banglish"}

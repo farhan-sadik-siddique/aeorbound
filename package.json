@@ -20,6 +20,7 @@
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",
     "@fontsource-variable/noto-serif-bengali": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

@@ -77,7 +77,9 @@ describe('event registry 3-way parity', () => {
   });
 
   it('keeps model_keys identical across shared/event_registry.json, SQL, and TypeScript', () => {
-    const sqlKeys = parseSqlModelKeys(sql);
+    const v25SqlPath = path.resolve(process.cwd(), 'supabase/v2_5_search.sql');
+    const v25Sql = fs.readFileSync(v25SqlPath, 'utf8');
+    const sqlKeys = parseSqlModelKeys(v25Sql);
     expect(sqlKeys).toEqual(registryJson.model_keys);
     expect([...MODEL_KEYS]).toEqual(registryJson.model_keys);
   });

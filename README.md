@@ -32,7 +32,7 @@ If you are developing a production application, we recommend enabling type-aware
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
 
 <!-- RESULTS_TABLE_START -->
-## Stage 2.4 Evaluation Summary
+## Evaluation Summary (Stages 2.4 and 2.5)
 
 Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.
 
@@ -44,4 +44,6 @@ Generated automatically by `python -m ml.reports.build_report` from `ml/results/
 | attunement_schedule | Recall / rev-efficiency | 0.8465 / 0.0191 | Won recall vs fixed_v1 and weekly; lost recall per review |
 | pattern_findings | Null FPR (block/circ) | 0.0750 / 0.1250 | Lost FPR vs no_claim (0.0000); won power at d=0.8, 120d (0.925) |
 | change_detection | Delay / FA / missed | 1.711 d / 0.1679 / 0.1689 | Won delay vs fixed rule; lost FA/100d and missed rate |
+| search_retrieval (2.5) | Cross-lingual MRR (proxy) | 0.0021 | Keyword stays default pending real E5 phone bench; abstention acc 1.0000 |
+| bangla_sentiment (2.5) | Smoke Bangla / Banglish F1 | 1.0000 / 0.1667 | Synthetic smoke fixture only; SentNoB Colab run pending |
 <!-- RESULTS_TABLE_END -->
