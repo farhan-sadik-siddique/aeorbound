@@ -5,17 +5,28 @@ import { reciprocalRankFusion } from './hybrid';
 export const ARCHIVE_ABSTAIN_TEXT = 'I could not find that in your archive';
 
 /**
- * Validation-tuned thresholds measured on ml/data/search_bench (reported in
- * ml/results/search_bench.json):
- * - BM25 threshold on synthetic 240-entry corpus: 9.3289 (test combined acc 1.0000)
- * - Hybrid calibrated confidence threshold: 0.331945 (test combined acc 1.0000)
- *
- * For smaller personal archives where raw BM25 IDF values are lower than on
- * the 240-entry benchmark, callers can pass a calibrated override or use the
- * default ratio guard requiring both a non-trivial score and meaningful term overlap.
+ * Reference validation-tuned thresholds measured on ml/data/search_bench
+ * (reported in ml/results/search_bench.json). Retained for transparency and
+ * diagnostics; live Ask the Archive uses the corpus-size-invariant coverage
+ * rule below so abstention does not break at any document count.
  */
 export const BENCH_BM25_ABSTAIN_THRESHOLD = 9.3289;
 export const BENCH_HYBRID_CONFIDENCE_THRESHOLD = 0.331945;
+
+export const DEFAULT_MIN_TERM_COVERAGE = 0.5;
+export const DEFAULT_MIN_SCORE_FLOOR = 0.35;
+
+const STOPWORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'of', 'to', 'in', 'on', 'at', 'for', 'with', 'about', 'by', 'from',
+  'and', 'or', 'but', 'if', 'as', 'it', 'its', 'that', 'this', 'those',
+  'these', 'we', 'us', 'our', 'you', 'your', 'me', 'my', 'i', 'he', 'she',
+  'they', 'their', 'did', 'do', 'does', 'have', 'has', 'had', 'what',
+  'where', 'when', 'who', 'why', 'how', 'which', 'can', 'could', 'would',
+  'should', 'কি', 'কী', 'কে', 'কোন', 'কোথায়', 'কখন', 'কেন', 'আর', 'ও',
+  'এ', 'এই', 'সে', 'সেই', 'আমি', 'তুমি', 'আমরা', 'আমার', 'তোমার', 'আমাদের',
+  'er', 'ar', 'o', 'ei', 'ki', 'kothay', 'kokhon', 'amra', 'ami', 'tumi',
+]);
 
 export interface ArchivePassageCitation {
   key: string;
@@ -32,6 +43,12 @@ export interface AskArchiveAnswer {
   message: string;
   topScore: number;
   citations: ArchivePassageCitation[];
+}
+
+function getContentTerms(text: string): string[] {
+  const all = Array.from(new Set(tokenizeText(text)));
+  const filtered = all.filter((tok) => !STOPWORDS.has(tok));
+  return filtered.length > 0 ? filtered : all;
 }
 
 function splitSentences(text: string): string[] {
@@ -63,19 +80,31 @@ function selectBestPassage(doc: SearchDocument, queryTerms: ReadonlyArray<string
   return bestSentence;
 }
 
+function computeTermCoverage(doc: SearchDocument, contentTerms: ReadonlyArray<string>): number {
+  if (contentTerms.length === 0) return 0;
+  const docTokens = new Set(tokenizeText(`${doc.title} ${doc.body}`));
+  let matched = 0;
+  for (const term of contentTerms) {
+    if (docTokens.has(term)) matched += 1;
+  }
+  return matched / contentTerms.length;
+}
+
 export function askTheArchive(
   question: string,
   docs: ReadonlyArray<SearchDocument>,
   options: {
     semanticHits?: ReadonlyArray<{ key: string; similarity: number }>;
     bm25Threshold?: number;
+    minTermCoverage?: number;
+    minScoreFloor?: number;
     hybridThreshold?: number;
     maxCitations?: number;
   } = {}
 ): AskArchiveAnswer {
   const trimmed = question.trim();
-  const queryTerms = Array.from(new Set(tokenizeText(trimmed)));
-  if (queryTerms.length === 0 || docs.length === 0) {
+  const contentTerms = getContentTerms(trimmed);
+  if (contentTerms.length === 0 || docs.length === 0) {
     return {
       abstained: true,
       message: ARCHIVE_ABSTAIN_TEXT,
@@ -92,21 +121,30 @@ export function askTheArchive(
   }
 
   const bm25Hits = index.search(trimmed, 20);
-  const topBm25 = bm25Hits[0]?.score ?? 0;
+  const topHit = bm25Hits[0];
+  const topBm25 = topHit?.score ?? 0;
+  const topCoverage = topHit ? computeTermCoverage(topHit.doc, contentTerms) : 0;
   const semHits = options.semanticHits ?? [];
   const topSem = semHits[0]?.similarity ?? 0;
   const maxCitations = options.maxCitations ?? 3;
 
-  const bm25Thr =
-    options.bm25Threshold ??
-    (docs.length >= 120 ? BENCH_BM25_ABSTAIN_THRESHOLD : 1.2);
+  const minCoverage = options.minTermCoverage ?? DEFAULT_MIN_TERM_COVERAGE;
+  const minFloor = options.minScoreFloor ?? DEFAULT_MIN_SCORE_FLOOR;
   const hybridThr = options.hybridThreshold ?? BENCH_HYBRID_CONFIDENCE_THRESHOLD;
+
+  const passesKeywordRule =
+    options.bm25Threshold !== undefined
+      ? topBm25 >= options.bm25Threshold
+      : topHit !== undefined && topCoverage >= minCoverage && topBm25 >= minFloor;
 
   const hasSemantic = semHits.length > 0;
   if (hasSemantic) {
-    const bm25Norm = bm25Thr > 0 ? Math.min(1, topBm25 / bm25Thr) : 0;
+    // Smooth, corpus-size-invariant BM25 normalization scaled by matched term count.
+    const smoothScale = Math.max(1, contentTerms.length * 1.5);
+    const bm25Norm = Math.min(1, topBm25 / smoothScale);
     const confidence = 0.5 * bm25Norm + 0.5 * Math.max(0, topSem);
-    if (confidence < hybridThr) {
+
+    if (!passesKeywordRule && confidence < hybridThr) {
       return {
         abstained: true,
         message: ARCHIVE_ABSTAIN_TEXT,
@@ -130,7 +168,7 @@ export function askTheArchive(
         sourceId: doc.sourceId,
         title: doc.title,
         dateIso: doc.dateIso,
-        passage: selectBestPassage(doc, queryTerms),
+        passage: selectBestPassage(doc, contentTerms),
         score: row.rrfScore,
       });
       if (citations.length >= maxCitations) break;
@@ -146,7 +184,7 @@ export function askTheArchive(
         };
   }
 
-  if (topBm25 < bm25Thr) {
+  if (!passesKeywordRule) {
     return {
       abstained: true,
       message: ARCHIVE_ABSTAIN_TEXT,
@@ -161,7 +199,7 @@ export function askTheArchive(
     sourceId: hit.doc.sourceId,
     title: hit.doc.title,
     dateIso: hit.doc.dateIso,
-    passage: selectBestPassage(hit.doc, queryTerms),
+    passage: selectBestPassage(hit.doc, contentTerms),
     score: hit.score,
   }));
 
