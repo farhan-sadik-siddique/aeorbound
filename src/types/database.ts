@@ -1022,6 +1022,8 @@ export type Database = {
           author_id: string
           couple_id: string
           created_at: string
+          drawn_at: string | null
+          drawn_by: string | null
           id: string
           note: string
         }
@@ -1030,6 +1032,8 @@ export type Database = {
           author_id: string
           couple_id: string
           created_at?: string
+          drawn_at?: string | null
+          drawn_by?: string | null
           id?: string
           note: string
         }
@@ -1037,6 +1041,8 @@ export type Database = {
           author_id?: string
           couple_id?: string
           created_at?: string
+          drawn_at?: string | null
+          drawn_by?: string | null
           id?: string
           note?: string
         }
@@ -1053,6 +1059,13 @@ export type Database = {
             columns: ["couple_id"]
             isOneToOne: false
             referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "love_jar_notes_drawn_by_fkey"
+            columns: ["drawn_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1486,6 +1499,58 @@ export type Database = {
           {
             foreignKeyName: "sealed_letters_sender_id_fkey"
             columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      search_embeddings: {
+        Row: {
+          couple_id: string
+          created_at: string
+          created_by: string
+          embedding: string
+          id: string
+          model_key: string
+          source_id: string
+          source_table: string
+          text_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          created_at?: string
+          created_by: string
+          embedding: string
+          id?: string
+          model_key: string
+          source_id: string
+          source_table: string
+          text_hash: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          embedding?: string
+          id?: string
+          model_key?: string
+          source_id?: string
+          source_table?: string
+          text_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "search_embeddings_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "search_embeddings_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1989,10 +2054,32 @@ export type Database = {
         Returns: boolean
       }
       is_same_couple: { Args: { target_user: string }; Returns: boolean }
+      is_search_source_visible: {
+        Args: { p_couple: string; p_source_id: string; p_source_table: string }
+        Returns: boolean
+      }
       join_couple_with_code: { Args: { invite_code: string }; Returns: string }
       leave_couple_space: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      mark_reason_drawn: {
+        Args: { p_note_id: string }
+        Returns: {
+          author_id: string
+          couple_id: string
+          created_at: string
+          drawn_at: string | null
+          drawn_by: string | null
+          id: string
+          note: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "love_jar_notes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       my_couple_id: { Args: Record<PropertyKey, never>; Returns: string }
       on_this_day: {
@@ -2089,6 +2176,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      search_similar: {
+        Args: { p_embedding: string; p_k?: number; p_model_key?: string }
+        Returns: {
+          distance: number
+          similarity: number
+          source_id: string
+          source_table: string
+          text_hash: string
+        }[]
+      }
       set_couple_timezone: { Args: { p_timezone: string }; Returns: string }
       set_model_consent: {
         Args: { p_enabled: boolean; p_key: string }
@@ -2136,6 +2233,16 @@ export type Database = {
           ref_id: string
           title: string
         }[]
+      }
+      upsert_embedding: {
+        Args: {
+          p_embedding: string
+          p_model_key: string
+          p_source_id: string
+          p_source_table: string
+          p_text_hash: string
+        }
+        Returns: string
       }
     }
     Enums: {
