@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { clearDeviceData } from './lib/auth/clearDeviceData';
+import { OFFLINE_SAVED_STATUS, getPendingOutboxCount } from './lib/offline';
 import {
   createDefaultConsentMap,
   fetchMyModelConsent,
@@ -65,12 +66,27 @@ export default function App() {
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
   );
+  const [isOnline, setIsOnline] = useState(
+    () => (typeof navigator !== 'undefined' ? navigator.onLine : true)
+  );
+  const [pendingOutbox, setPendingOutbox] = useState(0);
   const [myConsent, setMyConsent] = useState<ConsentMap>(createDefaultConsentMap);
 
   useEffect(() => {
     const syncHash = () => setShowDiagnostics(window.location.hash === '#diagnostics');
+    const syncOnline = () => {
+      setIsOnline(navigator.onLine);
+      void getPendingOutboxCount().then(setPendingOutbox);
+    };
     window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
+    window.addEventListener('online', syncOnline);
+    window.addEventListener('offline', syncOnline);
+    void getPendingOutboxCount().then(setPendingOutbox);
+    return () => {
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('online', syncOnline);
+      window.removeEventListener('offline', syncOnline);
+    };
   }, []);
   const [partnerConsent, setPartnerConsent] = useState<ConsentMap>(createDefaultConsentMap);
   const [insightEvents, setInsightEvents] = useState<
@@ -315,6 +331,13 @@ export default function App() {
   );
 
   async function handleSignOut() {
+    const pending = await getPendingOutboxCount();
+    if (pending > 0) {
+      const confirmed = window.confirm(
+        `You have ${pending} unsynced item${pending === 1 ? '' : 's'} saved on this device. Signing out will remove them from this device. Continue?`
+      );
+      if (!confirmed) return;
+    }
     await clearDeviceData();
     await supabase.auth.signOut();
   }
@@ -423,7 +446,16 @@ export default function App() {
       {/* Main Content Container */}
       <main className="w-full max-w-lg px-4 pt-4 pb-28 flex-1">
         {!showSearch && (
-          <div className="flex justify-end mb-2">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            {!isOnline || pendingOutbox > 0 ? (
+              <p role="status" className="text-xs text-muted px-2 py-1">
+                {pendingOutbox > 0
+                  ? `${OFFLINE_SAVED_STATUS} (${pendingOutbox})`
+                  : 'Offline. Actions that change keys or shared reveals need a connection.'}
+              </p>
+            ) : (
+              <span />
+            )}
             <button
               type="button"
               onClick={() => setShowSearch(true)}
