@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Home,
   Mail,
@@ -51,6 +51,7 @@ import type {
 type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
 
 const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
+const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
 
 export default function App() {
   const [loading, setLoading] = useState(true);
@@ -91,6 +92,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [storyInitialTab, setStoryInitialTab] = useState<StorySubTab>('letters');
   const [showInsights, setShowInsights] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
@@ -156,6 +159,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
         setMe(null);
         setPartner(null);
         setCoupleId(null);
+        setShowLibrary(false);
+        setLibraryGuideId(null);
         setLoading(false);
       }
     });
@@ -443,9 +448,18 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     ? SIGNAL_PRESETS.find((p) => p.key === takeoverSpark.spark_key)
     : null;
 
+  function handleOpenGuide(guideId: string | null = null) {
+    setShowSearch(false);
+    setShowInsights(false);
+    setLibraryGuideId(guideId);
+    setShowLibrary(true);
+    setActiveTab('us');
+  }
+
   function handleOpenSearchEntry(sourceTable: string) {
     setShowSearch(false);
     setShowInsights(false);
+    setShowLibrary(false);
     if (sourceTable === 'sealed_letters') {
       setStoryInitialTab('letters');
       setActiveTab('story');
@@ -554,6 +568,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
             me={me}
             partner={partner}
             initialSubTab={storyInitialTab}
+            onOpenGuide={(id) => handleOpenGuide(id)}
           />
         )}
 
@@ -577,6 +592,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
             partner={partner}
             forecastRange={liveForecastRange}
             onProfileUpdated={setMe}
+            onOpenGuide={(id) => handleOpenGuide(id)}
           />
         )}
 
@@ -592,7 +608,26 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
           />
         )}
 
-        {activeTab === 'us' && !showInsights && (
+        {activeTab === 'us' && !showInsights && showLibrary && (
+          <Suspense
+            fallback={
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                {t('library.loading')}
+              </div>
+            }
+          >
+            <LazyLibraryScreen
+              userId={me.id}
+              initialGuideId={libraryGuideId}
+              onBack={() => {
+                setShowLibrary(false);
+                setLibraryGuideId(null);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'us' && !showInsights && !showLibrary && (
           <UsTab
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
@@ -602,6 +637,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
             partner={partner}
             onProfileUpdated={setMe}
             onOpenInsights={() => setShowInsights(true)}
+            onOpenLibrary={() => handleOpenGuide(null)}
             onLeaveSpace={() => void handleLeaveSpace()}
             onSignOut={() => void handleSignOut()}
           />
@@ -623,6 +659,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
                 onClick={() => {
                   setActiveTab(item.key);
                   setShowInsights(false);
+                  setShowLibrary(false);
                   setShowSearch(false);
                 }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${

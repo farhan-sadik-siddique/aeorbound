@@ -65,6 +65,7 @@ interface UsTabProps {
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
   onOpenInsights: () => void;
+  onOpenLibrary: () => void;
   onLeaveSpace: () => void;
   onSignOut: () => void;
 }
@@ -91,6 +92,7 @@ export function UsTab({
   partner,
   onProfileUpdated,
   onOpenInsights,
+  onOpenLibrary,
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
@@ -1059,6 +1061,19 @@ export function UsTab({
           className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
         >
           {t('us.openInsights')}
+        </button>
+      </section>
+
+      {/* Understanding Library */}
+      <section className="surface-card rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs text-accent">{t('us.libraryTitle')}</p>
+        <p className="text-xs text-muted">{t('us.libraryBody')}</p>
+        <button
+          type="button"
+          onClick={onOpenLibrary}
+          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
+        >
+          {t('us.openLibrary')}
         </button>
       </section>
 

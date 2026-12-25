@@ -36,6 +36,7 @@ interface RepairViewProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
+  onOpenGuide?: (guideId: string) => void;
 }
 
 interface RepairThreadStatePayload {
@@ -64,7 +65,7 @@ const OUTCOME_OPTIONS: ReadonlyArray<{ value: RepairOutcome; label: string }> = 
   { value: 'not_yet', label: 'Not yet' },
 ];
 
-export function RepairView({ coupleId, todayIso, me, partner }: RepairViewProps) {
+export function RepairView({ coupleId, todayIso, me, partner, onOpenGuide }: RepairViewProps) {
   const nowMs = useNowMs();
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -331,6 +332,15 @@ export function RepairView({ coupleId, todayIso, me, partner }: RepairViewProps)
         <p className="text-xs text-fg pt-2 border-t border-line leading-relaxed">
           {REPAIR_DISCLAIMER}
         </p>
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={() => onOpenGuide('conflict-repair')}
+            className="min-h-[44px] text-xs text-accent hover:underline cursor-pointer"
+          >
+            Read the conflict repair guide
+          </button>
+        )}
       </Card>
 
       {errorMsg && (

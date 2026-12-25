@@ -24,6 +24,7 @@ interface StoryTabProps {
   me: Profile;
   partner: Profile | null;
   initialSubTab?: StorySubTab;
+  onOpenGuide?: (guideId: string) => void;
 }
 
 export function StoryTab({
@@ -33,6 +34,7 @@ export function StoryTab({
   me,
   partner,
   initialSubTab = 'letters',
+  onOpenGuide,
 }: StoryTabProps) {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<StorySubTab>(initialSubTab);
@@ -109,6 +111,7 @@ export function StoryTab({
           todayIso={todayIso}
           me={me}
           partner={partner}
+          onOpenGuide={onOpenGuide}
         />
       )}
     </div>
