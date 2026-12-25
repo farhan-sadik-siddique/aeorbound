@@ -436,4 +436,78 @@ describe('backup export', () => {
     expect(payload.tables.monthly_reviews[0].id).toBe('mr-a');
     expect(payload.tables.monthly_reviews[0].user_id).toBe('user-a');
   });
+
+  it('exports own decrypted Private Drawer items when unlocked and never fails when locked', () => {
+    const base = makeSyntheticRawData();
+    const raw = {
+      ...base,
+      vault_items: [
+        {
+          id: 'drawer-enc-a',
+          owner_id: 'user-a',
+          title: null,
+          link: null,
+          budget: null,
+          occasion: null,
+          notes: null,
+          purchased: false,
+          created_at: '2026-12-20T00:00:00.000Z',
+          encrypted: true,
+          ciphertext: 'opaque-ct-a',
+          nonce: 'nonce-a',
+          enc_version: 1,
+        },
+        {
+          id: 'drawer-enc-b',
+          owner_id: 'user-b',
+          title: null,
+          link: null,
+          budget: null,
+          occasion: null,
+          notes: null,
+          purchased: false,
+          created_at: '2026-12-20T00:00:00.000Z',
+          encrypted: true,
+          ciphertext: 'PARTNER_ENCRYPTED_CT',
+          nonce: 'nonce-b',
+          enc_version: 1,
+        },
+      ],
+    };
+
+    const lockedPayload = buildBackupPayload(raw, {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-25T16:00:00.000Z',
+    });
+    expect(lockedPayload.tables.vault_items).toHaveLength(1);
+    expect(lockedPayload.tables.vault_items[0].title).toBeNull();
+    expect(lockedPayload.tables.vault_items[0].ciphertext).toBe('opaque-ct-a');
+    expect(JSON.stringify(lockedPayload)).not.toContain('PARTNER_ENCRYPTED_CT');
+
+    const unlockedMap = new Map([
+      [
+        'drawer-enc-a',
+        {
+          title: 'Silk scarf',
+          link: null,
+          budget: '1500',
+          occasion: 'Birthday',
+          notes: 'Deep olive',
+        },
+      ],
+    ]);
+    const unlockedPayload = buildBackupPayload(raw, {
+      coupleId: 'couple-1',
+      coupleTimezone: 'Asia/Dhaka',
+      meId: 'user-a',
+      exportedAtIso: '2026-12-25T16:00:00.000Z',
+      decryptedVaultItemsById: unlockedMap,
+    });
+    expect(unlockedPayload.tables.vault_items).toHaveLength(1);
+    expect(unlockedPayload.tables.vault_items[0].title).toBe('Silk scarf');
+    expect(unlockedPayload.tables.vault_items[0].notes).toBe('Deep olive');
+    expect(JSON.stringify(unlockedPayload)).not.toContain('PARTNER_ENCRYPTED_CT');
+  });
 });

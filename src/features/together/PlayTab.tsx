@@ -7,7 +7,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { callMarkReasonDrawn, type LoveJarNoteWithDraw } from '../../types/stage25';
 import { recordEvent } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
@@ -173,13 +172,12 @@ export function PlayTab({
       const pick = pool[Math.floor(Math.random() * pool.length)];
       setPulledNote(pick);
       setDrawing(false);
-      void callMarkReasonDrawn(supabase, pick.id).then(({ data, error }) => {
+      void supabase.rpc('mark_reason_drawn', { p_note_id: pick.id }).then(({ data, error }) => {
         if (!error && data) {
-          const updated = data as LoveJarNoteWithDraw;
           setNotes((prev) =>
-            prev.map((n) => (n.id === updated.id ? { ...n, ...updated } : n))
+            prev.map((n) => (n.id === data.id ? { ...n, ...data } : n))
           );
-          setPulledNote((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+          setPulledNote((prev) => (prev && prev.id === data.id ? { ...prev, ...data } : prev));
         }
       });
     }, 300);

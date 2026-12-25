@@ -41,6 +41,14 @@ export interface BackupLetterEntry {
   created_at?: string;
 }
 
+export interface BackupVaultItem extends Omit<VaultItem, 'title'> {
+  title: string | null;
+  encrypted?: boolean;
+  ciphertext?: string | null;
+  nonce?: string | null;
+  enc_version?: number | null;
+}
+
 export interface BackupRawData {
   couple_settings: CoupleSettings[];
   profiles: Profile[];
@@ -54,7 +62,7 @@ export interface BackupRawData {
   love_jar_notes: LoveJarNote[];
   coupons: CouponItem[];
   wheel_options: WheelOption[];
-  vault_items: VaultItem[];
+  vault_items: BackupVaultItem[];
   cycle_events: CycleEvent[];
   symptom_logs: SymptomLog[];
   events: EventRow[];
@@ -80,7 +88,7 @@ export interface BackupPayload {
     love_jar_notes: LoveJarNote[];
     coupons: CouponItem[];
     wheel_options: WheelOption[];
-    vault_items: VaultItem[];
+    vault_items: BackupVaultItem[];
     cycle_events: CycleEvent[];
     symptom_logs: SymptomLog[];
     events: EventRow[];
@@ -89,11 +97,20 @@ export interface BackupPayload {
   };
 }
 
+export interface DecryptedVaultEntry {
+  title: string;
+  link: string | null;
+  budget: string | null;
+  occasion: string | null;
+  notes: string | null;
+}
+
 export interface BuildBackupOptions {
   coupleId: string;
   coupleTimezone: string;
   meId: string;
   exportedAtIso: string;
+  decryptedVaultItemsById?: ReadonlyMap<string, DecryptedVaultEntry>;
 }
 
 export function getBackupFilename(dateIso: string): string {
@@ -103,11 +120,12 @@ export function getBackupFilename(dateIso: string): string {
 
 /**
  * Builds a client-side JSON backup payload strictly scoped to what the signed-in
- * user may keep: couple shared data, their own Private Drawer items, their own
- * cycle/symptom logs, their own non-repair events (v2), and envelope-only metadata
- * for locked letters. Never includes partner Private Drawer items, partner
- * cycle/symptom logs, partner events, Repair data, locked letter body/title text,
- * invites, keys, tokens, or legacy tables.
+ * user may keep: couple shared data, their own Private Drawer items (decrypted in
+ * memory only while unlocked; locked encrypted items preserve metadata/ciphertext
+ * without failing), their own cycle/symptom logs, their own non-repair events (v2),
+ * and envelope-only metadata for locked letters. Never includes partner Private Drawer
+ * items, partner cycle/symptom logs, partner events, Repair data, locked letter
+ * body/title text, invites, keys, tokens, or legacy tables.
  */
 export function buildBackupPayload(
   raw: BackupRawData,
@@ -146,6 +164,45 @@ export function buildBackupPayload(
     };
   });
 
+  const ownVaultItems: BackupVaultItem[] = raw.vault_items
+    .filter((item) => item.owner_id === options.meId)
+    .map((item) => {
+      if (!item.encrypted) {
+        return item;
+      }
+      const decrypted = options.decryptedVaultItemsById?.get(item.id);
+      if (!decrypted) {
+        // Locked: never fail backup and never invent plaintext.
+        return {
+          id: item.id,
+          owner_id: item.owner_id,
+          title: null,
+          link: null,
+          budget: null,
+          occasion: null,
+          notes: null,
+          purchased: item.purchased,
+          created_at: item.created_at,
+          encrypted: true,
+          ciphertext: item.ciphertext ?? null,
+          nonce: item.nonce ?? null,
+          enc_version: item.enc_version ?? null,
+        };
+      }
+      return {
+        id: item.id,
+        owner_id: item.owner_id,
+        title: decrypted.title,
+        link: decrypted.link,
+        budget: decrypted.budget,
+        occasion: decrypted.occasion,
+        notes: decrypted.notes,
+        purchased: item.purchased,
+        created_at: item.created_at,
+        encrypted: true,
+      };
+    });
+
   return {
     format_version: BACKUP_FORMAT_VERSION,
     exported_at: options.exportedAtIso,
@@ -164,7 +221,7 @@ export function buildBackupPayload(
       love_jar_notes: raw.love_jar_notes,
       coupons: raw.coupons,
       wheel_options: raw.wheel_options,
-      vault_items: raw.vault_items.filter((item) => item.owner_id === options.meId),
+      vault_items: ownVaultItems,
       cycle_events: raw.cycle_events.filter((item) => item.owner_id === options.meId),
       symptom_logs: raw.symptom_logs.filter((item) => item.owner_id === options.meId),
       events: raw.events.filter(

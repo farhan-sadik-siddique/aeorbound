@@ -4,11 +4,7 @@ import {
   sharedOnDeviceModels,
   type ProgressCallback,
 } from '../../lib/ml/workerManager';
-import {
-  callSearchSimilar,
-  callUpsertEmbedding,
-  type LoveJarNoteWithDraw,
-} from '../../types/stage25';
+import type { Database } from '../../types/database';
 import type { SearchDocument } from './bm25';
 import { formatE5Passage, formatE5Query, sha256Hex } from './hybrid';
 import { makeDocumentKey } from './indexStore';
@@ -75,7 +71,12 @@ export interface AllowlistedArchiveSnapshot {
     updated_at: string;
     deleted_at: string | null;
   }>;
-  love_jar_notes: LoveJarNoteWithDraw[];
+  love_jar_notes: Array<
+    Pick<
+      Database['public']['Tables']['love_jar_notes']['Row'],
+      'id' | 'couple_id' | 'author_id' | 'note' | 'created_at' | 'drawn_at' | 'drawn_by'
+    >
+  >;
   coupons: Array<{
     id: string;
     title: string;
@@ -92,11 +93,12 @@ export interface AllowlistedArchiveSnapshot {
   }>;
   sealed_letters: Array<{
     id: string;
-    title: string;
-    body: string;
+    title: string | null;
+    body: string | null;
     unlock_date: string;
     sender_id: string;
     created_at: string;
+    encrypted?: boolean | null;
   }>;
 }
 
@@ -254,6 +256,8 @@ export function buildAllowlistedDocuments(
 
   for (const row of snapshot.sealed_letters) {
     if (!todayIso || todayIso < row.unlock_date) continue;
+    if (row.encrypted) continue;
+    if (!row.title || !row.body) continue;
     docs.push({
       key: makeDocumentKey('sealed_letters', row.id),
       sourceTable: 'sealed_letters',
@@ -327,7 +331,7 @@ export async function fetchAllowlistedDocuments(
       .eq('couple_id', coupleId),
     supabase
       .from('sealed_letters')
-      .select('id, title, body, unlock_date, sender_id, created_at')
+      .select('*')
       .eq('couple_id', coupleId)
       .lte('unlock_date', todayIso),
   ]);
@@ -340,10 +344,13 @@ export async function fetchAllowlistedDocuments(
       monthly_reviews: monthlyRes.data ?? [],
       agreements: agreementsRes.data ?? [],
       bucket_items: bucketRes.data ?? [],
-      love_jar_notes: (reasonsRes.data ?? []) as LoveJarNoteWithDraw[],
+      love_jar_notes: reasonsRes.data ?? [],
       coupons: promisesRes.data ?? [],
       milestones: milestonesRes.data ?? [],
-      sealed_letters: lettersRes.data ?? [],
+      sealed_letters: (lettersRes.data ?? []).map((row) => ({
+        ...row,
+        encrypted: (row as { encrypted?: boolean | null }).encrypted ?? false,
+      })),
     },
     todayIso
   );
@@ -370,12 +377,12 @@ export async function embedAndStoreDocuments(
         continue;
       }
       const textHash = await sha256Hex(passages[j]);
-      const { error } = await callUpsertEmbedding(supabase, {
-        sourceTable: doc.sourceTable,
-        sourceId: doc.sourceId,
-        textHash,
-        modelKey: DEFAULT_EMBEDDING_MODEL_KEY,
-        embedding: vec,
+      const { error } = await supabase.rpc('upsert_embedding', {
+        p_source_table: doc.sourceTable,
+        p_source_id: doc.sourceId,
+        p_text_hash: textHash,
+        p_model_key: DEFAULT_EMBEDDING_MODEL_KEY,
+        p_embedding: `[${vec.join(',')}]`,
       });
       if (error) skipped += 1;
       else stored += 1;
@@ -396,10 +403,10 @@ export async function querySemanticSimilar(
   const qVec = vectors[0];
   if (!qVec || qVec.length !== 384) return [];
 
-  const { data, error } = await callSearchSimilar(supabase, {
-    embedding: qVec,
-    modelKey: DEFAULT_EMBEDDING_MODEL_KEY,
-    k: limit,
+  const { data, error } = await supabase.rpc('search_similar', {
+    p_embedding: `[${qVec.join(',')}]`,
+    p_model_key: DEFAULT_EMBEDDING_MODEL_KEY,
+    p_k: limit,
   });
   if (error || !data) return [];
 

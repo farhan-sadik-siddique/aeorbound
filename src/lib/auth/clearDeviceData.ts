@@ -1,13 +1,17 @@
 import { createIndexedDbSearchStorage } from '../../features/search/indexStore';
 import { clearLocalToneScores } from '../../features/insights/sentimentStore';
+import { activeKeySession } from '../crypto/keyStore';
 import { sharedOnDeviceModels } from '../ml/workerManager';
+import { clearOfflineDb } from '../offline/offlineDb';
 
 const PRIVATE_LOCAL_STORAGE_PREFIXES = ['aeorbound_ml_optin_'] as const;
 
 export interface ClearDeviceDataDeps {
   clearSearchIndex: () => Promise<void>;
   clearToneScores: () => Promise<void>;
+  clearOfflineStore: () => Promise<void>;
   unloadMlWorker: () => Promise<void>;
+  lockE2eeSession: () => Promise<void> | void;
   clearPrivateStorage: () => Promise<void> | void;
 }
 
@@ -34,7 +38,9 @@ function clearPrivateLocalStorage(): void {
 const DEFAULT_DEPS: ClearDeviceDataDeps = {
   clearSearchIndex: () => createIndexedDbSearchStorage().clear(),
   clearToneScores: () => clearLocalToneScores(),
+  clearOfflineStore: () => clearOfflineDb(),
   unloadMlWorker: () => sharedOnDeviceModels.unload(),
+  lockE2eeSession: () => activeKeySession.lock(),
   clearPrivateStorage: () => clearPrivateLocalStorage(),
 };
 
@@ -50,7 +56,9 @@ export async function clearDeviceData(
   return Promise.allSettled([
     Promise.resolve().then(() => deps.clearSearchIndex()),
     Promise.resolve().then(() => deps.clearToneScores()),
+    Promise.resolve().then(() => deps.clearOfflineStore()),
     Promise.resolve().then(() => deps.unloadMlWorker()),
+    Promise.resolve().then(() => deps.lockE2eeSession()),
     Promise.resolve().then(() => deps.clearPrivateStorage()),
   ]);
 }

@@ -15,7 +15,13 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { knowMeToJson } from '../../lib/profileJson';
-import { buildBackupPayload, getBackupFilename } from '../../lib/backup';
+import { buildBackupPayload, getBackupFilename, type BackupVaultItem, type DecryptedVaultEntry } from '../../lib/backup';
+import {
+  activeKeySession,
+  decryptVaultItem,
+  encryptVaultItem,
+} from '../../lib/crypto';
+import { SecurityPanel } from './SecurityPanel';
 import {
   countdownTo,
   daysUntilNextOccurrence,
@@ -43,7 +49,6 @@ import type {
   SparkEvent,
   SymptomLog,
   EventRow,
-  VaultItem,
   WheelOption,
   MonthlyReviewRow,
   WeeklyReflectionRow,
@@ -102,8 +107,11 @@ export function UsTab({
   const [birthdayDraft, setBirthdayDraft] = useState(me.birthday || '');
   const [knowSaved, setKnowSaved] = useState(false);
 
-  // Private Drawer (owner-only in RLS)
-  const [drawerItems, setDrawerItems] = useState<VaultItem[]>([]);
+  // Private Drawer (owner-only in RLS; optionally E2EE when keys are unlocked)
+  const [drawerItems, setDrawerItems] = useState<BackupVaultItem[]>([]);
+  const [decryptedDrawer, setDecryptedDrawer] = useState<Map<string, DecryptedVaultEntry>>(
+    () => new Map()
+  );
   const [vTitle, setVTitle] = useState('');
   const [vBudget, setVBudget] = useState('');
   const [vOccasion, setVOccasion] = useState('');
@@ -130,6 +138,29 @@ export function UsTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupleId, me.id]);
 
+  async function decryptDrawerRows(rows: ReadonlyArray<BackupVaultItem>) {
+    const keys = activeKeySession.getKeys();
+    if (!keys) {
+      setDecryptedDrawer(new Map());
+      return;
+    }
+    const next = new Map<string, DecryptedVaultEntry>();
+    for (const row of rows) {
+      if (!row.encrypted || !row.ciphertext || !row.nonce || !row.enc_version) continue;
+      try {
+        const pt = await decryptVaultItem(
+          keys.vaultKey,
+          { ciphertext: row.ciphertext, nonce: row.nonce, enc_version: row.enc_version },
+          { itemId: row.id, ownerId: me.id }
+        );
+        next.set(row.id, pt);
+      } catch {
+        // Keep item locked in UI if decryption fails.
+      }
+    }
+    setDecryptedDrawer(next);
+  }
+
   async function loadUsData() {
     const [mRes, vRes] = await Promise.all([
       supabase
@@ -145,7 +176,11 @@ export function UsTab({
     ]);
 
     if (mRes.data) setMilestones(mRes.data as MilestoneItem[]);
-    if (vRes.data) setDrawerItems(vRes.data as VaultItem[]);
+    if (vRes.data) {
+      const items = vRes.data as BackupVaultItem[];
+      setDrawerItems(items);
+      await decryptDrawerRows(items);
+    }
   }
 
   async function handleAddMilestone(e: React.FormEvent) {
@@ -196,19 +231,61 @@ export function UsTab({
   async function handleAddDrawerItem(e: React.FormEvent) {
     e.preventDefault();
     if (!vTitle.trim()) return;
-    const { data, error } = await supabase
-      .from('vault_items')
-      .insert({
-        owner_id: me.id,
-        title: vTitle.trim(),
-        budget: vBudget.trim() || null,
-        occasion: vOccasion.trim() || null,
-        notes: vNotes.trim() || null,
-      })
-      .select()
-      .single();
-    if (!error && data) {
-      setDrawerItems((prev) => [data as VaultItem, ...prev]);
+    const plaintext: DecryptedVaultEntry = {
+      title: vTitle.trim(),
+      link: null,
+      budget: vBudget.trim() || null,
+      occasion: vOccasion.trim() || null,
+      notes: vNotes.trim() || null,
+    };
+    const keys = activeKeySession.getKeys();
+    const res = keys
+      ? await (async () => {
+          const id = crypto.randomUUID();
+          const enc = await encryptVaultItem(keys.vaultKey, plaintext, {
+            itemId: id,
+            ownerId: me.id,
+          });
+          return supabase
+            .from('vault_items')
+            .insert({
+              id,
+              owner_id: me.id,
+              title: null,
+              link: null,
+              budget: null,
+              occasion: null,
+              notes: null,
+              ciphertext: enc.ciphertext,
+              nonce: enc.nonce,
+              enc_version: enc.enc_version,
+              encrypted: true,
+            })
+            .select()
+            .single();
+        })()
+      : await supabase
+          .from('vault_items')
+          .insert({
+            owner_id: me.id,
+            title: plaintext.title,
+            budget: plaintext.budget,
+            occasion: plaintext.occasion,
+            notes: plaintext.notes,
+          })
+          .select()
+          .single();
+
+    if (!res.error && res.data) {
+      const inserted = res.data as BackupVaultItem;
+      setDrawerItems((prev) => [inserted, ...prev]);
+      if (inserted.encrypted) {
+        setDecryptedDrawer((prev) => {
+          const next = new Map(prev);
+          next.set(inserted.id, plaintext);
+          return next;
+        });
+      }
       setVTitle('');
       setVBudget('');
       setVOccasion('');
@@ -216,7 +293,7 @@ export function UsTab({
     }
   }
 
-  async function handleTogglePurchased(item: VaultItem) {
+  async function handleTogglePurchased(item: BackupVaultItem) {
     const { data, error } = await supabase
       .from('vault_items')
       .update({ purchased: !item.purchased })
@@ -224,13 +301,18 @@ export function UsTab({
       .select()
       .single();
     if (!error && data) {
-      setDrawerItems((prev) => prev.map((v) => (v.id === item.id ? (data as VaultItem) : v)));
+      setDrawerItems((prev) => prev.map((v) => (v.id === item.id ? (data as BackupVaultItem) : v)));
     }
   }
 
   async function handleDeleteDrawerItem(id: string) {
     await supabase.from('vault_items').delete().eq('id', id);
     setDrawerItems((prev) => prev.filter((v) => v.id !== id));
+    setDecryptedDrawer((prev) => {
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
   }
 
   async function handleSaveTimezone(e: React.FormEvent) {
@@ -335,6 +417,25 @@ export function UsTab({
         unlockedLetters = (lettersRes.data ?? []) as SealedLetterFull[];
       }
 
+      const drawerRows = (drawerRes.data ?? []) as BackupVaultItem[];
+      const decryptedForBackup = new Map<string, DecryptedVaultEntry>();
+      const sessionKeys = activeKeySession.getKeys();
+      if (sessionKeys) {
+        for (const row of drawerRows) {
+          if (!row.encrypted || !row.ciphertext || !row.nonce || !row.enc_version) continue;
+          try {
+            const pt = await decryptVaultItem(
+              sessionKeys.vaultKey,
+              { ciphertext: row.ciphertext, nonce: row.nonce, enc_version: row.enc_version },
+              { itemId: row.id, ownerId: me.id }
+            );
+            decryptedForBackup.set(row.id, pt);
+          } catch {
+            // Skip decryption failure so backup still succeeds.
+          }
+        }
+      }
+
       const payload = buildBackupPayload(
         {
           couple_settings: (settingsRes.data ?? []) as CoupleSettings[],
@@ -349,7 +450,7 @@ export function UsTab({
           love_jar_notes: (notesRes.data ?? []) as LoveJarNote[],
           coupons: (couponsRes.data ?? []) as CouponItem[],
           wheel_options: (wheelRes.data ?? []) as WheelOption[],
-          vault_items: (drawerRes.data ?? []) as VaultItem[],
+          vault_items: drawerRows,
           cycle_events: (cyclesRes.data ?? []) as CycleEvent[],
           symptom_logs: (symptomsRes.data ?? []) as SymptomLog[],
           events: (eventsRes.data ?? []) as EventRow[],
@@ -361,6 +462,7 @@ export function UsTab({
           coupleTimezone,
           meId: me.id,
           exportedAtIso: new Date().toISOString(),
+          decryptedVaultItemsById: decryptedForBackup,
         }
       );
 
@@ -716,60 +818,87 @@ export function UsTab({
                 Your Private Drawer is empty. Add gift ideas when your partner mentions something they like.
               </div>
             ) : (
-              drawerItems.map((item) => (
-                <div
-                  key={item.id}
-                  className={`surface-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
-                    item.purchased ? 'opacity-65' : ''
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => void handleTogglePurchased(item)}
-                    aria-label={item.purchased ? 'Mark unpurchased' : 'Mark purchased'}
-                    className="min-w-[44px] min-h-[44px] -my-2 -ml-2 flex items-center justify-center shrink-0 cursor-pointer"
+              drawerItems.map((item) => {
+                const dec = item.encrypted ? decryptedDrawer.get(item.id) : null;
+                const isLockedEncrypted = Boolean(item.encrypted && !dec);
+                const displayTitle = isLockedEncrypted
+                  ? 'Encrypted item'
+                  : (dec?.title ?? item.title ?? 'Untitled');
+                const displayOccasion = isLockedEncrypted ? null : (dec?.occasion ?? item.occasion);
+                const displayBudget = isLockedEncrypted ? null : (dec?.budget ?? item.budget);
+                const displayNotes = isLockedEncrypted
+                  ? 'Unlock your encryption keys below to read this item.'
+                  : (dec?.notes ?? item.notes);
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`surface-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${
+                      item.purchased ? 'opacity-65' : ''
+                    }`}
                   >
-                    <span
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center ${
-                        item.purchased
-                          ? 'bg-accent border-accent text-on-accent'
-                          : 'bg-page border-line'
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => void handleTogglePurchased(item)}
+                      aria-label={item.purchased ? 'Mark unpurchased' : 'Mark purchased'}
+                      className="min-w-[44px] min-h-[44px] -my-2 -ml-2 flex items-center justify-center shrink-0 cursor-pointer"
                     >
-                      {item.purchased && <Check className="w-3.5 h-3.5" />}
-                    </span>
-                  </button>
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm font-medium ${
-                        item.purchased ? 'line-through text-muted' : 'text-fg'
-                      }`}
-                    >
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-accent">
-                      {[item.occasion, item.budget].filter(Boolean).join(' · ')}
-                    </p>
-                    {item.notes && (
-                      <p className="text-xs text-muted mt-0.5 break-words">
-                        {item.notes}
+                      <span
+                        className={`w-5 h-5 rounded-md border flex items-center justify-center ${
+                          item.purchased
+                            ? 'bg-accent border-accent text-on-accent'
+                            : 'bg-page border-line'
+                        }`}
+                      >
+                        {item.purchased && <Check className="w-3.5 h-3.5" />}
+                      </span>
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <p
+                        className={`text-sm font-medium ${
+                          item.purchased ? 'line-through text-muted' : 'text-fg'
+                        }`}
+                      >
+                        {displayTitle}
                       </p>
-                    )}
+                      {(displayOccasion || displayBudget) && (
+                        <p className="text-xs text-accent">
+                          {[displayOccasion, displayBudget].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                      {displayNotes && (
+                        <p className="text-xs text-muted mt-0.5 break-words">
+                          {displayNotes}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteDrawerItem(item.id)}
+                      aria-label={`Delete ${displayTitle}`}
+                      className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteDrawerItem(item.id)}
-                    aria-label={`Delete ${item.title}`}
-                    className="min-w-[44px] min-h-[44px] -my-2 -mr-2 flex items-center justify-center text-muted hover:text-fg cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
       )}
+
+      {/* End-to-end encryption keys, safety number, recovery drill, and migration */}
+      <SecurityPanel
+        coupleId={coupleId}
+        userId={me.id}
+        partnerId={partner?.id ?? null}
+        partnerName={partner?.display_name || 'your partner'}
+        onSessionChanged={() => {
+          void decryptDrawerRows(drawerItems);
+        }}
+        onMigrationComplete={loadUsData}
+      />
 
       {/* Couple Timezone */}
       <form onSubmit={handleSaveTimezone} className="surface-card rounded-2xl p-4 space-y-2.5">

@@ -4,7 +4,26 @@ import { supabase } from '../../../lib/supabase';
 import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../../lib/dates';
 import { useNowMs } from '../../../lib/ticker';
 import { recordEvent } from '../../../lib/events';
+import {
+  activeKeySession,
+  decryptLetter,
+  encryptLetterDualCopy,
+  fetchPartnerPublicKey,
+  type LetterKeyEnvelope,
+} from '../../../lib/crypto';
 import type { Profile, SealedEnvelope, SealedLetterFull } from '../../../types';
+import type { Json } from '../../../types/database';
+
+interface LetterRowWithCrypto extends Omit<SealedLetterFull, 'title' | 'body'> {
+  title: string | null;
+  body: string | null;
+  encrypted?: boolean;
+  ciphertext?: string | null;
+  nonce?: string | null;
+  enc_version?: number | null;
+  recipient_envelope?: Json | null;
+  sender_envelope?: Json | null;
+}
 
 interface LettersTabProps {
   coupleId: string;
@@ -22,13 +41,14 @@ export function LettersTab({
   partner,
 }: LettersTabProps) {
   const [envelopes, setEnvelopes] = useState<SealedEnvelope[]>([]);
-  const [unlockedLetters, setUnlockedLetters] = useState<SealedLetterFull[]>([]);
+  const [unlockedLetters, setUnlockedLetters] = useState<LetterRowWithCrypto[]>([]);
   const [composing, setComposing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [unlockDate, setUnlockDate] = useState(() => getTodayIsoInTimezone(coupleTimezone));
   const [saving, setSaving] = useState(false);
   const [reading, setReading] = useState<SealedLetterFull | null>(null);
+  const [letterNotice, setLetterNotice] = useState<string | null>(null);
 
   useEffect(() => {
     void loadLetters();
@@ -46,27 +66,135 @@ export function LettersTab({
     ]);
 
     if (envRes.data) setEnvelopes(envRes.data as SealedEnvelope[]);
-    if (fullRes.data) setUnlockedLetters(fullRes.data as SealedLetterFull[]);
+    if (fullRes.data) setUnlockedLetters(fullRes.data as LetterRowWithCrypto[]);
   }
 
   async function handleLockLetter(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !body.trim() || !unlockDate) return;
     setSaving(true);
-    const { error } = await supabase.from('sealed_letters').insert({
-      couple_id: coupleId,
-      sender_id: me.id,
-      title: title.trim(),
-      body: body.trim(),
-      unlock_date: unlockDate,
-    });
+    setLetterNotice(null);
+
+    const keys = activeKeySession.getKeys();
+    let partnerPublicKey: JsonWebKey | null = null;
+    if (keys && partner) {
+      try {
+        const partnerInfo = await fetchPartnerPublicKey();
+        partnerPublicKey = partnerInfo?.public_key ?? null;
+      } catch {
+        partnerPublicKey = null;
+      }
+    }
+
+    let insertError: string | null = null;
+    if (keys && partner && partnerPublicKey) {
+      const letterId = crypto.randomUUID();
+      const enc = await encryptLetterDualCopy(
+        { title: title.trim(), body: body.trim() },
+        {
+          letterId,
+          senderId: me.id,
+          recipientId: partner.id,
+          unlockDate,
+          senderPublicJwk: keys.identityPublicJwk,
+          recipientPublicJwk: partnerPublicKey,
+        }
+      );
+      const { error } = await supabase.from('sealed_letters').insert({
+        id: letterId,
+        couple_id: coupleId,
+        sender_id: me.id,
+        title: null,
+        body: null,
+        unlock_date: unlockDate,
+        ciphertext: enc.ciphertext,
+        nonce: enc.nonce,
+        enc_version: enc.enc_version,
+        encrypted: true,
+        recipient_envelope: enc.recipient_envelope as unknown as Json,
+        sender_envelope: enc.sender_envelope as unknown as Json,
+      });
+      insertError = error?.message ?? null;
+    } else {
+      const { error } = await supabase.from('sealed_letters').insert({
+        couple_id: coupleId,
+        sender_id: me.id,
+        title: title.trim(),
+        body: body.trim(),
+        unlock_date: unlockDate,
+      });
+      insertError = error?.message ?? null;
+    }
+
     setSaving(false);
-    if (!error) {
+    if (!insertError) {
       void recordEvent('letter_locked', { unlock_date: unlockDate });
       setTitle('');
       setBody('');
       setComposing(false);
       await loadLetters();
+    } else {
+      setLetterNotice(insertError);
+    }
+  }
+
+  async function handleOpenLetter(full: LetterRowWithCrypto, recordOpen: boolean) {
+    setLetterNotice(null);
+    if (!full.encrypted) {
+      setReading({
+        id: full.id,
+        couple_id: full.couple_id,
+        sender_id: full.sender_id,
+        title: full.title ?? 'Letter',
+        body: full.body ?? '',
+        unlock_date: full.unlock_date,
+        created_at: full.created_at,
+      });
+      if (recordOpen) void recordEvent('letter_opened', {});
+      return;
+    }
+
+    const keys = activeKeySession.getKeys();
+    if (!keys) {
+      setLetterNotice('This letter is encrypted. Unlock your keys in Us to read it.');
+      return;
+    }
+    if (!full.ciphertext || !full.nonce || !full.enc_version || !full.recipient_envelope || !full.sender_envelope) {
+      setLetterNotice('Encrypted letter payload is incomplete.');
+      return;
+    }
+    const role: 'sender' | 'recipient' = full.sender_id === me.id ? 'sender' : 'recipient';
+    const recipientId = role === 'sender' ? partner?.id ?? '' : me.id;
+    try {
+      const pt = await decryptLetter(
+        {
+          ciphertext: full.ciphertext,
+          nonce: full.nonce,
+          enc_version: full.enc_version,
+          recipient_envelope: full.recipient_envelope as unknown as LetterKeyEnvelope,
+          sender_envelope: full.sender_envelope as unknown as LetterKeyEnvelope,
+        },
+        keys.identityPrivateKey,
+        role,
+        {
+          letterId: full.id,
+          senderId: full.sender_id,
+          recipientId,
+          unlockDate: full.unlock_date,
+        }
+      );
+      setReading({
+        id: full.id,
+        couple_id: full.couple_id,
+        sender_id: full.sender_id,
+        title: pt.title,
+        body: pt.body,
+        unlock_date: full.unlock_date,
+        created_at: full.created_at,
+      });
+      if (recordOpen) void recordEvent('letter_opened', {});
+    } catch {
+      setLetterNotice('Could not decrypt this letter with the unlocked key.');
     }
   }
 
@@ -95,6 +223,14 @@ export function LettersTab({
 
   return (
     <div className="space-y-5 pb-8">
+      {letterNotice && (
+        <p
+          role="alert"
+          className="text-xs text-fg bg-accent-alt border border-line rounded-xl px-3 py-2"
+        >
+          {letterNotice}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-3xl font-semibold text-fg">Letters</h2>
@@ -229,8 +365,7 @@ export function LettersTab({
                 type="button"
                 onClick={() => {
                   if (!full) return;
-                  setReading(full);
-                  void recordEvent('letter_opened', {});
+                  void handleOpenLetter(full, true);
                 }}
                 className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
               >
@@ -264,7 +399,7 @@ export function LettersTab({
               <button
                 key={env.id}
                 type="button"
-                onClick={() => full && setReading(full)}
+                onClick={() => full && void handleOpenLetter(full, false)}
                 className="w-full min-h-[44px] text-left rounded-2xl bg-surface border border-line p-3.5 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
               >
                 <div className="min-w-0">
