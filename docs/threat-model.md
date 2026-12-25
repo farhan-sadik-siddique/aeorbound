@@ -119,3 +119,49 @@ Because installing `tlock-js@0.9.0` pulls Node `Buffer` polyfill code and `@babe
 | Stale embeddings after bucket tombstone delete | `bucket_merge` updates `deleted_at` firing existing cleanup trigger | `supabase/tests/v2_6_crdt_test.sql` |
 | Compromised web-code deployer | Branch protection, CI checks, manual review | Operational control (not unit-tested) |
 | Couple timezone shift unlocking letter ~1 day early | Documented residual risk; `tlock-js@0.9.0` skipped due to `buffer` and `@babel/traverse` bloat | Documented in Section 4 and Section 5 |
+
+## 8. Stage 2.8 Additions: Offline Shell, Cache Storage, and Web Push
+
+### Service Worker Static-Only Caching Boundary
+- `vite-plugin-pwa@2.0.0` (`registerType: 'prompt'`) precaches strictly static app-shell assets (`html`, `js`, `css`, `woff2`, `svg`, `png`, `json`).
+- `runtimeCaching` is empty (`[]`). No Supabase REST, Auth, Storage, Realtime, Edge Function, or user-specific API response is ever written to service-worker Cache Storage.
+- Navigation fallback serves `/offline.html` with an explicit `navigateFallbackDenylist` covering `/rest/`, `/auth/`, `/storage/`, `/realtime/`, `/functions/`, and `/api/`.
+- WebAssembly runtime files (`*.wasm`, 26 MB) and `onDeviceWorker-*.js` are excluded from precaching so mobile devices do not exhaust storage or bandwidth.
+- `UpdatePrompt` never auto-reloads and blocks manual reload if focus is inside an editable input, textarea, select, or contenteditable element.
+
+### Cache Storage for Public Model Weights
+- Only public Hugging Face model weights live in Cache Storage (for example `transformers-cache`). User text, embeddings, and Supabase rows are never stored there.
+- Public weights stay on the device across sign-outs to avoid repeated large downloads and can be deleted individually or all at once via the Downloaded models card in Us.
+
+### Web Push Lock-Screen Privacy and Sign-Out Hygiene
+- `public.push_subscriptions`, `public.notification_preferences`, and `public.push_log` enforce owner-only RLS and are excluded from `supabase_realtime`.
+- `public.push_log` stores metadata only (`user_id`, `kind`, `status`, `http_status`, `created_at`) with zero message, name, or entry content columns, and `public.prune_old_push_logs()` deletes rows older than 14 days.
+- `public.is_in_quiet_hours(p_user_id, p_at)` evaluates overnight windows in the couple timezone and rejects cross-user probes when `auth.uid()` is set.
+- Default lock-screen payload is always `{ "title": "Aeorbound", "body": "You have something new" }`. Even when `show_details` is enabled, payloads contain only generic kind labels with zero partner names, message text, letter titles/bodies, or Repair text.
+- Edge Function `push-dispatch` uses `npm:web-push@4.0.0` (`MPL-2.0`, RFC 8291 `aes128gcm` via `http_ece@1.2.1`) and prunes subscriptions returning HTTP `404` or `410`.
+- On manual sign-out and `SIGNED_OUT`, `clearDeviceData()` runs `unsubscribeCurrentDevice()` before session termination (idempotent, never throws on unsupported browsers) to remove the current device's `push_subscriptions` row and unsubscribe the browser `PushSubscription`.
+- On iOS, Web Push works only when Aeorbound is installed to the Home Screen on iOS 16.4 or later.
+
+### Required Secrets (never committed to git)
+- GitHub Actions repository secrets (for `.github/workflows/keep-alive.yml`, calling `POST ${SUPABASE_URL}/rest/v1/rpc/keep_alive_ping`):
+  - `SUPABASE_URL`
+  - `SUPABASE_ANON_KEY`
+- Supabase Edge Function secrets (generated locally via `node scripts/generate-vapid.mjs`, stdout only):
+  - `VAPID_PUBLIC_KEY`
+  - `VAPID_PRIVATE_KEY`
+  - `VAPID_SUBJECT` (for example `mailto:you@example.com`)
+- Client deployment environment variable (Vercel and local `.env.local`):
+  - `VITE_VAPID_PUBLIC_KEY` (public key only)
+
+### Stage 2.8 Mitigation-to-Test Matrix
+
+| Threat / Requirement | Mitigation | Automated Test / Evidence |
+| :--- | :--- | :--- |
+| Private Supabase responses cached in service worker | Empty `runtimeCaching`, explicit `navigateFallbackDenylist`, static-only `globPatterns` | `src/lib/pwa/cachePolicy.test.ts`, generated `dist/sw.js` check |
+| 26 MB WASM binary or HF weights bloating PWA precache | `globIgnores` excluding `*.wasm` and `onDeviceWorker-*.js` | `src/lib/pwa/cachePolicy.test.ts`, `dist/sw.js` check |
+| Unsaved drafts lost during app update reload | `registerType: 'prompt'` + `isActiveElementEditable` guard | `src/lib/pwa/cachePolicy.test.ts` |
+| Partner reading push subscriptions, prefs, or logs | Owner-only RLS + `couple_id` check + excluded from `supabase_realtime` | `supabase/tests/v2_8_push_test.sql` |
+| Cross-user quiet-hours probing | `is_in_quiet_hours` checks `auth.uid() = p_user_id` | `supabase/tests/v2_8_push_test.sql` |
+| Lock-screen payload leaking names or entry text | `buildPushPayload` emits generic text only | `src/lib/push/payload.test.ts`, `supabase/functions/push_test.ts` |
+| Shared device continuing to receive push after sign-out | `clearDeviceData()` calls `unsubscribeCurrentDevice()` before sign-out | `src/lib/auth/clearDeviceData.test.ts` |
+| Theme regression below WCAG AA contrast | Automated 4-theme x 11-pair contrast check (`>= 4.5:1`) | `src/lib/themeContrast.test.ts` |
