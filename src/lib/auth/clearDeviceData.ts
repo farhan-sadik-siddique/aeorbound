@@ -3,6 +3,7 @@ import { clearLocalToneScores } from '../../features/insights/sentimentStore';
 import { activeKeySession } from '../crypto/keyStore';
 import { sharedOnDeviceModels } from '../ml/workerManager';
 import { clearOfflineDb } from '../offline/offlineDb';
+import { unsubscribeCurrentDevice } from '../push/pushClient';
 
 const PRIVATE_LOCAL_STORAGE_PREFIXES = ['aeorbound_ml_optin_'] as const;
 
@@ -12,6 +13,7 @@ export interface ClearDeviceDataDeps {
   clearOfflineStore: () => Promise<void>;
   unloadMlWorker: () => Promise<void>;
   lockE2eeSession: () => Promise<void> | void;
+  unsubscribePush?: () => Promise<void>;
   clearPrivateStorage: () => Promise<void> | void;
 }
 
@@ -41,6 +43,7 @@ const DEFAULT_DEPS: ClearDeviceDataDeps = {
   clearOfflineStore: () => clearOfflineDb(),
   unloadMlWorker: () => sharedOnDeviceModels.unload(),
   lockE2eeSession: () => activeKeySession.lock(),
+  unsubscribePush: () => unsubscribeCurrentDevice(),
   clearPrivateStorage: () => clearPrivateLocalStorage(),
 };
 
@@ -48,7 +51,8 @@ const DEFAULT_DEPS: ClearDeviceDataDeps = {
  * Clears private on-device data when a user signs out or their session expires.
  * Uses Promise.allSettled so a failure in one store never blocks the others,
  * and is safe to invoke repeatedly (for example manual sign-out followed by
- * the SIGNED_OUT auth state event).
+ * the SIGNED_OUT auth state event). Public Hugging Face model weights in
+ * Cache Storage are intentionally left intact and removable in ModelCacheCard.
  */
 export async function clearDeviceData(
   deps: ClearDeviceDataDeps = DEFAULT_DEPS
@@ -59,6 +63,7 @@ export async function clearDeviceData(
     Promise.resolve().then(() => deps.clearOfflineStore()),
     Promise.resolve().then(() => deps.unloadMlWorker()),
     Promise.resolve().then(() => deps.lockE2eeSession()),
+    Promise.resolve().then(() => deps.unsubscribePush?.()),
     Promise.resolve().then(() => deps.clearPrivateStorage()),
   ]);
 }

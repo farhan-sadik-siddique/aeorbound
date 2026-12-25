@@ -189,6 +189,26 @@ export const en = {
   'us.cacheClearAll': 'Remove all model weights',
   'us.cacheDeleted': 'Model file removed.',
   'us.cacheCleared': 'All cached model weights removed.',
+
+  // Web Push notifications (Stage 2.8.3)
+  'us.pushTitle': 'Notifications',
+  'us.pushBody': 'Lock-screen alerts default to generic text so private details stay hidden.',
+  'us.pushIosHint': 'On iOS, Web Push works only when Aeorbound is installed to the Home Screen on iOS 16.4 or later.',
+  'us.pushUnsupported': 'This browser does not support Web Push notifications.',
+  'us.pushNotConfigured': 'Web Push keys are not configured on this deployment yet.',
+  'us.pushEnableDevice': 'Enable notifications on this device',
+  'us.pushDisableDevice': 'Disable notifications on this device',
+  'us.pushKindSignal': 'A signal from your partner',
+  'us.pushKindLetter': 'A letter unlocking',
+  'us.pushKindAnswer': 'Partner answered the daily question',
+  'us.pushKindRepair': 'A repair revisit day',
+  'us.pushShowDetails': 'Show details on lock screen',
+  'us.pushShowDetailsHint': 'Off by default. Even when enabled, no names or entry text are sent.',
+  'us.pushQuietHours': 'Quiet hours (couple timezone)',
+  'us.pushQuietStart': 'Start',
+  'us.pushQuietEnd': 'End',
+  'us.pushSaved': 'Saved.',
+  'us.pushSaveError': 'Could not update notification settings.',
 } as const;
 
 export type EnDictionary = typeof en;

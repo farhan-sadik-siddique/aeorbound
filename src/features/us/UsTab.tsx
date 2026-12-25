@@ -26,6 +26,7 @@ import {
 import { SecurityPanel } from './SecurityPanel';
 import { ThemeStudio } from './ThemeStudio';
 import { ModelCacheCard } from './ModelCacheCard';
+import { NotificationsCard } from './NotificationsCard';
 import {
   countdownTo,
   daysUntilNextOccurrence,
@@ -1058,6 +1059,9 @@ export function UsTab({
 
       {/* Public Model Cache Manager (Stage 2.8.2) */}
       <ModelCacheCard />
+
+      {/* Web Push Notifications (Stage 2.8.3) */}
+      <NotificationsCard userId={me.id} />
 
       {/* Insights */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">
