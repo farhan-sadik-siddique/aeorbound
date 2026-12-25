@@ -40,3 +40,40 @@ export {
   type LetterPlaintext,
   type VaultItemPlaintext,
 } from './e2ee';
+export {
+  MIN_PASSPHRASE_LENGTH,
+  RECOVERY_WORD_COUNT,
+  evaluatePassphraseStrength,
+  generateRecoveryPhrase,
+  parseRecoveryPhrase,
+  pickConfirmationIndices,
+  type GeneratedRecoveryPhrase,
+  type PassphraseEvaluation,
+} from './recoveryPhrase';
+export {
+  MANUAL_PLAINTEXT_NULL_NOTE,
+  detectPartnerKeyChange,
+  encryptExistingSentLetters,
+  encryptExistingVaultItems,
+  readStoredPartnerSafetyNumber,
+  runRecoveryDrill,
+  saveStoredPartnerSafetyNumber,
+  type LetterMigrationUpdate,
+  type PartnerKeyCheckResult,
+  type PlainLetterForMigration,
+  type PlainVaultItemForMigration,
+  type RecoveryDrillResult,
+  type RecoveryDrillStep,
+  type VaultItemMigrationUpdate,
+} from './migration';
+export {
+  applyLetterMigrationUpdates,
+  applyVaultItemMigrationUpdates,
+  fetchOwnUserKeyState,
+  fetchPartnerPublicKey,
+  recordRecoveryDrillPassed,
+  saveOwnUserKeyRecord,
+  updatePassphraseWrap,
+  type PartnerPublicKeyInfo,
+  type StoredUserKeyState,
+} from './userKeysRepo';
