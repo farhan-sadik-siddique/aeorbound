@@ -94,6 +94,15 @@ const STAGES = [
       'supabase/tests/v2_7_i18n_test.sql',
     ],
   },
+  {
+    name: 'v2_8',
+    applyFiles: [
+      'supabase/v2_8_push.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v2_8_push_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {
