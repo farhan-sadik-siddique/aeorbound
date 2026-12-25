@@ -174,6 +174,21 @@ export const en = {
   'us.paperGrainLabel': 'Subtle paper texture',
   'us.themeSaved': 'Saved.',
   'us.themeError': 'Could not save appearance.',
+
+  // Offline shell and model cache (Stage 2.8.2)
+  'pwa.updateReady': 'A new version is ready.',
+  'pwa.reload': 'Reload',
+  'pwa.later': 'Later',
+  'pwa.finishTyping': 'Finish typing before reloading so your draft is not lost.',
+  'us.cacheTitle': 'Downloaded models',
+  'us.cacheBody': 'Public model weights stay on this device across sign-outs. No private text or embeddings are stored here.',
+  'us.cacheRefresh': 'Refresh cached models',
+  'us.cacheLoading': 'Checking device storage...',
+  'us.cacheEmpty': 'No model weights downloaded on this device.',
+  'us.cacheDeleteAria': 'Remove {label}',
+  'us.cacheClearAll': 'Remove all model weights',
+  'us.cacheDeleted': 'Model file removed.',
+  'us.cacheCleared': 'All cached model weights removed.',
 } as const;
 
 export type EnDictionary = typeof en;

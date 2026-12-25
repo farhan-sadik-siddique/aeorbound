@@ -177,4 +177,19 @@ export const bn: Record<keyof EnDictionary, string> = {
   'us.paperGrainLabel': 'হালকা কাগজের টেক্সচার',
   'us.themeSaved': 'সংরক্ষিত।',
   'us.themeError': 'দৃশ্যরূপ সংরক্ষণ করা যায়নি।',
+
+  // Offline shell and model cache (Stage 2.8.2)
+  'pwa.updateReady': 'নতুন সংস্করণ প্রস্তুত।',
+  'pwa.reload': 'রিলোড করুন',
+  'pwa.later': 'পরে',
+  'pwa.finishTyping': 'খসড়া হারিয়ে না যেতে লেখা শেষ করে রিলোড করুন।',
+  'us.cacheTitle': 'ডাউনলোড করা মডেল',
+  'us.cacheBody': 'পাবলিক মডেল ফাইল সাইন-আউটের পরও এই ডিভাইসে থাকে। এখানে কোনো ব্যক্তিগত লেখা বা এম্বেডিং থাকে না।',
+  'us.cacheRefresh': 'ক্যাশ করা মডেল রিফ্রেশ করুন',
+  'us.cacheLoading': 'ডিভাইস স্টোরেজ দেখা হচ্ছে...',
+  'us.cacheEmpty': 'এই ডিভাইসে কোনো মডেল ফাইল ডাউনলোড করা নেই।',
+  'us.cacheDeleteAria': '{label} মুছে ফেলুন',
+  'us.cacheClearAll': 'সব মডেল ফাইল মুছে ফেলুন',
+  'us.cacheDeleted': 'মডেল ফাইল মুছে ফেলা হয়েছে।',
+  'us.cacheCleared': 'সব ক্যাশ করা মডেল ফাইল মুছে ফেলা হয়েছে।',
 };

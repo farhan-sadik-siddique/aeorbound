@@ -25,6 +25,7 @@ import {
 } from '../../lib/crypto';
 import { SecurityPanel } from './SecurityPanel';
 import { ThemeStudio } from './ThemeStudio';
+import { ModelCacheCard } from './ModelCacheCard';
 import {
   countdownTo,
   daysUntilNextOccurrence,
@@ -1054,6 +1055,9 @@ export function UsTab({
 
       {/* Theme Studio (Stage 2.8.1) */}
       <ThemeStudio me={me} onProfileUpdated={onProfileUpdated} />
+
+      {/* Public Model Cache Manager (Stage 2.8.2) */}
+      <ModelCacheCard />
 
       {/* Insights */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">

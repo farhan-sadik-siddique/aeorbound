@@ -12,6 +12,7 @@ import {
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { clearDeviceData } from './lib/auth/clearDeviceData';
 import { OFFLINE_SAVED_STATUS, getPendingOutboxCount } from './lib/offline';
+import { UpdatePrompt } from './lib/pwa/UpdatePrompt';
 import {
   createDefaultConsentMap,
   fetchMyModelConsent,
@@ -112,6 +113,7 @@ export default function App() {
         me={me}
         setMe={setMe}
       />
+      <UpdatePrompt />
     </I18nProvider>
   );
 }
