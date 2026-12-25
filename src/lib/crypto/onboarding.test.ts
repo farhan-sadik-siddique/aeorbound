@@ -43,13 +43,10 @@ describe('Stage 2.6.4 key onboarding, recovery drill, and migration', () => {
     badWords[0] = 'zzzzunknownword';
     await expect(parseRecoveryPhrase(badWords.join(' '))).rejects.toThrow(/not in the recovery word list/i);
 
-    const swapped = [...generated.words];
-    const tmp = swapped[0];
-    swapped[0] = swapped[1];
-    swapped[1] = tmp;
-    if (swapped[0] !== swapped[1]) {
-      await expect(parseRecoveryPhrase(swapped.join(' '))).rejects.toThrow(/checksum/i);
-    }
+    const badChecksum = [...generated.words];
+    const lastIdx = RECOVERY_WORDLIST.indexOf(badChecksum[11]);
+    badChecksum[11] = RECOVERY_WORDLIST[lastIdx ^ 1];
+    await expect(parseRecoveryPhrase(badChecksum.join(' '))).rejects.toThrow(/checksum/i);
   });
 
   it('enforces passphrase minimum length of 12 characters', () => {
