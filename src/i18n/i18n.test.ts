@@ -105,8 +105,8 @@ describe('i18n dictionaries, formatting, and extraction hygiene', () => {
     );
     const corpus = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 
-    // Keys reserved for Task 2.7.2 Library wiring and shared primitives (cleared once wired).
-    const reservedForLibraryOrPrimitives = new Set<string>([
+    // Shared primitive/tab keys not yet extracted into every leaf subview.
+    const reservedForPrimitives = new Set<string>([
       'common.cancel',
       'common.close',
       'common.back',
@@ -118,42 +118,16 @@ describe('i18n dictionaries, formatting, and extraction hygiene', () => {
       'common.confirm',
       'home.tonightsQuestion',
       'home.imHere',
-      'repair.readGuideLink',
       'together.title',
       'together.tab.play',
-      'us.libraryTitle',
-      'us.libraryBody',
-      'us.openLibrary',
       'search.title',
       'search.askTitle',
       'insights.title',
-      'library.title',
-      'library.subtitle',
-      'library.searchPlaceholder',
-      'library.searchAria',
-      'library.filterAll',
-      'library.filterBookmarked',
-      'library.bookmark',
-      'library.bookmarked',
-      'library.bookmarkAria',
-      'library.translationDraft',
-      'library.clinicianNote',
-      'library.lastReviewed',
-      'library.sourcesTitle',
-      'library.educationalTitle',
-      'library.glossaryTitle',
-      'library.backToList',
-      'library.emptyAll',
-      'library.emptyBookmarks',
-      'library.loading',
-      'library.loadError',
-      'library.bookmarkError',
-      'library.countLabel',
     ]);
 
     const unused = Object.keys(en).filter(
       (key) =>
-        !reservedForLibraryOrPrimitives.has(key) &&
+        !reservedForPrimitives.has(key) &&
         !corpus.includes(`'${key}'`) &&
         !corpus.includes(`"${key}"`)
     );

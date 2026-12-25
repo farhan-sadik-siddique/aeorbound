@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useI18n } from '../../../i18n';
 import { supabase } from '../../../lib/supabase';
 import { useNowMs } from '../../../lib/ticker';
 import type { Profile } from '../../../types';
@@ -66,6 +67,7 @@ const OUTCOME_OPTIONS: ReadonlyArray<{ value: RepairOutcome; label: string }> = 
 ];
 
 export function RepairView({ coupleId, todayIso, me, partner, onOpenGuide }: RepairViewProps) {
+  const { t } = useI18n();
   const nowMs = useNowMs();
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -338,7 +340,7 @@ export function RepairView({ coupleId, todayIso, me, partner, onOpenGuide }: Rep
             onClick={() => onOpenGuide('conflict-repair')}
             className="min-h-[44px] text-xs text-accent hover:underline cursor-pointer"
           >
-            Read the conflict repair guide
+            {t('repair.readGuideLink')}
           </button>
         )}
       </Card>
