@@ -25,6 +25,19 @@
   --duration-fast: 300ms;
   --duration-slow: 600ms;
   --motion-ease-slow: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Language-aware line-height tokens (Bengali requires extra vertical clearance) */
+  --leading-heading: 1.2;
+  --leading-ui: 1.4;
+  --leading-body: 1.55;
+}
+
+:root[lang='bn'] {
+  --font-role-display: var(--font-role-bangla-serif);
+  --font-role-ui: var(--font-role-bangla-sans);
+  --leading-heading: 1.42;
+  --leading-ui: 1.58;
+  --leading-body: 1.78;
 }
 
 @theme inline {
@@ -58,8 +71,22 @@
     );
     color: var(--fg);
     font-family: var(--font-role-ui);
+    line-height: var(--leading-body);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: var(--leading-heading);
+  }
+
+  button,
+  label,
+  select,
+  input {
+    line-height: var(--leading-ui);
   }
 
   button:focus-visible,

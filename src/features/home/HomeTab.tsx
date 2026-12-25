@@ -20,6 +20,7 @@ import {
 } from '../../lib/dates';
 import { useNowMs } from '../../lib/ticker';
 import { computeHoursSinceCoupleMidnight, recordEvent } from '../../lib/events';
+import { useI18n } from '../../i18n';
 import { DEFAULT_SPACE_TITLE, displayCoupleTitle } from '../../lib/coupleTitle';
 import {
   SIGNAL_PRESETS,
@@ -72,6 +73,7 @@ export function HomeTab({
   onSparkSent,
   repairRevisitSlot,
 }: HomeTabProps) {
+  const { t } = useI18n();
   const todayPrompt = getDailyQuestionForDate(todayIso);
 
   // Space header editor state
@@ -294,7 +296,7 @@ export function HomeTab({
             <AeorboundEmblem className="w-7 h-7" />
           </div>
           <p className="text-[11px] uppercase tracking-[0.2em] text-accent mb-2">
-            Days of Us
+            {t('home.daysOfUs')}
           </p>
           {elapsed ? (
             <div role="timer" aria-live="off" className="space-y-2">
@@ -391,7 +393,7 @@ export function HomeTab({
                 disabled={savingDates}
                 className="min-h-[44px] btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               >
-                {savingDates ? 'Saving...' : 'Save'}
+                {savingDates ? t('common.saving') : t('common.save')}
               </button>
             </div>
           </form>
@@ -403,7 +405,7 @@ export function HomeTab({
         <div className="flex items-center justify-between mb-3.5">
           <div>
             <h2 className="font-display text-2xl font-semibold text-fg flex items-center gap-2">
-              <Radio className="w-5 h-5 text-accent" /> Signals
+              <Radio className="w-5 h-5 text-accent" /> {t('home.signals')}
             </h2>
             <p className="text-xs text-muted">
               Tap one. If {partner?.display_name || 'your partner'} has Aeorbound open, it appears right away.
@@ -560,7 +562,7 @@ export function HomeTab({
               disabled={savingAnswer || !myAnswer.trim()}
               className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
-              {savingAnswer ? 'Saving...' : 'Save answer'}
+              {savingAnswer ? t('home.savingAnswer') : t('home.saveAnswer')}
             </button>
           </form>
         ) : (
@@ -585,7 +587,7 @@ export function HomeTab({
               <div className="rounded-xl bg-page border border-dashed border-line p-4 text-center">
                 <Lock className="w-4 h-4 text-accent mx-auto mb-1.5" />
                 <p className="text-xs text-muted">
-                  Saved. Waiting for {partner?.display_name || 'your partner'}.
+                  {t('home.waitingForPartner', { partner: partner?.display_name || 'your partner' })}
                 </p>
               </div>
             )}
@@ -596,7 +598,7 @@ export function HomeTab({
       {/* 4. PULSE */}
       <section className="surface-card rounded-2xl p-4 sm:p-5">
         <h2 className="font-display text-2xl font-semibold text-fg mb-4">
-          Pulse
+          {t('home.pulse')}
         </h2>
 
         {partner && partnerCheckin && (

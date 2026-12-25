@@ -1,0 +1,163 @@
+import type { EnDictionary } from './en';
+
+export const BN_TRANSLATION_STATUS = 'draft' as const;
+
+/**
+ * Draft Bengali UI chrome dictionary.
+ * Every key in src/i18n/en.ts must exist here with matching placeholders.
+ */
+export const bn: Record<keyof EnDictionary, string> = {
+  // App shell and navigation
+  'app.name': 'Aeorbound',
+  'app.opening': 'Aeorbound খোলা হচ্ছে',
+  'app.missingEnvTitle': 'এনভায়রনমেন্ট কী পাওয়া যায়নি',
+  'app.offlineBanner': 'অফলাইন। কী বা শেয়ার করা প্রকাশের কাজগুলোর জন্য সংযোগ দরকার।',
+  'app.searchAria': 'শেয়ার করা আর্কাইভে খুঁজুন',
+  'app.signOutUnsyncedConfirm':
+    'এই ডিভাইসে {count} টি সিঙ্ক না হওয়া আইটেম আছে। সাইন আউট করলে সেগুলো এই ডিভাইস থেকে মুছে যাবে। চালিয়ে যাবেন?',
+  'nav.home': 'হোম',
+  'nav.story': 'গল্প',
+  'nav.together': 'একসাথে',
+  'nav.care': 'যত্ন',
+  'nav.us': 'আমরা',
+
+  // Common actions and states
+  'common.save': 'সংরক্ষণ করুন',
+  'common.saved': 'সংরক্ষিত',
+  'common.saving': 'সংরক্ষণ হচ্ছে...',
+  'common.cancel': 'বাতিল',
+  'common.close': 'বন্ধ করুন',
+  'common.back': 'ফিরে যান',
+  'common.delete': 'মুছুন',
+  'common.add': 'যোগ করুন',
+  'common.edit': 'সম্পাদনা',
+  'common.loading': 'লোড হচ্ছে...',
+  'common.today': 'আজ',
+  'common.confirm': 'নিশ্চিত করুন',
+  'common.signOut': 'সাইন আউট',
+
+  // Auth and pairing
+  'auth.tagline': 'দুজনের জন্য একটি ব্যক্তিগত জায়গা',
+  'auth.signIn': 'সাইন ইন',
+  'auth.createAccount': 'অ্যাকাউন্ট খুলুন',
+  'auth.connectTitle': 'আপনার সঙ্গীর সাথে যুক্ত হোন',
+  'auth.connectBody': 'এই জায়গাটি শেয়ার করতে আপনাদের দুটি অ্যাকাউন্ট যুক্ত করুন। শুধু আপনার দুজনই এটি দেখতে পারবেন।',
+  'auth.createInvite': 'ইনভাইট কোড তৈরি করুন',
+  'auth.shareCode': 'এই ৬ অক্ষরের কোডটি আপনার সঙ্গীর সাথে শেয়ার করুন।',
+  'auth.continueAfterPair': 'সঙ্গী কি ইতিমধ্যে কোড দিয়েছে? চালিয়ে যান',
+
+  // Home
+  'home.daysOfUs': 'আমাদের দিনগুলো',
+  'home.signals': 'সিগন্যাল',
+  'home.pulse': 'পালস',
+  'home.tonightsQuestion': 'আজ রাতের প্রশ্ন',
+  'home.saveAnswer': 'উত্তর সংরক্ষণ করুন',
+  'home.savingAnswer': 'সংরক্ষণ হচ্ছে...',
+  'home.waitingForPartner': 'সংরক্ষিত। {partner}-এর অপেক্ষায়।',
+  'home.imHere': 'আমি আছি',
+
+  // Story tabs and sections
+  'story.title': 'গল্প',
+  'story.subtitle': 'টাইমলাইন, চিঠি, প্রতিফলন, পর্যালোচনা, চুক্তি এবং মেরামত।',
+  'story.tab.timeline': 'টাইমলাইন',
+  'story.tab.letters': 'চিঠি',
+  'story.tab.reflections': 'প্রতিফলন',
+  'story.tab.reviews': 'পর্যালোচনা',
+  'story.tab.agreements': 'চুক্তি',
+  'story.tab.repair': 'মেরামত',
+  'letters.title': 'চিঠি',
+  'letters.subtitle': 'আপনার বেছে নেওয়া তারিখ পর্যন্ত ডাটাবেসে সময়-লক করা থাকে।',
+  'letters.lockButton': 'চিঠি লক করুন',
+  'letters.lockUntil': 'তারিখ পর্যন্ত লক করুন',
+  'letters.locking': 'লক হচ্ছে...',
+  'letters.writtenByYou': 'আপনার লেখা',
+  'letters.lockedUntil': '{date} পর্যন্ত লক করা',
+  'letters.lettersYouWrote': 'আপনার লেখা চিঠি',
+  'letters.waitingForDate': 'তারিখের অপেক্ষায়',
+  'letters.unlockedForYou': 'আপনার জন্য খোলা হয়েছে',
+  'letters.unlocking': 'খুলছে',
+  'repair.readGuideLink': 'দ্বন্দ্ব মেরামত গাইড পড়ুন',
+
+  // Together
+  'together.title': 'একসাথে',
+  'together.tab.play': 'খেলুন',
+  'together.tab.accord': 'সম্মতি',
+  'together.tab.attunement': 'বোঝাপড়া',
+  'together.tab.cards': 'কার্ড',
+  'together.tab.horizons': 'দিগন্ত',
+  'together.reasons': 'কারণগুলো',
+  'together.drawReason': 'একটি কারণ তুলুন',
+  'together.promises': 'প্রতিশ্রুতি',
+  'together.compass': 'কম্পাস',
+  'together.pickOne': 'একটি বেছে নিন',
+
+  // Care
+  'care.title': 'যত্ন',
+  'care.tab.phases': 'ধাপসমূহ',
+  'care.tab.calendar': 'ক্যালেন্ডার',
+  'care.tab.charts': 'চার্ট',
+  'care.tab.notes': 'যত্নের নোট',
+  'care.readCycleGuides': 'লাইব্রেরিতে চক্র বিষয়ক গাইড পড়ুন',
+
+  // Us
+  'us.title': 'আমরা',
+  'us.subtitle': 'বিশেষ দিন, মনে রাখার মতো তথ্য এবং আপনার ব্যক্তিগত ড্রয়ার।',
+  'us.tab.dates': 'তারিখ',
+  'us.tab.particulars': 'তথ্যাবলি',
+  'us.tab.drawer': 'ব্যক্তিগত ড্রয়ার',
+  'us.drawerEmpty': 'আপনার ব্যক্তিগত ড্রয়ার খালি। আপনার সঙ্গী পছন্দের কোনো কিছু বললে উপহারের ধারণা এখানে রাখুন।',
+  'us.timezoneTitle': 'যুগল টাইমজোন',
+  'us.timezoneHelp': 'চিঠি খোলার তারিখ, আজ রাতের প্রশ্ন এবং দৈনিক লগের জন্য ব্যবহৃত হয়।',
+  'us.todayLabel': 'আজ: {date}',
+  'us.insightsTitle': 'ইনসাইটস',
+  'us.insightsBody': 'ডেটার মান দেখুন এবং কোন অন-ডিভাইস মডেল আপনার ডেটা ব্যবহার করতে পারবে তা নিয়ন্ত্রণ করুন।',
+  'us.openInsights': 'ইনসাইটস খুলুন',
+  'us.libraryTitle': 'বোঝাপড়া লাইব্রেরি',
+  'us.libraryBody': 'চক্র, মন, চাপ এবং যোগাযোগ নিয়ে সহজ ভাষার গাইড। সবার জন্য এক, আপনার লগ থেকে কখনো চালু হয় না।',
+  'us.openLibrary': 'লাইব্রেরি খুলুন',
+  'us.languageTitle': 'ভাষা এবং সংখ্যা',
+  'us.languageBody': 'শুধু আপনার অ্যাকাউন্টে প্রযোজ্য। আপনার সঙ্গী নিজের পছন্দ আলাদা রাখবেন।',
+  'us.languageEnglish': 'English',
+  'us.languageBengali': 'বাংলা',
+  'us.bengaliDigitsLabel': 'বাংলা সংখ্যা দেখান (০-৯)',
+  'us.bengaliDraftNotice': 'বাংলা ইন্টারফেস লেখাটি খসড়া এবং এখনো পর্যালোচনা করা হয়নি।',
+  'us.languageSaved': 'ভাষার পছন্দ সংরক্ষিত হয়েছে।',
+  'us.languageError': 'ভাষার পছন্দ সংরক্ষণ করা যায়নি।',
+  'us.backupTitle': 'ডেটা ব্যাকআপ',
+  'us.backupBody':
+    'আপনার শেয়ার করা ডেটা, নিজের ব্যক্তিগত ড্রয়ার, নিজের চক্র ও লক্ষণ লগ, নিজের সাপ্তাহিক প্রতিফলন ও মাসিক পর্যালোচনা এবং নিজের ইভেন্টের JSON ফাইল ডাউনলোড করে। লক করা চিঠিতে শুধু প্রেরক ও খোলার তারিখ থাকে। মেরামত তথ্য বাদ দেওয়া হয়।',
+  'us.backupButton': 'JSON ব্যাকআপ নিন',
+  'us.backupPreparing': 'ব্যাকআপ তৈরি হচ্ছে...',
+  'us.backupDone': 'ব্যাকআপ ডাউনলোড হয়েছে',
+  'us.leaveSpace': 'এই জায়গা ছাড়ুন',
+  'us.leaveConfirm': 'এই যুগল জায়গা ছেড়ে যাবেন? নতুন কোড দিয়ে আবার যুক্ত হতে পারবেন।',
+
+  // Library
+  'library.title': 'বোঝাপড়া লাইব্রেরি',
+  'library.subtitle': 'প্রাথমিক স্বাস্থ্য তথ্যের ভিত্তিতে লেখা শিক্ষামূলক গাইড। আপনার লগ থেকে কখনো অনুমান বা চালু করা হয় না।',
+  'library.searchPlaceholder': 'গাইড খুঁজুন',
+  'library.searchAria': 'লাইব্রেরিতে গাইড খুঁজুন',
+  'library.filterAll': 'সব গাইড',
+  'library.filterBookmarked': 'বুকমার্ক করা',
+  'library.bookmark': 'বুকমার্ক করুন',
+  'library.bookmarked': 'বুকমার্ক করা আছে',
+  'library.bookmarkAria': '{title}-এর বুকমার্ক বদলান',
+  'library.translationDraft': 'অনুবাদ এখনো পর্যালোচনা করা হয়নি',
+  'library.clinicianNote': 'চিকিৎসক কর্তৃক পর্যালোচিত নয়',
+  'library.lastReviewed': 'সর্বশেষ পর্যালোচনা: {date}',
+  'library.sourcesTitle': 'তথ্যসূত্র',
+  'library.educationalTitle': 'এটি কী এবং কী নয়',
+  'library.glossaryTitle': 'চিকিৎসা শব্দের অভিধান',
+  'library.backToList': 'গাইড তালিকায় ফিরে যান',
+  'library.emptyAll': 'আপনার খোঁজের সাথে মেলে এমন কোনো গাইড নেই।',
+  'library.emptyBookmarks': 'এখনো কোনো বুকমার্ক করা গাইড নেই। বুকমার্ক শুধু আপনার অ্যাকাউন্টেই থাকে।',
+  'library.loading': 'গাইড লোড হচ্ছে...',
+  'library.loadError': 'এখন গাইড লোড করা যায়নি।',
+  'library.bookmarkError': 'বুকমার্ক আপডেট করা যায়নি।',
+  'library.countLabel': '{count} টি গাইড',
+
+  // Search and Insights headings
+  'search.title': 'খুঁজুন',
+  'search.askTitle': 'আর্কাইভে জিজ্ঞাসা করুন',
+  'insights.title': 'ইনসাইটস',
+};

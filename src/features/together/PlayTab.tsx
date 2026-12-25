@@ -7,6 +7,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useI18n } from '../../i18n';
 import { recordEvent } from '../../lib/events';
 import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
@@ -60,16 +61,6 @@ type TogetherSubTab =
   | 'promises'
   | 'compass';
 
-const TOGETHER_TABS: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
-  { key: 'cards', label: 'Cards' },
-  { key: 'accord', label: 'Accord' },
-  { key: 'attunement', label: 'Attunement' },
-  { key: 'horizons', label: 'Horizons' },
-  { key: 'reasons', label: 'Reasons' },
-  { key: 'promises', label: 'Promises' },
-  { key: 'compass', label: 'Compass' },
-];
-
 type PromiseTab = 'active' | 'redeemed';
 
 const PROMISE_TABS: ReadonlyArray<{ key: PromiseTab; label: string }> = [
@@ -86,6 +77,16 @@ export function PlayTab({
   pickCard,
   isQuestionDue,
 }: PlayTabProps) {
+  const { t } = useI18n();
+  const togetherTabs: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
+    { key: 'cards', label: t('together.tab.cards') },
+    { key: 'accord', label: t('together.tab.accord') },
+    { key: 'attunement', label: t('together.tab.attunement') },
+    { key: 'horizons', label: t('together.tab.horizons') },
+    { key: 'reasons', label: t('together.reasons') },
+    { key: 'promises', label: t('together.promises') },
+    { key: 'compass', label: t('together.compass') },
+  ];
   const [subTab, setSubTab] = useState<TogetherSubTab>('cards');
 
   // Reasons
@@ -341,7 +342,7 @@ export function PlayTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Together</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">{t('together.title')}</h2>
         <p className="text-xs text-muted">
           Notes, promises, and simple ways to decide together.
         </p>
@@ -349,7 +350,7 @@ export function PlayTab({
 
       {/* Sub-navigation */}
       <Tabs
-        items={TOGETHER_TABS}
+        items={togetherTabs}
         value={subTab}
         onChange={setSubTab}
         ariaLabel="Together sections"
@@ -407,7 +408,7 @@ export function PlayTab({
               disabled={notes.length === 0}
               className="min-h-[44px] btn-primary px-6 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-40"
             >
-              {drawing ? 'Drawing...' : 'Draw a reason'}
+              {drawing ? 'Drawing...' : t('together.drawReason')}
             </button>
 
             {pulledNote && (
@@ -585,7 +586,7 @@ export function PlayTab({
               className="mt-5 min-h-[44px] btn-primary px-8 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Compass className="w-4 h-4" />
-              {spinning ? 'Picking...' : 'Pick one'}
+              {spinning ? 'Picking...' : t('together.pickOne')}
             </button>
 
             {winner && (

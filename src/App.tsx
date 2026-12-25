@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Home,
   Mail,
@@ -39,6 +39,7 @@ import { SIGNAL_PRESETS } from './data/prompts';
 import { AeorboundEmblem } from './ui/AeorboundEmblem';
 import { SignalIcon } from './ui/SignalIcon';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
+import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
 import type {
   CoupleSettings,
   EventRow,
@@ -50,11 +51,40 @@ import type {
 type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
 
 const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
+const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
 
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
+  return (
+    <I18nProvider
+      language={normalizeLanguage(me?.language)}
+      bengaliDigits={Boolean(me?.bengali_digits)}
+    >
+      <AppInner
+        loading={loading}
+        setLoading={setLoading}
+        userId={userId}
+        setUserId={setUserId}
+        me={me}
+        setMe={setMe}
+      />
+    </I18nProvider>
+  );
+}
+
+interface AppInnerProps {
+  loading: boolean;
+  setLoading: (value: boolean) => void;
+  userId: string | null;
+  setUserId: (value: string | null) => void;
+  me: Profile | null;
+  setMe: React.Dispatch<React.SetStateAction<Profile | null>>;
+}
+
+function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInnerProps) {
+  const { t } = useI18n();
   const [partner, setPartner] = useState<Profile | null>(null);
   const [coupleId, setCoupleId] = useState<string | null>(null);
   const [settings, setSettings] = useState<CoupleSettings | null>(null);
@@ -62,6 +92,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [storyInitialTab, setStoryInitialTab] = useState<StorySubTab>('letters');
   const [showInsights, setShowInsights] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
@@ -127,6 +159,8 @@ export default function App() {
         setMe(null);
         setPartner(null);
         setCoupleId(null);
+        setShowLibrary(false);
+        setLibraryGuideId(null);
         setLoading(false);
       }
     });
@@ -334,7 +368,7 @@ export default function App() {
     const pending = await getPendingOutboxCount();
     if (pending > 0) {
       const confirmed = window.confirm(
-        `You have ${pending} unsynced item${pending === 1 ? '' : 's'} saved on this device. Signing out will remove them from this device. Continue?`
+        t('app.signOutUnsyncedConfirm', { count: pending })
       );
       if (!confirmed) return;
     }
@@ -363,7 +397,7 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center p-6 bg-page text-fg">
         <div className="max-w-md surface-card rounded-2xl p-6 text-center space-y-3">
           <AlertCircle className="w-8 h-8 text-accent mx-auto" />
-          <h1 className="font-display text-2xl text-fg">Missing environment keys</h1>
+          <h1 className="font-display text-2xl text-fg">{t('app.missingEnvTitle')}</h1>
           <p className="text-sm text-muted leading-relaxed">
             Create <code className="text-accent">.env.local</code> in your project folder with{' '}
             <code className="text-accent">VITE_SUPABASE_URL</code> and{' '}
@@ -382,7 +416,7 @@ export default function App() {
           <AeorboundEmblem className="w-9 h-9" />
         </div>
         <p className="font-display text-xl text-muted tracking-wide">
-          Opening Aeorbound
+          {t('app.opening')}
         </p>
       </div>
     );
@@ -403,20 +437,29 @@ export default function App() {
   }
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
-    { key: 'home', label: 'Home', icon: Home },
-    { key: 'story', label: 'Story', icon: Mail },
-    { key: 'together', label: 'Together', icon: Compass },
-    { key: 'care', label: 'Care', icon: Moon },
-    { key: 'us', label: 'Us', icon: Users },
+    { key: 'home', label: t('nav.home'), icon: Home },
+    { key: 'story', label: t('nav.story'), icon: Mail },
+    { key: 'together', label: t('nav.together'), icon: Compass },
+    { key: 'care', label: t('nav.care'), icon: Moon },
+    { key: 'us', label: t('nav.us'), icon: Users },
   ];
 
   const takeoverPreset = takeoverSpark
     ? SIGNAL_PRESETS.find((p) => p.key === takeoverSpark.spark_key)
     : null;
 
+  function handleOpenGuide(guideId: string | null = null) {
+    setShowSearch(false);
+    setShowInsights(false);
+    setLibraryGuideId(guideId);
+    setShowLibrary(true);
+    setActiveTab('us');
+  }
+
   function handleOpenSearchEntry(sourceTable: string) {
     setShowSearch(false);
     setShowInsights(false);
+    setShowLibrary(false);
     if (sourceTable === 'sealed_letters') {
       setStoryInitialTab('letters');
       setActiveTab('story');
@@ -451,7 +494,7 @@ export default function App() {
               <p role="status" className="text-xs text-muted px-2 py-1">
                 {pendingOutbox > 0
                   ? `${OFFLINE_SAVED_STATUS} (${pendingOutbox})`
-                  : 'Offline. Actions that change keys or shared reveals need a connection.'}
+                  : t('app.offlineBanner')}
               </p>
             ) : (
               <span />
@@ -459,7 +502,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowSearch(true)}
-              aria-label="Search shared archive"
+              aria-label={t('app.searchAria')}
               className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Search className="w-4 h-4" />
@@ -525,6 +568,7 @@ export default function App() {
             me={me}
             partner={partner}
             initialSubTab={storyInitialTab}
+            onOpenGuide={(id) => handleOpenGuide(id)}
           />
         )}
 
@@ -548,6 +592,7 @@ export default function App() {
             partner={partner}
             forecastRange={liveForecastRange}
             onProfileUpdated={setMe}
+            onOpenGuide={(id) => handleOpenGuide(id)}
           />
         )}
 
@@ -563,7 +608,26 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'us' && !showInsights && (
+        {activeTab === 'us' && !showInsights && showLibrary && (
+          <Suspense
+            fallback={
+              <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
+                {t('library.loading')}
+              </div>
+            }
+          >
+            <LazyLibraryScreen
+              userId={me.id}
+              initialGuideId={libraryGuideId}
+              onBack={() => {
+                setShowLibrary(false);
+                setLibraryGuideId(null);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'us' && !showInsights && !showLibrary && (
           <UsTab
             coupleId={coupleId}
             coupleTimezone={coupleTimezone}
@@ -573,6 +637,7 @@ export default function App() {
             partner={partner}
             onProfileUpdated={setMe}
             onOpenInsights={() => setShowInsights(true)}
+            onOpenLibrary={() => handleOpenGuide(null)}
             onLeaveSpace={() => void handleLeaveSpace()}
             onSignOut={() => void handleSignOut()}
           />
@@ -594,6 +659,7 @@ export default function App() {
                 onClick={() => {
                   setActiveTab(item.key);
                   setShowInsights(false);
+                  setShowLibrary(false);
                   setShowSearch(false);
                 }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${

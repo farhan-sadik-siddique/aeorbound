@@ -3,6 +3,7 @@ import { Lock, Mail, Plus, X, Clock, ArrowRight, Unlock } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { countdownTo, getTodayIsoInTimezone, padTwo } from '../../../lib/dates';
 import { useNowMs } from '../../../lib/ticker';
+import { useI18n } from '../../../i18n';
 import { recordEvent } from '../../../lib/events';
 import {
   activeKeySession,
@@ -40,6 +41,7 @@ export function LettersTab({
   me,
   partner,
 }: LettersTabProps) {
+  const { t, formatDate } = useI18n();
   const [envelopes, setEnvelopes] = useState<SealedEnvelope[]>([]);
   const [unlockedLetters, setUnlockedLetters] = useState<LetterRowWithCrypto[]>([]);
   const [composing, setComposing] = useState(false);
@@ -233,9 +235,9 @@ export function LettersTab({
       )}
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-3xl font-semibold text-fg">Letters</h2>
+          <h2 className="font-display text-3xl font-semibold text-fg">{t('letters.title')}</h2>
           <p className="text-xs text-muted">
-            Time-locked in the database until the date you choose.
+            {t('letters.subtitle')}
           </p>
         </div>
         <button
@@ -246,7 +248,7 @@ export function LettersTab({
           }}
           className="min-h-[44px] btn-primary rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> Lock letter
+          <Plus className="w-4 h-4" /> {t('letters.lockButton')}
         </button>
       </div>
 
@@ -301,7 +303,7 @@ export function LettersTab({
             disabled={saving}
             className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold cursor-pointer disabled:opacity-50"
           >
-            {saving ? 'Locking...' : 'Lock until date'}
+            {saving ? t('letters.locking') : t('letters.lockUntil')}
           </button>
         </form>
       )}
@@ -310,7 +312,7 @@ export function LettersTab({
       {incomingLocked.length > 0 && (
         <section className="space-y-2.5">
           <p className="text-xs text-muted">
-            Waiting for their date
+            {t('letters.waitingForDate')}
           </p>
           {incomingLocked.map((env) => {
             const cd = countdownTo(env.unlock_date, nowMs, coupleTimezone);
@@ -337,7 +339,7 @@ export function LettersTab({
                 >
                   <Clock className="w-3 h-3 shrink-0" />
                   {cd.reached
-                    ? 'Unlocking'
+                    ? t('letters.unlocking')
                     : `${cd.days}d ${padTwo(cd.hours)}h ${padTwo(cd.minutes)}m ${padTwo(cd.seconds)}s`}
                 </span>
               </div>
@@ -349,7 +351,7 @@ export function LettersTab({
       {/* Unlocked letters for you */}
       <section className="space-y-2.5">
         <p className="text-xs text-muted">
-          Unlocked for you
+          {t('letters.unlockedForYou')}
         </p>
         {incomingUnlocked.length === 0 ? (
           <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
@@ -391,7 +393,7 @@ export function LettersTab({
       {mySent.length > 0 && (
         <section className="space-y-2.5">
           <p className="text-xs text-muted">
-            Letters you wrote
+            {t('letters.lettersYouWrote')}
           </p>
           {mySent.map((env) => {
             const full = fullById.get(env.id);
@@ -405,7 +407,7 @@ export function LettersTab({
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-fg truncate">{env.title}</p>
                   <p className="text-xs text-muted">
-                    {env.is_unlocked ? 'Unlocked' : `Locked until ${env.unlock_date}`}
+                    {env.is_unlocked ? 'Unlocked' : t('letters.lockedUntil', { date: formatDate(env.unlock_date) })}
                   </p>
                 </div>
                 <span className="text-xs text-accent shrink-0">
@@ -425,7 +427,7 @@ export function LettersTab({
               <div className="min-w-0">
                 <p className="text-xs text-accent">
                   {reading.sender_id === me.id
-                    ? 'Written by you'
+                    ? t('letters.writtenByYou')
                     : `From ${partner?.display_name || 'your partner'}`}
                 </p>
                 <h3 className="font-display text-3xl text-fg font-semibold mt-0.5">
