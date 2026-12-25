@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyRound, UserPlus, Copy, Check, LogOut } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
+import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
 
 interface AuthScreenProps {
@@ -9,6 +10,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ onAuthed }: AuthScreenProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,10 +55,10 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
             <AeorboundEmblem className="w-9 h-9" />
           </div>
           <p className="text-[11px] uppercase tracking-[0.22em] text-muted mb-1">
-            A private space for two
+            {t('auth.tagline')}
           </p>
           <h1 className="font-display text-4xl font-semibold text-fg tracking-tight">
-            Aeorbound
+            {t('app.name')}
           </h1>
           <p className="text-sm text-muted mt-2">
             Reserved for the two of you.
@@ -76,7 +78,7 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
                 : 'text-muted hover:text-fg'
             }`}
           >
-            Sign in
+            {t('auth.signIn')}
           </button>
           <button
             type="button"
@@ -90,7 +92,7 @@ export function AuthScreen({ onAuthed }: AuthScreenProps) {
                 : 'text-muted hover:text-fg'
             }`}
           >
-            Create account
+            {t('auth.createAccount')}
           </button>
         </div>
 
@@ -171,6 +173,7 @@ interface PairingScreenProps {
 }
 
 export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenProps) {
+  const { t } = useI18n();
   const [inviteCode, setInviteCode] = useState<string>('');
   const [joinInput, setJoinInput] = useState<string>('');
   const [copied, setCopied] = useState(false);
@@ -187,7 +190,7 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
       if (rpcErr) throw rpcErr;
       const code = (data as { code?: string })?.code ?? '';
       setInviteCode(code);
-      setNotice('Share this 6-character code with your partner.');
+      setNotice(t('auth.shareCode'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create invite code.');
     } finally {
@@ -228,7 +231,7 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
           <div className="flex items-center gap-2.5">
             <AeorboundEmblem className="w-6 h-6 shrink-0" />
             <span className="font-display text-2xl text-fg font-semibold">
-              Connect with your partner
+              {t('auth.connectTitle')}
             </span>
           </div>
           <button
@@ -236,13 +239,13 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
             onClick={onSignOut}
             className="min-h-[44px] px-2 text-xs text-muted hover:text-fg flex items-center gap-1 shrink-0 cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" /> Sign out
+            <LogOut className="w-3.5 h-3.5" /> {t('common.signOut')}
           </button>
         </div>
 
         <p className="text-sm text-muted mb-6 leading-relaxed">
-          Welcome, <span className="text-fg font-semibold">{profile.display_name}</span>.
-          Connect your two accounts to share this space. Only the two of you can see it.
+          Welcome, <span className="text-fg font-semibold">{profile.display_name}</span>.{' '}
+          {t('auth.connectBody')}
         </p>
 
         {/* Option 1: Create Code */}
@@ -272,7 +275,7 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
               className="w-full min-h-[44px] btn-primary rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <UserPlus className="w-4 h-4" />
-              Create an invite code
+              {t('auth.createInvite')}
             </button>
           )}
           {inviteCode && (
@@ -281,7 +284,7 @@ export function PairingScreen({ profile, onPaired, onSignOut }: PairingScreenPro
               onClick={onPaired}
               className="mt-3 w-full min-h-[44px] py-2.5 rounded-xl btn-secondary text-xs text-fg cursor-pointer"
             >
-              Partner already entered the code? Continue
+              {t('auth.continueAfterPair')}
             </button>
           )}
         </div>

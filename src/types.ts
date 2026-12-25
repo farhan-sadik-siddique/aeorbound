@@ -31,6 +31,8 @@ export interface Profile {
   timezone: string;
   cycle_module_enabled: boolean;
   irregular_cycle_mode: boolean;
+  language?: 'en' | 'bn';
+  bengali_digits?: boolean;
   know_me: KnowMeData;
   phase_playbooks: PhasePlaybooks;
 }

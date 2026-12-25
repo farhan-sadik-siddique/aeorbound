@@ -12,7 +12,9 @@ import {
   Shield,
   Clock,
   Download,
+  Globe,
 } from 'lucide-react';
+import { normalizeLanguage, saveLanguagePreferences, useI18n, type Language } from '../../i18n';
 import { supabase } from '../../lib/supabase';
 import { knowMeToJson } from '../../lib/profileJson';
 import { buildBackupPayload, getBackupFilename, type BackupVaultItem, type DecryptedVaultEntry } from '../../lib/backup';
@@ -92,7 +94,11 @@ export function UsTab({
   onLeaveSpace,
   onSignOut,
 }: UsTabProps) {
+  const { t, formatDate } = useI18n();
   const [subTab, setSubTab] = useState<'days' | 'particulars' | 'drawer'>('days');
+  const [langSaving, setLangSaving] = useState(false);
+  const [langSaved, setLangSaved] = useState(false);
+  const [langError, setLangError] = useState<string | null>(null);
 
   // Milestones
   const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
@@ -499,10 +505,8 @@ export function UsTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Us</h2>
-        <p className="text-xs text-muted">
-          Special days, details worth remembering, and your Private Drawer.
-        </p>
+        <h2 className="font-display text-3xl font-semibold text-fg">{t('us.title')}</h2>
+        <p className="text-xs text-muted">{t('us.subtitle')}</p>
       </div>
 
       {/* Sub-tabs */}
@@ -514,7 +518,7 @@ export function UsTab({
             subTab === 'days' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Calendar className="w-3.5 h-3.5" /> Dates
+          <Calendar className="w-3.5 h-3.5" /> {t('us.tab.dates')}
         </button>
         <button
           type="button"
@@ -523,7 +527,7 @@ export function UsTab({
             subTab === 'particulars' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <User className="w-3.5 h-3.5" /> Particulars
+          <User className="w-3.5 h-3.5" /> {t('us.tab.particulars')}
         </button>
         <button
           type="button"
@@ -532,7 +536,7 @@ export function UsTab({
             subTab === 'drawer' ? 'btn-primary' : 'text-muted hover:text-fg'
           }`}
         >
-          <Gift className="w-3.5 h-3.5" /> Private Drawer
+          <Gift className="w-3.5 h-3.5" /> {t('us.tab.drawer')}
         </button>
       </div>
 
@@ -815,7 +819,7 @@ export function UsTab({
           <div className="space-y-2">
             {drawerItems.length === 0 ? (
               <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                Your Private Drawer is empty. Add gift ideas when your partner mentions something they like.
+                {t('us.drawerEmpty')}
               </div>
             ) : (
               drawerItems.map((item) => {
@@ -904,16 +908,16 @@ export function UsTab({
       <form onSubmit={handleSaveTimezone} className="surface-card rounded-2xl p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-accent flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" /> Couple timezone
+            <Clock className="w-3.5 h-3.5" /> {t('us.timezoneTitle')}
           </p>
-          <span className="text-xs text-muted tabular-nums">Today: {todayIso}</span>
+          <span className="text-xs text-muted tabular-nums">
+            {t('us.todayLabel', { date: formatDate(todayIso) })}
+          </span>
         </div>
-        <p className="text-xs text-muted">
-          Used for letter unlock dates, Tonight&apos;s Question, and daily logs.
-        </p>
+        <p className="text-xs text-muted">{t('us.timezoneHelp')}</p>
         <div className="flex gap-2">
           <select
-            aria-label="Couple timezone"
+            aria-label={t('us.timezoneTitle')}
             value={selectedTimezone}
             onChange={(e) => {
               setTzDraft(e.target.value);
@@ -935,12 +939,12 @@ export function UsTab({
           >
             {tzSaved ? (
               <>
-                <Check className="w-3.5 h-3.5" /> Saved
+                <Check className="w-3.5 h-3.5" /> {t('common.saved')}
               </>
             ) : tzSaving ? (
-              'Saving...'
+              t('common.saving')
             ) : (
-              'Save'
+              t('common.save')
             )}
           </button>
         </div>
@@ -954,29 +958,116 @@ export function UsTab({
         )}
       </form>
 
+      {/* Language and digits (per-person on public.profiles) */}
+      <section className="surface-card rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs text-accent flex items-center gap-1.5">
+          <Globe className="w-3.5 h-3.5" /> {t('us.languageTitle')}
+        </p>
+        <p className="text-xs text-muted">{t('us.languageBody')}</p>
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-page border border-line">
+          {(['en', 'bn'] as const).map((langOption: Language) => {
+            const active = normalizeLanguage(me.language) === langOption;
+            return (
+              <button
+                key={langOption}
+                type="button"
+                disabled={langSaving}
+                onClick={async () => {
+                  if (active) return;
+                  setLangSaving(true);
+                  setLangError(null);
+                  setLangSaved(false);
+                  const res = await saveLanguagePreferences(me.id, {
+                    language: langOption,
+                    bengali_digits: Boolean(me.bengali_digits),
+                  });
+                  setLangSaving(false);
+                  if (res.error) {
+                    setLangError(t('us.languageError'));
+                    return;
+                  }
+                  onProfileUpdated({ ...me, language: langOption });
+                  setLangSaved(true);
+                  window.setTimeout(() => setLangSaved(false), 1800);
+                }}
+                aria-pressed={active}
+                className={`min-h-[44px] rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50 ${
+                  active ? 'btn-primary' : 'text-muted hover:text-fg'
+                }`}
+              >
+                {langOption === 'en' ? t('us.languageEnglish') : t('us.languageBengali')}
+              </button>
+            );
+          })}
+        </div>
+        {normalizeLanguage(me.language) === 'bn' && (
+          <>
+            <label className="flex items-center justify-between gap-3 min-h-[44px] text-xs text-fg cursor-pointer">
+              <span>{t('us.bengaliDigitsLabel')}</span>
+              <input
+                type="checkbox"
+                checked={Boolean(me.bengali_digits)}
+                disabled={langSaving}
+                onChange={async (e) => {
+                  const nextDigits = e.target.checked;
+                  setLangSaving(true);
+                  setLangError(null);
+                  setLangSaved(false);
+                  const res = await saveLanguagePreferences(me.id, {
+                    language: normalizeLanguage(me.language),
+                    bengali_digits: nextDigits,
+                  });
+                  setLangSaving(false);
+                  if (res.error) {
+                    setLangError(t('us.languageError'));
+                    return;
+                  }
+                  onProfileUpdated({ ...me, bengali_digits: nextDigits });
+                  setLangSaved(true);
+                  window.setTimeout(() => setLangSaved(false), 1800);
+                }}
+                className="w-5 h-5 accent-accent cursor-pointer"
+              />
+            </label>
+            <p className="text-xs text-muted bg-page border border-line rounded-xl px-3 py-2">
+              {t('us.bengaliDraftNotice')}
+            </p>
+          </>
+        )}
+        {langSaved && (
+          <p className="text-xs text-accent flex items-center gap-1">
+            <Check className="w-3.5 h-3.5" /> {t('us.languageSaved')}
+          </p>
+        )}
+        {langError && (
+          <p
+            role="alert"
+            className="text-xs text-fg bg-accent-alt border border-line rounded-xl px-3 py-2"
+          >
+            {langError}
+          </p>
+        )}
+      </section>
+
       {/* Insights */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs text-accent">Insights</p>
-        <p className="text-xs text-muted">
-          Review data quality and manage which on-device models may use your data.
-        </p>
+        <p className="text-xs text-accent">{t('us.insightsTitle')}</p>
+        <p className="text-xs text-muted">{t('us.insightsBody')}</p>
         <button
           type="button"
           onClick={onOpenInsights}
           className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
         >
-          Open Insights
+          {t('us.openInsights')}
         </button>
       </section>
 
       {/* One-click JSON backup */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">
         <p className="text-xs text-accent flex items-center gap-1.5">
-          <Download className="w-3.5 h-3.5" /> Data backup
+          <Download className="w-3.5 h-3.5" /> {t('us.backupTitle')}
         </p>
-        <p className="text-xs text-muted">
-          Downloads a JSON file of your shared couple data, your own Private Drawer items, your own cycle and symptom logs, your own weekly reflections and monthly reviews, and your own activity events. Locked letters include only sender and unlock date. Repair entries are excluded.
-        </p>
+        <p className="text-xs text-muted">{t('us.backupBody')}</p>
         <button
           type="button"
           disabled={backupExporting}
@@ -985,13 +1076,13 @@ export function UsTab({
         >
           {backupSaved ? (
             <>
-              <Check className="w-3.5 h-3.5 text-accent" /> Backup downloaded
+              <Check className="w-3.5 h-3.5 text-accent" /> {t('us.backupDone')}
             </>
           ) : backupExporting ? (
-            'Preparing backup...'
+            t('us.backupPreparing')
           ) : (
             <>
-              <Download className="w-3.5 h-3.5 text-accent" /> Export JSON backup
+              <Download className="w-3.5 h-3.5 text-accent" /> {t('us.backupButton')}
             </>
           )}
         </button>
@@ -1010,13 +1101,13 @@ export function UsTab({
         <button
           type="button"
           onClick={() => {
-            if (window.confirm('Leave this couple space? You can pair again with a new code.')) {
+            if (window.confirm(t('us.leaveConfirm'))) {
               onLeaveSpace();
             }
           }}
           className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
-          <Shield className="w-3.5 h-3.5" /> Leave this space
+          <Shield className="w-3.5 h-3.5" /> {t('us.leaveSpace')}
         </button>
 
         <button
@@ -1024,7 +1115,7 @@ export function UsTab({
           onClick={onSignOut}
           className="min-h-[44px] text-xs text-muted hover:text-fg flex items-center gap-1.5 cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" /> Sign out
+          <LogOut className="w-3.5 h-3.5" /> {t('common.signOut')}
         </button>
       </div>
     </div>

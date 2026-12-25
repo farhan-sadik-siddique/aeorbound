@@ -39,6 +39,7 @@ import { SIGNAL_PRESETS } from './data/prompts';
 import { AeorboundEmblem } from './ui/AeorboundEmblem';
 import { SignalIcon } from './ui/SignalIcon';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
+import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
 import type {
   CoupleSettings,
   EventRow,
@@ -55,6 +56,34 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
+  return (
+    <I18nProvider
+      language={normalizeLanguage(me?.language)}
+      bengaliDigits={Boolean(me?.bengali_digits)}
+    >
+      <AppInner
+        loading={loading}
+        setLoading={setLoading}
+        userId={userId}
+        setUserId={setUserId}
+        me={me}
+        setMe={setMe}
+      />
+    </I18nProvider>
+  );
+}
+
+interface AppInnerProps {
+  loading: boolean;
+  setLoading: (value: boolean) => void;
+  userId: string | null;
+  setUserId: (value: string | null) => void;
+  me: Profile | null;
+  setMe: React.Dispatch<React.SetStateAction<Profile | null>>;
+}
+
+function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInnerProps) {
+  const { t } = useI18n();
   const [partner, setPartner] = useState<Profile | null>(null);
   const [coupleId, setCoupleId] = useState<string | null>(null);
   const [settings, setSettings] = useState<CoupleSettings | null>(null);
@@ -334,7 +363,7 @@ export default function App() {
     const pending = await getPendingOutboxCount();
     if (pending > 0) {
       const confirmed = window.confirm(
-        `You have ${pending} unsynced item${pending === 1 ? '' : 's'} saved on this device. Signing out will remove them from this device. Continue?`
+        t('app.signOutUnsyncedConfirm', { count: pending })
       );
       if (!confirmed) return;
     }
@@ -363,7 +392,7 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center p-6 bg-page text-fg">
         <div className="max-w-md surface-card rounded-2xl p-6 text-center space-y-3">
           <AlertCircle className="w-8 h-8 text-accent mx-auto" />
-          <h1 className="font-display text-2xl text-fg">Missing environment keys</h1>
+          <h1 className="font-display text-2xl text-fg">{t('app.missingEnvTitle')}</h1>
           <p className="text-sm text-muted leading-relaxed">
             Create <code className="text-accent">.env.local</code> in your project folder with{' '}
             <code className="text-accent">VITE_SUPABASE_URL</code> and{' '}
@@ -382,7 +411,7 @@ export default function App() {
           <AeorboundEmblem className="w-9 h-9" />
         </div>
         <p className="font-display text-xl text-muted tracking-wide">
-          Opening Aeorbound
+          {t('app.opening')}
         </p>
       </div>
     );
@@ -403,11 +432,11 @@ export default function App() {
   }
 
   const navItems: Array<{ key: TabKey; label: string; icon: typeof Home }> = [
-    { key: 'home', label: 'Home', icon: Home },
-    { key: 'story', label: 'Story', icon: Mail },
-    { key: 'together', label: 'Together', icon: Compass },
-    { key: 'care', label: 'Care', icon: Moon },
-    { key: 'us', label: 'Us', icon: Users },
+    { key: 'home', label: t('nav.home'), icon: Home },
+    { key: 'story', label: t('nav.story'), icon: Mail },
+    { key: 'together', label: t('nav.together'), icon: Compass },
+    { key: 'care', label: t('nav.care'), icon: Moon },
+    { key: 'us', label: t('nav.us'), icon: Users },
   ];
 
   const takeoverPreset = takeoverSpark
@@ -451,7 +480,7 @@ export default function App() {
               <p role="status" className="text-xs text-muted px-2 py-1">
                 {pendingOutbox > 0
                   ? `${OFFLINE_SAVED_STATUS} (${pendingOutbox})`
-                  : 'Offline. Actions that change keys or shared reveals need a connection.'}
+                  : t('app.offlineBanner')}
               </p>
             ) : (
               <span />
@@ -459,7 +488,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowSearch(true)}
-              aria-label="Search shared archive"
+              aria-label={t('app.searchAria')}
               className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Search className="w-4 h-4" />

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Profile } from '../../types';
+import { useI18n } from '../../i18n';
 import { Tabs } from '../../ui';
 import { LettersTab } from './letters/LettersTab';
 import { TimelineView } from './timeline/TimelineView';
@@ -25,15 +26,6 @@ interface StoryTabProps {
   initialSubTab?: StorySubTab;
 }
 
-const STORY_TABS: ReadonlyArray<{ key: StorySubTab; label: string }> = [
-  { key: 'letters', label: 'Letters' },
-  { key: 'timeline', label: 'Timeline' },
-  { key: 'reflections', label: 'Reflections' },
-  { key: 'reviews', label: 'Reviews' },
-  { key: 'agreements', label: 'Agreements' },
-  { key: 'repair', label: 'Repair' },
-];
-
 export function StoryTab({
   coupleId,
   coupleTimezone,
@@ -42,19 +34,29 @@ export function StoryTab({
   partner,
   initialSubTab = 'letters',
 }: StoryTabProps) {
+  const { t } = useI18n();
   const [subTab, setSubTab] = useState<StorySubTab>(initialSubTab);
+
+  const storyTabs: ReadonlyArray<{ key: StorySubTab; label: string }> = [
+    { key: 'letters', label: t('story.tab.letters') },
+    { key: 'timeline', label: t('story.tab.timeline') },
+    { key: 'reflections', label: t('story.tab.reflections') },
+    { key: 'reviews', label: t('story.tab.reviews') },
+    { key: 'agreements', label: t('story.tab.agreements') },
+    { key: 'repair', label: t('story.tab.repair') },
+  ];
 
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Story</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">{t('story.title')}</h2>
         <p className="text-xs text-muted">
-          Letters, dated records, and what you choose to keep.
+          {t('story.subtitle')}
         </p>
       </div>
 
       <Tabs
-        items={STORY_TABS}
+        items={storyTabs}
         value={subTab}
         onChange={setSubTab}
         ariaLabel="Story sections"

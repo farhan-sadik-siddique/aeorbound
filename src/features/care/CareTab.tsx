@@ -12,6 +12,7 @@ import { phasePlaybooksToJson } from '../../lib/profileJson';
 import { computeCycleStatus } from '../../lib/cycle';
 import { getTodayIsoInTimezone } from '../../lib/dates';
 import { recordEvent, slugifyEventId } from '../../lib/events';
+import { useI18n } from '../../i18n';
 import { Tabs } from '../../ui';
 import {
   DEFAULT_PHASE_PLAYBOOKS,
@@ -37,16 +38,10 @@ interface CareTabProps {
   partner: Profile | null;
   forecastRange?: { startIso: string; endIso: string; observedCycles: number } | null;
   onProfileUpdated: (p: Profile) => void;
+  onOpenGuide?: (guideId: string) => void;
 }
 
 type CareSection = 'phases' | 'calendar' | 'charts' | 'notes';
-
-const CARE_TABS: ReadonlyArray<{ key: CareSection; label: string }> = [
-  { key: 'phases', label: 'Phases' },
-  { key: 'calendar', label: 'Calendar' },
-  { key: 'charts', label: 'Charts' },
-  { key: 'notes', label: 'Care notes' },
-];
 
 const PHASE_ORDER: PhaseKey[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
 
@@ -57,7 +52,15 @@ export function CareTab({
   partner,
   forecastRange = null,
   onProfileUpdated,
+  onOpenGuide,
 }: CareTabProps) {
+  const { t } = useI18n();
+  const careTabs: ReadonlyArray<{ key: CareSection; label: string }> = [
+    { key: 'phases', label: t('care.tab.phases') },
+    { key: 'calendar', label: t('care.tab.calendar') },
+    { key: 'charts', label: t('care.tab.charts') },
+    { key: 'notes', label: t('care.tab.notes') },
+  ];
   const [section, setSection] = useState<CareSection>('phases');
   const [cycleEvents, setCycleEvents] = useState<CycleEvent[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomLog[]>([]);
@@ -271,14 +274,23 @@ export function CareTab({
   return (
     <div className="space-y-5 pb-8">
       <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">Care</h2>
+        <h2 className="font-display text-3xl font-semibold text-fg">{t('care.title')}</h2>
         <p className="text-xs text-muted">
           Tracking rhythms, symptoms, and practical care notes.
         </p>
+        {onOpenGuide && (
+          <button
+            type="button"
+            onClick={() => onOpenGuide('menstrual-cycle')}
+            className="mt-1 min-h-[44px] text-xs text-accent hover:underline cursor-pointer"
+          >
+            {t('care.readCycleGuides')}
+          </button>
+        )}
       </div>
 
       <Tabs
-        items={CARE_TABS}
+        items={careTabs}
         value={section}
         onChange={setSection}
         ariaLabel="Care sections"
