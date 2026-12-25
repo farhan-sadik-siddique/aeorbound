@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
-import type { Json } from '../../types/database';
-import type { UserKeysRow } from '../../types/stage26';
+import type { Database, Json } from '../../types/database';
+type UserKeysRow = Database['public']['Tables']['user_keys']['Row'];
 import type { EncryptedUserKeyRecord, WrappedKeyBlob } from './keyStore';
 import type { LetterMigrationUpdate, VaultItemMigrationUpdate } from './migration';
 
@@ -56,10 +56,10 @@ export async function saveOwnUserKeyRecord(
     .upsert({
       user_id: userId,
       couple_id: coupleId,
-      public_key: record.public_key as unknown as Json,
-      wrapped_priv_passphrase: record.wrapped_priv_passphrase as unknown as Json,
-      wrapped_priv_recovery: record.wrapped_priv_recovery as unknown as Json,
-      kdf_params: record.kdf_params as unknown as Json,
+      public_key: record.public_key as unknown as NonNullable<Json>,
+      wrapped_priv_passphrase: record.wrapped_priv_passphrase as unknown as NonNullable<Json>,
+      wrapped_priv_recovery: record.wrapped_priv_recovery as unknown as NonNullable<Json>,
+      kdf_params: record.kdf_params as unknown as NonNullable<Json>,
       version: record.version,
       updated_at: nowIso,
     })
@@ -81,8 +81,8 @@ export async function updatePassphraseWrap(
   const { data, error } = await supabase
     .from('user_keys')
     .update({
-      wrapped_priv_passphrase: wrappedPassphrase as unknown as Json,
-      kdf_params: kdfParams as unknown as Json,
+      wrapped_priv_passphrase: wrappedPassphrase as unknown as NonNullable<Json>,
+      kdf_params: kdfParams as unknown as NonNullable<Json>,
       updated_at: nowIso,
     })
     .eq('user_id', userId)
@@ -175,8 +175,8 @@ export async function applyLetterMigrationUpdates(
         nonce: update.payload.nonce,
         enc_version: update.payload.enc_version,
         encrypted: true,
-        recipient_envelope: update.payload.recipient_envelope as unknown as Json,
-        sender_envelope: update.payload.sender_envelope as unknown as Json,
+        recipient_envelope: update.payload.recipient_envelope as unknown as NonNullable<Json>,
+        sender_envelope: update.payload.sender_envelope as unknown as NonNullable<Json>,
       })
       .eq('id', update.id)
       .eq('sender_id', senderId);
