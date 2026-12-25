@@ -160,4 +160,21 @@ export const bn: Record<keyof EnDictionary, string> = {
   'search.title': 'খুঁজুন',
   'search.askTitle': 'আর্কাইভে জিজ্ঞাসা করুন',
   'insights.title': 'ইনসাইটস',
+
+  // Theme Studio (Stage 2.8.1)
+  'us.themeTitle': 'দৃশ্যরূপ',
+  'us.themeBody': 'শুধু আপনার অ্যাকাউন্টের জন্য। ডিভাইস অনুসরণ চালু থাকলে ডিভাইসের মোড অনুযায়ী বদলায়।',
+  'us.themeNocturne': 'নকটার্ন',
+  'us.themeNocturneDesc': 'অবসিডিয়ান ও পিতল',
+  'us.themeVellum': 'ভেলামন',
+  'us.themeVellumDesc': 'হাতির দাঁত ও কালি',
+  'us.themeVerdigris': 'ভার্ডিগ্রিস',
+  'us.themeVerdigrisDesc': 'গভীর সবুজ ও পিতল',
+  'us.themeEmber': 'এম্বার',
+  'us.themeEmberDesc': 'চারকোল ও পোড়া বাদামি',
+  'us.themeSystem': 'আমার ডিভাইস অনুসরণ করুন',
+  'us.themeSystemDesc': 'ডার্ক নকটার্ন, লাইট ভেলামন',
+  'us.paperGrainLabel': 'হালকা কাগজের টেক্সচার',
+  'us.themeSaved': 'সংরক্ষিত।',
+  'us.themeError': 'দৃশ্যরূপ সংরক্ষণ করা যায়নি।',
 };

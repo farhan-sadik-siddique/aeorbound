@@ -24,6 +24,7 @@ import {
   encryptVaultItem,
 } from '../../lib/crypto';
 import { SecurityPanel } from './SecurityPanel';
+import { ThemeStudio } from './ThemeStudio';
 import {
   countdownTo,
   daysUntilNextOccurrence,
@@ -1050,6 +1051,9 @@ export function UsTab({
           </p>
         )}
       </section>
+
+      {/* Theme Studio (Stage 2.8.1) */}
+      <ThemeStudio me={me} onProfileUpdated={onProfileUpdated} />
 
       {/* Insights */}
       <section className="surface-card rounded-2xl p-4 space-y-2.5">

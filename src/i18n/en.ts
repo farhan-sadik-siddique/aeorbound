@@ -157,6 +157,23 @@ export const en = {
   'search.title': 'Search',
   'search.askTitle': 'Ask the Archive',
   'insights.title': 'Insights',
+
+  // Theme Studio (Stage 2.8.1)
+  'us.themeTitle': 'Appearance',
+  'us.themeBody': 'Personal to your account. Matches your device when set to Match my device.',
+  'us.themeNocturne': 'Nocturne',
+  'us.themeNocturneDesc': 'Obsidian and brass',
+  'us.themeVellum': 'Vellum',
+  'us.themeVellumDesc': 'Ivory and ink',
+  'us.themeVerdigris': 'Verdigris',
+  'us.themeVerdigrisDesc': 'Deep green and brass',
+  'us.themeEmber': 'Ember',
+  'us.themeEmberDesc': 'Charcoal and umber',
+  'us.themeSystem': 'Match my device',
+  'us.themeSystemDesc': 'Nocturne dark, Vellum light',
+  'us.paperGrainLabel': 'Subtle paper texture',
+  'us.themeSaved': 'Saved.',
+  'us.themeError': 'Could not save appearance.',
 } as const;
 
 export type EnDictionary = typeof en;
