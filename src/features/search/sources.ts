@@ -129,6 +129,7 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'wheel_options', reason: 'Structured Compass wheel labels.' },
   { table: 'search_embeddings', reason: 'Derived search embeddings table, never indexed as a source.' },
   { table: 'user_keys', reason: 'Owner-only wrapped encryption keys and public key metadata, never indexed.' },
+  { table: 'guide_bookmarks', reason: 'Owner-only Library reading bookmarks, never indexed in couple search.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

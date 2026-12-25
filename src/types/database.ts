@@ -995,6 +995,33 @@ export type Database = {
           },
         ]
       }
+      guide_bookmarks: {
+        Row: {
+          created_at: string
+          guide_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          guide_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          guide_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guide_bookmarks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invites: {
         Row: {
           code: string
@@ -1260,6 +1287,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bengali_digits: boolean
           birthday: string | null
           created_at: string
           cycle_module_enabled: boolean
@@ -1267,11 +1295,13 @@ export type Database = {
           id: string
           irregular_cycle_mode: boolean
           know_me: NonNullable<Json>
+          language: string
           phase_playbooks: NonNullable<Json>
           timezone: string
         }
         ComputedFields: never
         Insert: {
+          bengali_digits?: boolean
           birthday?: string | null
           created_at?: string
           cycle_module_enabled?: boolean
@@ -1279,10 +1309,12 @@ export type Database = {
           id: string
           irregular_cycle_mode?: boolean
           know_me?: NonNullable<Json>
+          language?: string
           phase_playbooks?: NonNullable<Json>
           timezone?: string
         }
         Update: {
+          bengali_digits?: boolean
           birthday?: string | null
           created_at?: string
           cycle_module_enabled?: boolean
@@ -1290,6 +1322,7 @@ export type Database = {
           id?: string
           irregular_cycle_mode?: boolean
           know_me?: NonNullable<Json>
+          language?: string
           phase_playbooks?: NonNullable<Json>
           timezone?: string
         }
