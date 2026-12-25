@@ -60,12 +60,14 @@ function syntheticSnapshot(): AllowlistedArchiveSnapshot {
     sealed_letters: [
       { id: 'sl-open', title: 'Opened letter', body: 'Visible after unlock date.', unlock_date: '2026-05-10', sender_id: 'u2', created_at: '2026-04-01T10:00:00Z' },
       { id: 'sl-lock', title: 'Locked letter', body: 'SECRET_LOCKED_LETTER_BODY', unlock_date: '2026-06-01', sender_id: 'u1', created_at: '2026-04-01T10:00:00Z' },
+      { id: 'sl-enc', title: 'Encrypted unlocked', body: 'SECRET_ENCRYPTED_LETTER_BODY', unlock_date: '2026-05-09', sender_id: 'u2', created_at: '2026-04-01T10:00:00Z', encrypted: true },
+      { id: 'sl-null', title: null, body: null, unlock_date: '2026-05-08', sender_id: 'u2', created_at: '2026-04-01T10:00:00Z', encrypted: true },
     ],
   };
 }
 
 describe('Stage 2.5 search privacy exclusions', () => {
-  it('excludes locked letters, undrawn Reasons, unrevealed reflections/reviews, drafts, retired, and deleted rows', () => {
+  it('excludes locked letters, encrypted letters, undrawn Reasons, unrevealed reflections/reviews, drafts, retired, and deleted rows', () => {
     const docs = buildAllowlistedDocuments(syntheticSnapshot(), '2026-05-15');
     const serialized = JSON.stringify(docs);
 
@@ -77,6 +79,7 @@ describe('Stage 2.5 search privacy exclusions', () => {
     expect(serialized).not.toContain('SECRET_DELETED_BUCKET');
     expect(serialized).not.toContain('SECRET_UNDRAWN_REASON');
     expect(serialized).not.toContain('SECRET_LOCKED_LETTER_BODY');
+    expect(serialized).not.toContain('SECRET_ENCRYPTED_LETTER_BODY');
 
     expect(serialized).toContain('Visible memory');
     expect(serialized).toContain('Both submitted week');

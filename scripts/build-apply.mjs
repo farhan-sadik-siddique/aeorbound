@@ -74,6 +74,17 @@ const STAGES = [
       'supabase/tests/v2_5_1_hardening_test.sql',
     ],
   },
+  {
+    name: 'v2_6',
+    applyFiles: [
+      'supabase/v2_6_crdt.sql',
+      'supabase/v2_6_encryption.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v2_6_crdt_test.sql',
+      'supabase/tests/v2_6_encryption_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

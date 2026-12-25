@@ -93,11 +93,12 @@ export interface AllowlistedArchiveSnapshot {
   }>;
   sealed_letters: Array<{
     id: string;
-    title: string;
-    body: string;
+    title: string | null;
+    body: string | null;
     unlock_date: string;
     sender_id: string;
     created_at: string;
+    encrypted?: boolean | null;
   }>;
 }
 
@@ -255,6 +256,8 @@ export function buildAllowlistedDocuments(
 
   for (const row of snapshot.sealed_letters) {
     if (!todayIso || todayIso < row.unlock_date) continue;
+    if (row.encrypted) continue;
+    if (!row.title || !row.body) continue;
     docs.push({
       key: makeDocumentKey('sealed_letters', row.id),
       sourceTable: 'sealed_letters',
@@ -328,7 +331,7 @@ export async function fetchAllowlistedDocuments(
       .eq('couple_id', coupleId),
     supabase
       .from('sealed_letters')
-      .select('id, title, body, unlock_date, sender_id, created_at')
+      .select('*')
       .eq('couple_id', coupleId)
       .lte('unlock_date', todayIso),
   ]);
@@ -344,7 +347,10 @@ export async function fetchAllowlistedDocuments(
       love_jar_notes: reasonsRes.data ?? [],
       coupons: promisesRes.data ?? [],
       milestones: milestonesRes.data ?? [],
-      sealed_letters: lettersRes.data ?? [],
+      sealed_letters: (lettersRes.data ?? []).map((row) => ({
+        ...row,
+        encrypted: (row as { encrypted?: boolean | null }).encrypted ?? false,
+      })),
     },
     todayIso
   );
