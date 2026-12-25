@@ -4,11 +4,7 @@ import {
   sharedOnDeviceModels,
   type ProgressCallback,
 } from '../../lib/ml/workerManager';
-import {
-  callSearchSimilar,
-  callUpsertEmbedding,
-  type LoveJarNoteWithDraw,
-} from '../../types/stage25';
+import type { Database } from '../../types/database';
 import type { SearchDocument } from './bm25';
 import { formatE5Passage, formatE5Query, sha256Hex } from './hybrid';
 import { makeDocumentKey } from './indexStore';
@@ -75,7 +71,12 @@ export interface AllowlistedArchiveSnapshot {
     updated_at: string;
     deleted_at: string | null;
   }>;
-  love_jar_notes: LoveJarNoteWithDraw[];
+  love_jar_notes: Array<
+    Pick<
+      Database['public']['Tables']['love_jar_notes']['Row'],
+      'id' | 'couple_id' | 'author_id' | 'note' | 'created_at' | 'drawn_at' | 'drawn_by'
+    >
+  >;
   coupons: Array<{
     id: string;
     title: string;
@@ -340,7 +341,7 @@ export async function fetchAllowlistedDocuments(
       monthly_reviews: monthlyRes.data ?? [],
       agreements: agreementsRes.data ?? [],
       bucket_items: bucketRes.data ?? [],
-      love_jar_notes: (reasonsRes.data ?? []) as LoveJarNoteWithDraw[],
+      love_jar_notes: reasonsRes.data ?? [],
       coupons: promisesRes.data ?? [],
       milestones: milestonesRes.data ?? [],
       sealed_letters: lettersRes.data ?? [],
@@ -370,12 +371,12 @@ export async function embedAndStoreDocuments(
         continue;
       }
       const textHash = await sha256Hex(passages[j]);
-      const { error } = await callUpsertEmbedding(supabase, {
-        sourceTable: doc.sourceTable,
-        sourceId: doc.sourceId,
-        textHash,
-        modelKey: DEFAULT_EMBEDDING_MODEL_KEY,
-        embedding: vec,
+      const { error } = await supabase.rpc('upsert_embedding', {
+        p_source_table: doc.sourceTable,
+        p_source_id: doc.sourceId,
+        p_text_hash: textHash,
+        p_model_key: DEFAULT_EMBEDDING_MODEL_KEY,
+        p_embedding: `[${vec.join(',')}]`,
       });
       if (error) skipped += 1;
       else stored += 1;
@@ -396,10 +397,10 @@ export async function querySemanticSimilar(
   const qVec = vectors[0];
   if (!qVec || qVec.length !== 384) return [];
 
-  const { data, error } = await callSearchSimilar(supabase, {
-    embedding: qVec,
-    modelKey: DEFAULT_EMBEDDING_MODEL_KEY,
-    k: limit,
+  const { data, error } = await supabase.rpc('search_similar', {
+    p_embedding: `[${qVec.join(',')}]`,
+    p_model_key: DEFAULT_EMBEDDING_MODEL_KEY,
+    p_k: limit,
   });
   if (error || !data) return [];
 
