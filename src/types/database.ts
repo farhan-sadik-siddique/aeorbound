@@ -402,43 +402,64 @@ export type Database = {
       }
       bucket_items: {
         Row: {
+          added_hlc: string | null
           couple_id: string
           created_at: string
           created_by: string
           deleted_at: string | null
+          deleted_hlc: string | null
           done_at: string | null
           id: string
           notes: string | null
+          notes_hlc: string | null
           position: number
+          position_hlc: string | null
+          position_key: string | null
           status: string
+          status_hlc: string | null
           title: string
+          title_hlc: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          added_hlc?: string | null
           couple_id: string
           created_at?: string
           created_by: string
           deleted_at?: string | null
+          deleted_hlc?: string | null
           done_at?: string | null
           id?: string
           notes?: string | null
+          notes_hlc?: string | null
           position?: number
+          position_hlc?: string | null
+          position_key?: string | null
           status?: string
+          status_hlc?: string | null
           title: string
+          title_hlc?: string | null
           updated_at?: string
         }
         Update: {
+          added_hlc?: string | null
           couple_id?: string
           created_at?: string
           created_by?: string
           deleted_at?: string | null
+          deleted_hlc?: string | null
           done_at?: string | null
           id?: string
           notes?: string | null
+          notes_hlc?: string | null
           position?: number
+          position_hlc?: string | null
+          position_key?: string | null
           status?: string
+          status_hlc?: string | null
           title?: string
+          title_hlc?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1461,31 +1482,49 @@ export type Database = {
       }
       sealed_letters: {
         Row: {
-          body: string
+          body: string | null
+          ciphertext: string | null
           couple_id: string
           created_at: string
+          enc_version: number | null
+          encrypted: boolean
           id: string
+          nonce: string | null
+          recipient_envelope: Json | null
+          sender_envelope: Json | null
           sender_id: string
-          title: string
+          title: string | null
           unlock_date: string
         }
         ComputedFields: never
         Insert: {
-          body: string
+          body?: string | null
+          ciphertext?: string | null
           couple_id: string
           created_at?: string
+          enc_version?: number | null
+          encrypted?: boolean
           id?: string
+          nonce?: string | null
+          recipient_envelope?: Json | null
+          sender_envelope?: Json | null
           sender_id: string
-          title: string
+          title?: string | null
           unlock_date: string
         }
         Update: {
-          body?: string
+          body?: string | null
+          ciphertext?: string | null
           couple_id?: string
           created_at?: string
+          enc_version?: number | null
+          encrypted?: boolean
           id?: string
+          nonce?: string | null
+          recipient_envelope?: Json | null
+          sender_envelope?: Json | null
           sender_id?: string
-          title?: string
+          title?: string | null
           unlock_date?: string
         }
         Relationships: [
@@ -1724,6 +1763,58 @@ export type Database = {
           },
         ]
       }
+      user_keys: {
+        Row: {
+          couple_id: string
+          kdf_params: NonNullable<Json>
+          public_key: NonNullable<Json>
+          recovery_drill_passed_at: string | null
+          updated_at: string
+          user_id: string
+          version: number
+          wrapped_priv_passphrase: NonNullable<Json>
+          wrapped_priv_recovery: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          kdf_params: NonNullable<Json>
+          public_key: NonNullable<Json>
+          recovery_drill_passed_at?: string | null
+          updated_at?: string
+          user_id: string
+          version?: number
+          wrapped_priv_passphrase: NonNullable<Json>
+          wrapped_priv_recovery: NonNullable<Json>
+        }
+        Update: {
+          couple_id?: string
+          kdf_params?: NonNullable<Json>
+          public_key?: NonNullable<Json>
+          recovery_drill_passed_at?: string | null
+          updated_at?: string
+          user_id?: string
+          version?: number
+          wrapped_priv_passphrase?: NonNullable<Json>
+          wrapped_priv_recovery?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_keys_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_settings: {
         Row: {
           hide_streaks: boolean
@@ -1754,37 +1845,49 @@ export type Database = {
       vault_items: {
         Row: {
           budget: string | null
+          ciphertext: string | null
           created_at: string
+          enc_version: number | null
+          encrypted: boolean
           id: string
           link: string | null
+          nonce: string | null
           notes: string | null
           occasion: string | null
           owner_id: string
           purchased: boolean
-          title: string
+          title: string | null
         }
         ComputedFields: never
         Insert: {
           budget?: string | null
+          ciphertext?: string | null
           created_at?: string
+          enc_version?: number | null
+          encrypted?: boolean
           id?: string
           link?: string | null
+          nonce?: string | null
           notes?: string | null
           occasion?: string | null
           owner_id: string
           purchased?: boolean
-          title: string
+          title?: string | null
         }
         Update: {
           budget?: string | null
+          ciphertext?: string | null
           created_at?: string
+          enc_version?: number | null
+          encrypted?: boolean
           id?: string
           link?: string | null
+          nonce?: string | null
           notes?: string | null
           occasion?: string | null
           owner_id?: string
           purchased?: boolean
-          title?: string
+          title?: string | null
         }
         Relationships: [
           {
@@ -1929,6 +2032,35 @@ export type Database = {
         Args: { p_couple: string; p_week_start: string }
         Returns: boolean
       }
+      bucket_merge: {
+        Args: { p_ops: Json }
+        Returns: {
+          added_hlc: string | null
+          couple_id: string
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deleted_hlc: string | null
+          done_at: string | null
+          id: string
+          notes: string | null
+          notes_hlc: string | null
+          position: number
+          position_hlc: string | null
+          position_key: string | null
+          status: string
+          status_hlc: string | null
+          title: string
+          title_hlc: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "bucket_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       close_accord_session: {
         Args: { p_chosen_item?: string; p_session: string }
         Returns: {
@@ -2027,6 +2159,15 @@ export type Database = {
       get_partner_cycle_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      get_partner_public_key: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          public_key: Json
+          updated_at: string
+          user_id: string
+          version: number
+        }[]
       }
       get_repair_thread_state: { Args: { p_thread: string }; Returns: Json }
       get_sealed_letter_envelopes: {
