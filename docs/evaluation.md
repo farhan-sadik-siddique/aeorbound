@@ -1,5 +1,6 @@
 # Evaluation Report (Stages 2.4 and 2.5)
 
+All evaluations run on simulated/synthetic couple data rather than live user data.
 Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`.
 Do not edit numbers in this file by hand.
 

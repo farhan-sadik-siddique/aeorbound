@@ -435,9 +435,9 @@ def _build_readme_table(
 ) -> str:
     rows = [
         README_START,
-        "## Evaluation Summary (Stages 2.4 and 2.5)",
+        "## Evaluation Summary (Simulated / Synthetic Couple Data)",
         "",
-        "Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.",
+        "All metrics below are computed on simulated/synthetic couple data rather than live user data. Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.",
         "",
         "| Model | Primary metric | Result | Baseline comparison |",
         "| --- | --- | --- | --- |",
@@ -447,8 +447,13 @@ def _build_readme_table(
         f"| attunement_schedule | Recall / rev-efficiency | {_fmt_num(att['model_metrics']['mean_recall_on_due'])} / {_fmt_num(att['model_metrics']['recall_per_review'])} | Won recall vs fixed_v1 and weekly; lost recall per review |",
         f"| pattern_findings | Null FPR (block/circ) | {_fmt_num(pf['null_effects']['fpr_block_7d_at_0_10'])} / {_fmt_num(pf['null_effects']['fpr_circular_shift_at_0_10'])} | Lost FPR vs no_claim (0.0000); won power at d=0.8, 120d ({_fmt_num(pf['power_grid']['d_0.8']['120'], 3)}) |",
         f"| change_detection (Experimental) | Delay / FA / missed | {_fmt_num(cd['overall']['model']['mean_delay_days'], 3)} d / {_fmt_num(cd['overall']['model']['false_alarms_per_100d'])} / {_fmt_num(cd['overall']['model']['missed_rate'])} | Won delay vs fixed rule; lost FA/100d and missed rate |",
-        f"| search_retrieval (2.5, Experimental / not production-ready) | Cross-lingual MRR (proxy) | {_fmt_num(sb['hybrid_rrf_proxy']['cross_lingual_paraphrase']['overall']['mrr'])} | Experimental / not production-ready; keyword stays default pending real E5 phone bench; abstention acc {_fmt_num(sb['bm25']['abstention_test']['combined_accuracy'])} |",
-        f"| bangla_sentiment (2.5, Experimental / failed baseline) | Bangla / Banglish F1 | {_fmt_num(sent['tfidf_logreg_bangla']['macro_f1'])} / {_fmt_num(sent['tfidf_logreg_synthetic_banglish']['phonetic_simple']['macro_f1'])} | Experimental / failed baseline on Banglish (0.17 F1); Bangla 1.0 F1 is from a small synthetic test set ({sent['n_train']} train / {sent['n_test']} test), not a real-world benchmark |",
+        "",
+        "### Experimental and failed baselines",
+        "",
+        "Kept out of the headline table because these results are proxy/synthetic-only or below production bar:",
+        "",
+        f"- **Cross-lingual search (`search_retrieval`, 2.5):** `{_fmt_num(sb['hybrid_rrf_proxy']['cross_lingual_paraphrase']['overall']['mrr'])}` MRR on the CPU proxy (abstention acc `{_fmt_num(sb['bm25']['abstention_test']['combined_accuracy'])}`). **Experimental / not production-ready**; keyword BM25 stays the default pending real E5 phone benchmarking.",
+        f"- **Bangla and Banglish sentiment (`bangla_sentiment`, 2.5):** `{_fmt_num(sent['tfidf_logreg_synthetic_banglish']['phonetic_simple']['macro_f1'])}` macro-F1 on synthetic Banglish (`0.17` F1) and `{_fmt_num(sent['tfidf_logreg_bangla']['macro_f1'])}` macro-F1 on Bangla. **Experimental / failed baseline** on Banglish; the Bangla `1.0` F1 score comes from a small synthetic smoke-test fixture ({sent['n_train']} train / {sent['n_test']} test rows), not a real-world benchmark.",
         README_END,
     ]
     return "\n".join(rows)
@@ -467,6 +472,7 @@ def main() -> None:
     lines = [
         "# Evaluation Report (Stages 2.4 and 2.5)",
         "",
+        "All evaluations run on simulated/synthetic couple data rather than live user data.",
         "Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`.",
         "Do not edit numbers in this file by hand.",
         "",

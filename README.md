@@ -1,16 +1,16 @@
 # Aeorbound
 
-Aeorbound is a private everyday app built strictly for two people to stay close across daily check-ins, shared plans, letters, and reminders. Only the two of you can read what you share, and your private notes stay hidden even from your partner and the server.
+Aeorbound is a private everyday app built strictly for two people to stay close across daily check-ins, shared plans, letters, and reminders. Postgres Row-Level Security isolates every couple from all other users at the database layer; shared workspace records are stored in plaintext (so the Supabase database operator can read them), while optional client-side Web Crypto end-to-end encryption protects the Private Drawer and Sealed Letters.
 
 | Try it without signing up | Mobile preview (`#demo`) |
 | :--- | :---: |
-| **Live demo:** [https://\<your-vercel-url\>/#demo](https://<your-vercel-url>/#demo)<br><br>No signup required. Opens in your browser with sample data, zero network requests to any backend, and live on-device insights.<br><br>Also explore [https://\<your-vercel-url\>/#evaluation](https://<your-vercel-url>/#evaluation) for full model scores and honest limits. | <img src="docs/screenshots/demo-home.png" alt="Aeorbound mobile demo home screen" width="240" /> |
+| Run `npm install && npm run dev`, then open `http://localhost:5173/#demo` and `http://localhost:5173/#evaluation` with zero signup or backend required.<br><br>Opens in your browser with sample data, zero network requests to any backend, and live on-device insights. | <img src="docs/screenshots/demo-home.png" alt="Aeorbound mobile demo home screen" width="240" /> |
 
 ## Key features
 
 - **Daily check-ins and signals:** Share a quick mood, energy, and social battery pulse on a 1 to 10 scale, send short check-in signals, and see a live counter of your time together.
-- **Shared questions and letters:** Answer the same daily question independently (neither answer appears until both reply) and lock letters until a chosen future date.
-- **Private Drawer:** Keep gift ideas, sizes, and surprises completely hidden from your partner, with optional end-to-end encryption you unlock with your own passphrase and 12-word recovery phrase.
+- **Shared questions and letters:** Answer the same daily question independently (neither answer appears until both reply) and lock letters until a chosen future date, with optional end-to-end encryption for Sealed Letters.
+- **Private Drawer:** Keep gift ideas, sizes, and surprises hidden from your partner via owner-only Row-Level Security, with optional client-side end-to-end encryption unlocked by your passphrase and 12-word recovery phrase.
 - **Shared memories and planning:** Track birthdays and anniversaries, keep a shared bucket list that works offline, record milestones on a timeline, and draft weekly reflections, monthly reviews, and agreements.
 - **Care and Understanding Library:** Track cycles and symptoms with an irregular-cycle mode, plus 12 plain-language English guides (with draft Bengali translations) on mood, stress, repair, and cycle health.
 - **Quiet, customizable design:** Choose from four accessible themes (Nocturne, Vellum, Verdigris, and Ember), switch between English and draft Bengali, export a single-file JSON backup, and receive discreet push notifications with no private text on the lock screen.
@@ -68,6 +68,7 @@ Twelve Architecture Decision Records live in [docs/adr/](docs/adr/):
 ## Security model and limits
 
 - **Row Level Security everywhere:** Checked by `supabase/tests/schema_lint.sql`, 18 transactional SQL tests, and `supabase/tests/generated_cross_couple_attack_test.sql` (28 couple-scoped tables).
+- **Plaintext vs end-to-end encrypted data:** Shared workspace records (`timeline_entries`, `goodnight_notes`, `agreements`, `bucket_items`, `love_jar_notes`, `coupons`, `milestones`, `checkins`, `cycle_events`, `symptom_logs`, and `repair_*`) are stored in plaintext and can be read by the Supabase database operator. Optional client-side Web Crypto end-to-end encryption protects the Private Drawer (`vault_items`) and Sealed Letters (`sealed_letters`) once keys are configured and items are migrated.
 - **`anon` lockdown:** Zero table/view/sequence privileges; `EXECUTE` allowed strictly on `public.keep_alive_ping()` for the keep-alive workflow.
 - **Blind reveals and Repair quarantine:** Simultaneous reveals enforce post-reveal edit/delete locks in SQL (`v2_5_1_hardening.sql`). Repair tables are excluded from `event_registry.json`, `public.events`, search, backups, Realtime, and ML.
 - **Static-only service worker:** `vite-plugin-pwa` precaches static shell assets only (`runtimeCaching: []`, explicit denylist for `/rest/`, `/auth/`, `/storage/`, `/realtime/`, `/functions/`, `/api/`, excludes 26 MB `.wasm` binaries).
@@ -79,9 +80,9 @@ Twelve Architecture Decision Records live in [docs/adr/](docs/adr/):
 Each model is checked against simple baselines using automated scripts, and the table below records wins, ties, and losses directly from `ml/results/*.json` via `ml/reports/build_report.py` (guarded in CI by `ml/reports/check_regression.py`).
 
 <!-- RESULTS_TABLE_START -->
-## Evaluation Summary (Stages 2.4 and 2.5)
+## Evaluation Summary (Simulated / Synthetic Couple Data)
 
-Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.
+All metrics below are computed on simulated/synthetic couple data rather than live user data. Generated automatically by `python -m ml.reports.build_report` from `ml/results/*.json`. See [docs/evaluation.md](docs/evaluation.md) for full tables and the `Where it lost` section.
 
 | Model | Primary metric | Result | Baseline comparison |
 | --- | --- | --- | --- |
@@ -91,8 +92,13 @@ Generated automatically by `python -m ml.reports.build_report` from `ml/results/
 | attunement_schedule | Recall / rev-efficiency | 0.8465 / 0.0191 | Won recall vs fixed_v1 and weekly; lost recall per review |
 | pattern_findings | Null FPR (block/circ) | 0.0750 / 0.1250 | Lost FPR vs no_claim (0.0000); won power at d=0.8, 120d (0.925) |
 | change_detection (Experimental) | Delay / FA / missed | 1.711 d / 0.1679 / 0.1689 | Won delay vs fixed rule; lost FA/100d and missed rate |
-| search_retrieval (2.5, Experimental / not production-ready) | Cross-lingual MRR (proxy) | 0.0021 | Experimental / not production-ready; keyword stays default pending real E5 phone bench; abstention acc 1.0000 |
-| bangla_sentiment (2.5, Experimental / failed baseline) | Bangla / Banglish F1 | 1.0000 / 0.1667 | Experimental / failed baseline on Banglish (0.17 F1); Bangla 1.0 F1 is from a small synthetic test set (24 train / 9 test), not a real-world benchmark |
+
+### Experimental and failed baselines
+
+Kept out of the headline table because these results are proxy/synthetic-only or below production bar:
+
+- **Cross-lingual search (`search_retrieval`, 2.5):** `0.0021` MRR on the CPU proxy (abstention acc `1.0000`). **Experimental / not production-ready**; keyword BM25 stays the default pending real E5 phone benchmarking.
+- **Bangla and Banglish sentiment (`bangla_sentiment`, 2.5):** `0.1667` macro-F1 on synthetic Banglish (`0.17` F1) and `1.0000` macro-F1 on Bangla. **Experimental / failed baseline** on Banglish; the Bangla `1.0` F1 score comes from a small synthetic smoke-test fixture (24 train / 9 test rows), not a real-world benchmark.
 <!-- RESULTS_TABLE_END -->
 
 Further reading:
@@ -124,6 +130,14 @@ python3 ml/reports/check_regression.py
 python3 -m ml.reports.build_report
 ```
 
-## Status and licence
+## Status
 
-All 10 stages (Stages 2.0 through 2.9, plus Stage 2.5.1 review hardening) are merged on `main`. Released under the [MIT License](LICENSE). Vercel deployment, walkthrough recording, essay rewrite, native Bengali and clinical guide reviews, and physical two-phone sign-off remain before tagging `v2.0.0`.
+All 10 stages (Stages 2.0 through 2.9, plus Stage 2.5.1 review hardening) are merged on `main`. Local preview works immediately via `#demo` and `#evaluation`; Vercel deployment, walkthrough recording, essay rewrite, native Bengali and clinical guide reviews, and physical two-phone sign-off remain before tagging `v2.0.0`.
+
+## How this was built
+
+Built as a personal engineering portfolio project. I defined the product scope, threat model, and architecture, used AI coding tools to accelerate implementation across TypeScript, SQL, and Python, and verified every stage through live Supabase migrations, CI pipelines, and automated security tests.
+
+## License
+
+Released under the [MIT License](LICENSE).
