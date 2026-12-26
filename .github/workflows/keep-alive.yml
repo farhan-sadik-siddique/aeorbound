@@ -1,0 +1,30 @@
+name: Database keep-alive
+
+on:
+  schedule:
+    # Monday, Wednesday, and Friday at 04:17 UTC to keep the free Supabase project active.
+    - cron: '17 4 * * 1,3,5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call public keep_alive_ping RPC
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing SUPABASE_URL or SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keep_alive_ping" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}'

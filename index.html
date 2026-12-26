@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="nocturne">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0B0D10" />
+    <meta name="description" content="A private space for two: understanding, closeness, and memories." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Aeorbound" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = 'nocturne';
+        var grain = 'off';
+        try {
+          var savedTheme = localStorage.getItem('aeorbound_theme');
+          if (
+            savedTheme === 'nocturne' ||
+            savedTheme === 'vellum' ||
+            savedTheme === 'verdigris' ||
+            savedTheme === 'ember' ||
+            savedTheme === 'system'
+          ) {
+            theme = savedTheme;
+          }
+          if (localStorage.getItem('aeorbound_paper_grain') === 'on') {
+            grain = 'on';
+          }
+        } catch (e) {
+          // Ignore restricted storage access.
+        }
+        var resolved = theme;
+        if (theme === 'system') {
+          var dark = true;
+          try {
+            dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          } catch (e) {
+            dark = true;
+          }
+          resolved = dark ? 'nocturne' : 'vellum';
+        }
+        root.setAttribute('data-theme', resolved);
+        root.setAttribute('data-grain', grain);
+        try {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta && window.getComputedStyle) {
+            var pageColor = window.getComputedStyle(root).getPropertyValue('--page').trim();
+            if (pageColor) meta.setAttribute('content', pageColor);
+          }
+        } catch (e) {
+          // Ignore environments without computed styles.
+        }
+      })();
+    </script>
+    <title>Aeorbound</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

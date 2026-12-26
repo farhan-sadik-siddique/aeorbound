@@ -1,0 +1,20 @@
+{"id": "u01_en", "lang": "en", "split": "val", "text": "scuba diving license fee in Norway"}
+{"id": "u02_en", "lang": "en", "split": "test", "text": "passport renewal appointment at embassy"}
+{"id": "u03_en", "lang": "en", "split": "test", "text": "violin recital tickets in Vienna"}
+{"id": "u04_en", "lang": "en", "split": "val", "text": "tax return accountant phone number"}
+{"id": "u05_en", "lang": "en", "split": "test", "text": "broken laptop motherboard warranty claim"}
+{"id": "u06_en", "lang": "en", "split": "test", "text": "snowboarding boots rental in Hokkaido"}
+{"id": "u07_en", "lang": "en", "split": "val", "text": "car radiator coolant flush receipt"}
+{"id": "u08_bn", "lang": "bn", "split": "test", "text": "নরওয়েতে স্কুবা ডাইভিং প্রশিক্ষণ"}
+{"id": "u09_bn", "lang": "bn", "split": "test", "text": "পাসপোর্ট নবায়নের সরকারি ফি"}
+{"id": "u10_bn", "lang": "bn", "split": "val", "text": "ভিয়েনায় বেহালা অনুষ্ঠানের টিকিট"}
+{"id": "u11_bn", "lang": "bn", "split": "test", "text": "আয়কর রিটার্ন জমা দেওয়ার শেষ তারিখ"}
+{"id": "u12_bn", "lang": "bn", "split": "test", "text": "ল্যাপটপ মাদারবোর্ড ওয়ারেন্টি দাবি"}
+{"id": "u13_bn", "lang": "bn", "split": "val", "text": "জাপানে স্কিইং জুতা ভাড়া"}
+{"id": "u14_bn", "lang": "bn", "split": "test", "text": "গাড়ির রেডিয়েটর মেরামতের রসিদ"}
+{"id": "u15_banglish", "lang": "banglish", "split": "test", "text": "norway scuba diving ticket koto"}
+{"id": "u16_banglish", "lang": "banglish", "split": "val", "text": "passport renew korar fees"}
+{"id": "u17_banglish", "lang": "banglish", "split": "test", "text": "violin concert ticket vienna"}
+{"id": "u18_banglish", "lang": "banglish", "split": "test", "text": "income tax return file date"}
+{"id": "u19_banglish", "lang": "banglish", "split": "val", "text": "laptop motherboard warranty claim"}
+{"id": "u20_banglish", "lang": "banglish", "split": "test", "text": "garir radiator repair receipt"}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="nocturne">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0D10" />
+    <title>Aeorbound Offline</title>
+    <style>
+      :root {
+        --page: #0B0D10;
+        --surface: #14171C;
+        --fg: #ECE6DA;
+        --muted: #9A958A;
+        --accent: #B08D57;
+        --line: #2B303A;
+        --on-accent: #0B0D10;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: var(--page);
+        color: var(--fg);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      main {
+        max-width: 420px;
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 0.875rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      button {
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: 12px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>
+        Aeorbound could not reach the network for this page. Cached app screens still open
+        locally, and saved drafts sync when you reconnect.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

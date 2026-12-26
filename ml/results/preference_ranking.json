@@ -1,0 +1,86 @@
+{
+  "model": "preference_ranking",
+  "couples": 60,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "prior_std": 1.5,
+  "learning_curve": {
+    "5": {
+      "couples": 60,
+      "model": {
+        "held_out_accuracy": 0.515,
+        "spearman_rho": 0.5879
+      },
+      "baselines": {
+        "most_picked": {
+          "held_out_accuracy": 0.5067,
+          "spearman_rho": 0.5353,
+          "accuracy_result": "tied"
+        },
+        "random": {
+          "held_out_accuracy": 0.3356,
+          "accuracy_result": "won"
+        }
+      }
+    },
+    "10": {
+      "couples": 60,
+      "model": {
+        "held_out_accuracy": 0.5433,
+        "spearman_rho": 0.6276
+      },
+      "baselines": {
+        "most_picked": {
+          "held_out_accuracy": 0.5089,
+          "spearman_rho": 0.5873,
+          "accuracy_result": "won"
+        },
+        "random": {
+          "held_out_accuracy": 0.3289,
+          "accuracy_result": "won"
+        }
+      }
+    },
+    "20": {
+      "couples": 60,
+      "model": {
+        "held_out_accuracy": 0.5589,
+        "spearman_rho": 0.739
+      },
+      "baselines": {
+        "most_picked": {
+          "held_out_accuracy": 0.5517,
+          "spearman_rho": 0.7333,
+          "accuracy_result": "tied"
+        },
+        "random": {
+          "held_out_accuracy": 0.3283,
+          "accuracy_result": "won"
+        }
+      }
+    },
+    "40": {
+      "couples": 60,
+      "model": {
+        "held_out_accuracy": 0.58,
+        "spearman_rho": 0.8105
+      },
+      "baselines": {
+        "most_picked": {
+          "held_out_accuracy": 0.5633,
+          "spearman_rho": 0.7977,
+          "accuracy_result": "won"
+        },
+        "random": {
+          "held_out_accuracy": 0.3206,
+          "accuracy_result": "won"
+        }
+      }
+    }
+  }
+}

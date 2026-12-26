@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-21",
+  "design_target_sentiment_int8_mb": 60,
+  "models": {
+    "semantic_search": {
+      "status": "public_upstream_ready",
+      "model_id": "Xenova/multilingual-e5-small",
+      "upstream_model": "intfloat/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "quantization": "q8",
+      "weights_url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78/onnx/model_quantized.onnx",
+      "weights_bytes": 118308185,
+      "tokenizer_bytes": 17082730,
+      "total_approx_mb": 135.4,
+      "sha256": "pending_local_download_verification",
+      "license": "MIT",
+      "notes": "Verified MIT license. Opt-in per-device download in Web Worker; phone #diagnostics benchmark pending."
+    },
+    "bangla_sentiment": {
+      "status": "awaiting_developer_colab_upload",
+      "model_id": null,
+      "base_model": "csebuetnlp/banglabert_small",
+      "base_model_params": "13.7M",
+      "base_model_license": "CC BY-NC-SA 4.0 (non-commercial research purposes only)",
+      "training_dataset": "SentNoB (non-commercial personal/portfolio evaluation only; GitHub unlabeled, Kaggle CC BY-NC-SA 4.0, HF cc-by-nd-4.0)",
+      "quantization": "int8",
+      "expected_size_mb": "15 to 25 (fits 60 MB design target)",
+      "url": null,
+      "size_bytes": null,
+      "sha256": null,
+      "license": "Non-commercial personal/portfolio evaluation only (do not redistribute weights commercially)",
+      "notes": "Run ml/notebooks/bangla_sentiment_colab.ipynb, upload the exported ONNX folder to your own private/unlisted Hugging Face repo, then populate model_id, url, size_bytes, and sha256 here."
+    }
+  }
+}

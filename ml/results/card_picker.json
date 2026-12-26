@@ -1,0 +1,282 @@
+{
+  "model": "card_picker",
+  "couples": 200,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "warmup_observations": 20,
+  "prior_std": 1.5,
+  "regimes": {
+    "nominal": {
+      "30": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 6.5756,
+            "p10": 3.4665,
+            "p90": 9.9781
+          },
+          "answer_rate": {
+            "mean": 0.5543,
+            "p10": 0.3193,
+            "p90": 0.7916
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 8.3266,
+              "p10": 4.3766,
+              "p90": 12.7646
+            },
+            "answer_rate": {
+              "mean": 0.4959,
+              "p10": 0.2596,
+              "p90": 0.7405
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 8.1984,
+              "p10": 4.0502,
+              "p90": 12.8364
+            },
+            "answer_rate": {
+              "mean": 0.5002,
+              "p10": 0.2696,
+              "p90": 0.7577
+            },
+            "regret_result": "won"
+          }
+        }
+      },
+      "90": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 10.8281,
+            "p10": 6.0667,
+            "p90": 15.3945
+          },
+          "answer_rate": {
+            "mean": 0.6577,
+            "p10": 0.4116,
+            "p90": 0.8625
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 24.3173,
+              "p10": 12.0191,
+              "p90": 36.9167
+            },
+            "answer_rate": {
+              "mean": 0.5078,
+              "p10": 0.2767,
+              "p90": 0.7298
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 24.4169,
+              "p10": 12.0124,
+              "p90": 37.4151
+            },
+            "answer_rate": {
+              "mean": 0.5067,
+              "p10": 0.2735,
+              "p90": 0.74
+            },
+            "regret_result": "won"
+          }
+        }
+      },
+      "180": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 14.4485,
+            "p10": 8.2055,
+            "p90": 20.7971
+          },
+          "answer_rate": {
+            "mean": 0.7092,
+            "p10": 0.451,
+            "p90": 0.8991
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 53.4492,
+              "p10": 25.9425,
+              "p90": 82.3415
+            },
+            "answer_rate": {
+              "mean": 0.4926,
+              "p10": 0.2698,
+              "p90": 0.7317
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 53.564,
+              "p10": 25.6752,
+              "p90": 81.7914
+            },
+            "answer_rate": {
+              "mean": 0.4919,
+              "p10": 0.2671,
+              "p90": 0.7282
+            },
+            "regret_result": "won"
+          }
+        }
+      }
+    },
+    "prior_mismatch": {
+      "30": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 8.445,
+            "p10": 3.2852,
+            "p90": 13.6672
+          },
+          "answer_rate": {
+            "mean": 0.6202,
+            "p10": 0.3768,
+            "p90": 0.8719
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 11.4909,
+              "p10": 4.8989,
+              "p90": 17.8939
+            },
+            "answer_rate": {
+              "mean": 0.5187,
+              "p10": 0.2458,
+              "p90": 0.8021
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 11.2508,
+              "p10": 4.3627,
+              "p90": 18.2707
+            },
+            "answer_rate": {
+              "mean": 0.5267,
+              "p10": 0.2329,
+              "p90": 0.8223
+            },
+            "regret_result": "won"
+          }
+        }
+      },
+      "90": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 10.4323,
+            "p10": 4.737,
+            "p90": 16.0825
+          },
+          "answer_rate": {
+            "mean": 0.769,
+            "p10": 0.4848,
+            "p90": 0.9438
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 33.5698,
+              "p10": 14.4125,
+              "p90": 54.1899
+            },
+            "answer_rate": {
+              "mean": 0.5119,
+              "p10": 0.1863,
+              "p90": 0.807
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 33.7247,
+              "p10": 13.8338,
+              "p90": 54.7044
+            },
+            "answer_rate": {
+              "mean": 0.5102,
+              "p10": 0.1696,
+              "p90": 0.8025
+            },
+            "regret_result": "won"
+          }
+        }
+      },
+      "180": {
+        "couples": 200,
+        "model": {
+          "regret": {
+            "mean": 12.2345,
+            "p10": 7.1749,
+            "p90": 17.4138
+          },
+          "answer_rate": {
+            "mean": 0.8437,
+            "p10": 0.6609,
+            "p90": 0.9562
+          }
+        },
+        "baselines": {
+          "random": {
+            "regret": {
+              "mean": 76.7788,
+              "p10": 39.2295,
+              "p90": 110.909
+            },
+            "answer_rate": {
+              "mean": 0.4852,
+              "p10": 0.2407,
+              "p90": 0.7256
+            },
+            "regret_result": "won"
+          },
+          "round_robin": {
+            "regret": {
+              "mean": 77.6809,
+              "p10": 37.9008,
+              "p90": 116.0788
+            },
+            "answer_rate": {
+              "mean": 0.4802,
+              "p10": 0.2273,
+              "p90": 0.7273
+            },
+            "regret_result": "won"
+          }
+        }
+      }
+    }
+  }
+}

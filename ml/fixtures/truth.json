@@ -1,0 +1,478 @@
+{
+  "couples": [
+    {
+      "couple_id": "760c3770-e121-52ad-8b99-5c11645eee7e",
+      "partners": [
+        {
+          "baseline": {
+            "energy": 6.1515,
+            "mood": 5.5673,
+            "social_battery": 5.8268
+          },
+          "card_preferences": {
+            "c001": 0.5016,
+            "c002": 0.4451,
+            "d001": 0.3485,
+            "d002": 0.4487,
+            "p001": 0.7379,
+            "p002": 0.6911
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 0.8387,
+            "mood_amplitude": 0.7806,
+            "peak_day": 14.0,
+            "trough_day": 2.0
+          },
+          "cycle_length": {
+            "mean": 28.2796,
+            "spread": 1.7604,
+            "tail_shift": 5.8459,
+            "tail_weight": 0.0043
+          },
+          "forgetting_half_lives_days": {
+            "aq_01": 17.4632,
+            "aq_02": 14.1471,
+            "aq_03": 11.5772,
+            "aq_04": 7.8765,
+            "aq_05": 6.2491,
+            "aq_06": 17.579,
+            "aq_07": 11.225,
+            "aq_08": 5.6221,
+            "aq_09": 12.7289,
+            "aq_10": 14.8736,
+            "aq_11": 12.582,
+            "aq_12": 16.8422
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.14,
+            "low_mood_extra_missing": 0.15,
+            "sparse_block_missing_bonus": 0.0,
+            "sparse_block_prob": 0.0
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [
+              27,
+              29,
+              28,
+              28,
+              30
+            ],
+            "missing_rate": 0.1167,
+            "pulse_logged_days": 106,
+            "pulse_missed_days": 14
+          },
+          "person_id": "da421a78-cddb-5437-a0ea-2711ec6fe8bf",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -0.7365,
+              "acc_cafe_b": -0.1629,
+              "acc_dinner": 0.5988,
+              "acc_market": -0.2925,
+              "acc_museum": 0.0397,
+              "acc_park": -0.4821
+            },
+            "compass": {
+              "opt_cook": 0.2941,
+              "opt_drive": 0.5467,
+              "opt_movie": 0.3646,
+              "opt_read": 0.0284,
+              "opt_tea": 0.5811,
+              "opt_walk": -0.537
+            }
+          },
+          "tracks_cycle": true
+        },
+        {
+          "baseline": {
+            "energy": 5.4709,
+            "mood": 7.1382,
+            "social_battery": 5.868
+          },
+          "card_preferences": {
+            "c001": 0.6423,
+            "c002": 0.401,
+            "d001": 0.5638,
+            "d002": 0.342,
+            "p001": 0.6689,
+            "p002": 0.2979
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 0.0,
+            "mood_amplitude": 0.0,
+            "peak_day": 0.0,
+            "trough_day": 0.0
+          },
+          "cycle_length": null,
+          "forgetting_half_lives_days": {
+            "aq_01": 16.058,
+            "aq_02": 16.2715,
+            "aq_03": 10.6067,
+            "aq_04": 7.8367,
+            "aq_05": 4.0993,
+            "aq_06": 13.0401,
+            "aq_07": 14.0787,
+            "aq_08": 15.698,
+            "aq_09": 7.9463,
+            "aq_10": 7.0131,
+            "aq_11": 12.9506,
+            "aq_12": 15.2708
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.14,
+            "low_mood_extra_missing": 0.15,
+            "sparse_block_missing_bonus": 0.0,
+            "sparse_block_prob": 0.0
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [],
+            "missing_rate": 0.1583,
+            "pulse_logged_days": 101,
+            "pulse_missed_days": 19
+          },
+          "person_id": "4d532f2f-3c98-5ddd-8e8d-2f5567a5aed9",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -0.0983,
+              "acc_cafe_b": 0.0955,
+              "acc_dinner": -0.5063,
+              "acc_market": 0.8912,
+              "acc_museum": 0.5937,
+              "acc_park": 0.0356
+            },
+            "compass": {
+              "opt_cook": -0.6832,
+              "opt_drive": -0.9448,
+              "opt_movie": -1.2274,
+              "opt_read": -0.072,
+              "opt_tea": 0.109,
+              "opt_walk": 0.1675
+            }
+          },
+          "tracks_cycle": false
+        }
+      ],
+      "preset": "regular",
+      "synthetic_only": true
+    },
+    {
+      "couple_id": "16248e0a-8172-51f0-8f3e-e316f2382aa2",
+      "partners": [
+        {
+          "baseline": {
+            "energy": 5.5696,
+            "mood": 6.6954,
+            "social_battery": 4.6104
+          },
+          "card_preferences": {
+            "c001": 0.5291,
+            "c002": 0.4402,
+            "d001": 0.3478,
+            "d002": 0.551,
+            "p001": 0.5476,
+            "p002": 0.8929
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 1.4792,
+            "mood_amplitude": 0.8972,
+            "peak_day": 14.0,
+            "trough_day": 2.0
+          },
+          "cycle_length": {
+            "mean": 31.9294,
+            "spread": 5.9926,
+            "tail_shift": 10.5629,
+            "tail_weight": 0.1376
+          },
+          "forgetting_half_lives_days": {
+            "aq_01": 12.2165,
+            "aq_02": 6.7816,
+            "aq_03": 19.6188,
+            "aq_04": 5.2742,
+            "aq_05": 8.4662,
+            "aq_06": 6.5777,
+            "aq_07": 7.4075,
+            "aq_08": 14.5582,
+            "aq_09": 4.1664,
+            "aq_10": 13.5475,
+            "aq_11": 11.8576,
+            "aq_12": 3.8146
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.2,
+            "low_mood_extra_missing": 0.2,
+            "sparse_block_missing_bonus": 0.25,
+            "sparse_block_prob": 0.015
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [
+              28,
+              35,
+              22,
+              32,
+              32
+            ],
+            "missing_rate": 0.2167,
+            "pulse_logged_days": 94,
+            "pulse_missed_days": 26
+          },
+          "person_id": "dbef7d48-fc98-51fb-8ec3-4f133c9dd2a4",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -0.299,
+              "acc_cafe_b": 0.4148,
+              "acc_dinner": 0.7752,
+              "acc_market": -0.5528,
+              "acc_museum": -0.2253,
+              "acc_park": 0.2511
+            },
+            "compass": {
+              "opt_cook": -0.3428,
+              "opt_drive": 1.348,
+              "opt_movie": -0.3096,
+              "opt_read": -0.045,
+              "opt_tea": 0.6939,
+              "opt_walk": -0.441
+            }
+          },
+          "tracks_cycle": true
+        },
+        {
+          "baseline": {
+            "energy": 6.5562,
+            "mood": 5.2137,
+            "social_battery": 4.5714
+          },
+          "card_preferences": {
+            "c001": 0.7231,
+            "c002": 0.6306,
+            "d001": 0.38,
+            "d002": 0.2969,
+            "p001": 0.7182,
+            "p002": 0.189
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 0.0,
+            "mood_amplitude": 0.0,
+            "peak_day": 0.0,
+            "trough_day": 0.0
+          },
+          "cycle_length": null,
+          "forgetting_half_lives_days": {
+            "aq_01": 4.029,
+            "aq_02": 12.1228,
+            "aq_03": 9.0763,
+            "aq_04": 11.1224,
+            "aq_05": 15.6298,
+            "aq_06": 3.1032,
+            "aq_07": 13.748,
+            "aq_08": 17.9205,
+            "aq_09": 18.1114,
+            "aq_10": 11.6518,
+            "aq_11": 14.014,
+            "aq_12": 5.6457
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.2,
+            "low_mood_extra_missing": 0.2,
+            "sparse_block_missing_bonus": 0.25,
+            "sparse_block_prob": 0.015
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [],
+            "missing_rate": 0.2,
+            "pulse_logged_days": 96,
+            "pulse_missed_days": 24
+          },
+          "person_id": "b0ed1264-989e-5d74-810d-c77e84294dec",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -1.1805,
+              "acc_cafe_b": 1.0712,
+              "acc_dinner": 2.7874,
+              "acc_market": 1.0416,
+              "acc_museum": -1.1185,
+              "acc_park": 0.1406
+            },
+            "compass": {
+              "opt_cook": 0.2997,
+              "opt_drive": 1.3057,
+              "opt_movie": -1.9688,
+              "opt_read": -0.3613,
+              "opt_tea": -0.0746,
+              "opt_walk": 0.5085
+            }
+          },
+          "tracks_cycle": false
+        }
+      ],
+      "preset": "high_variance",
+      "synthetic_only": true
+    },
+    {
+      "couple_id": "549326b4-083a-5d6b-8171-1270e2b2603e",
+      "partners": [
+        {
+          "baseline": {
+            "energy": 6.297,
+            "mood": 6.1336,
+            "social_battery": 5.7774
+          },
+          "card_preferences": {
+            "c001": 0.578,
+            "c002": 0.5141,
+            "d001": 0.3919,
+            "d002": 0.654,
+            "p001": 0.2814,
+            "p002": 0.6177
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 0.7653,
+            "mood_amplitude": 0.8216,
+            "peak_day": 14.0,
+            "trough_day": 2.0
+          },
+          "cycle_length": {
+            "mean": 29.7694,
+            "spread": 2.724,
+            "tail_shift": 7.3113,
+            "tail_weight": 0.0329
+          },
+          "forgetting_half_lives_days": {
+            "aq_01": 9.26,
+            "aq_02": 8.0211,
+            "aq_03": 12.7166,
+            "aq_04": 9.3218,
+            "aq_05": 6.427,
+            "aq_06": 7.1039,
+            "aq_07": 8.753,
+            "aq_08": 8.2474,
+            "aq_09": 9.5551,
+            "aq_10": 4.6142,
+            "aq_11": 15.6467,
+            "aq_12": 4.3743
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.48,
+            "low_mood_extra_missing": 0.22,
+            "sparse_block_missing_bonus": 0.35,
+            "sparse_block_prob": 0.04
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [
+              33,
+              30,
+              27,
+              30
+            ],
+            "missing_rate": 0.7083,
+            "pulse_logged_days": 35,
+            "pulse_missed_days": 85
+          },
+          "person_id": "0cc64f32-de20-5d56-bb27-d5007424279d",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -0.5188,
+              "acc_cafe_b": 0.2664,
+              "acc_dinner": -1.439,
+              "acc_market": 2.1304,
+              "acc_museum": 1.5214,
+              "acc_park": 0.0717
+            },
+            "compass": {
+              "opt_cook": -0.2566,
+              "opt_drive": -1.4116,
+              "opt_movie": -0.1025,
+              "opt_read": 0.6797,
+              "opt_tea": 0.349,
+              "opt_walk": -0.3398
+            }
+          },
+          "tracks_cycle": true
+        },
+        {
+          "baseline": {
+            "energy": 6.5773,
+            "mood": 5.7621,
+            "social_battery": 6.0437
+          },
+          "card_preferences": {
+            "c001": 0.5448,
+            "c002": 0.4537,
+            "d001": 0.677,
+            "d002": 0.7249,
+            "p001": 0.4767,
+            "p002": 0.3283
+          },
+          "change_points": [],
+          "cycle_effects": {
+            "energy_amplitude": 0.0,
+            "mood_amplitude": 0.0,
+            "peak_day": 0.0,
+            "trough_day": 0.0
+          },
+          "cycle_length": null,
+          "forgetting_half_lives_days": {
+            "aq_01": 9.7779,
+            "aq_02": 9.5655,
+            "aq_03": 8.0197,
+            "aq_04": 9.5519,
+            "aq_05": 9.0385,
+            "aq_06": 10.9123,
+            "aq_07": 8.1224,
+            "aq_08": 11.6162,
+            "aq_09": 8.9301,
+            "aq_10": 12.2917,
+            "aq_11": 13.3379,
+            "aq_12": 7.9509
+          },
+          "missing_log_rates": {
+            "base_missing_prob": 0.48,
+            "low_mood_extra_missing": 0.22,
+            "sparse_block_missing_bonus": 0.35,
+            "sparse_block_prob": 0.04
+          },
+          "observed_summary": {
+            "cycle_lengths_sampled": [],
+            "missing_rate": 0.5417,
+            "pulse_logged_days": 55,
+            "pulse_missed_days": 65
+          },
+          "person_id": "fb5e5f24-f6ab-56cc-9556-df58081accd3",
+          "preference_utilities": {
+            "accord": {
+              "acc_cafe_a": -0.0376,
+              "acc_cafe_b": -0.1163,
+              "acc_dinner": 0.5591,
+              "acc_market": 0.0985,
+              "acc_museum": -0.3028,
+              "acc_park": -0.6433
+            },
+            "compass": {
+              "opt_cook": 0.7409,
+              "opt_drive": 1.8397,
+              "opt_movie": -1.1565,
+              "opt_read": 0.0299,
+              "opt_tea": 0.2622,
+              "opt_walk": 0.3923
+            }
+          },
+          "tracks_cycle": false
+        }
+      ],
+      "preset": "sparse_logging",
+      "synthetic_only": true
+    }
+  ],
+  "couples_count": 3,
+  "days": 120,
+  "preset_mode": "all",
+  "schema_version": 1,
+  "seed": 1,
+  "start_date": "2025-01-01",
+  "synthetic_only": true
+}

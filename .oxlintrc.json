@@ -1,0 +1,142 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../auth",
+                  "../auth/*",
+                  "../home",
+                  "../home/*",
+                  "../story",
+                  "../story/*",
+                  "../together",
+                  "../together/*",
+                  "../care",
+                  "../care/*",
+                  "../us",
+                  "../us/*",
+                  "../events",
+                  "../events/*",
+                  "../insights",
+                  "../insights/*",
+                  "../../auth",
+                  "../../auth/*",
+                  "../../home",
+                  "../../home/*",
+                  "../../story",
+                  "../../story/*",
+                  "../../together",
+                  "../../together/*",
+                  "../../care",
+                  "../../care/*",
+                  "../../us",
+                  "../../us/*",
+                  "../../events",
+                  "../../events/*",
+                  "../../insights",
+                  "../../insights/*",
+                  "../../../auth",
+                  "../../../auth/*",
+                  "../../../home",
+                  "../../../home/*",
+                  "../../../story",
+                  "../../../story/*",
+                  "../../../together",
+                  "../../../together/*",
+                  "../../../care",
+                  "../../../care/*",
+                  "../../../us",
+                  "../../../us/*",
+                  "../../../events",
+                  "../../../events/*",
+                  "../../../insights",
+                  "../../../insights/*",
+                  "../library",
+                  "../library/*",
+                  "../../library",
+                  "../../library/*",
+                  "../../../library",
+                  "../../../library/*",
+                  "**/features/auth",
+                  "**/features/auth/*",
+                  "**/features/home",
+                  "**/features/home/*",
+                  "**/features/story",
+                  "**/features/story/*",
+                  "**/features/together",
+                  "**/features/together/*",
+                  "**/features/care",
+                  "**/features/care/*",
+                  "**/features/us",
+                  "**/features/us/*",
+                  "**/features/events",
+                  "**/features/events/*",
+                  "**/features/insights",
+                  "**/features/insights/*",
+                  "**/features/library",
+                  "**/features/library/*",
+                  "../demo",
+                  "../demo/*",
+                  "../../demo",
+                  "../../demo/*",
+                  "../../../demo",
+                  "../../../demo/*",
+                  "**/features/demo",
+                  "**/features/demo/*",
+                  "../evaluation",
+                  "../evaluation/*",
+                  "../../evaluation",
+                  "../../evaluation/*",
+                  "../../../evaluation",
+                  "../../../evaluation/*",
+                  "**/features/evaluation",
+                  "**/features/evaluation/*",
+                  "../repair",
+                  "../repair/*",
+                  "../../repair",
+                  "../../repair/*"
+                ],
+                "message": "Features may not import from each other or from Repair. Import only from src/lib, src/data, src/types, src/ui, or src/features/couple."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**", "src/data/**", "src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../features/story/repair",
+                  "../features/story/repair/*",
+                  "../../features/story/repair",
+                  "../../features/story/repair/*",
+                  "**/story/repair",
+                  "**/story/repair/*"
+                ],
+                "message": "Repair is quarantined. Only src/features/story/StoryTab.tsx and src/App.tsx may mount Repair views."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

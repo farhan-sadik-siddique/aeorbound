@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Aeorbound">
+  <rect width="512" height="512" rx="112" fill="#0B0D10" />
+  <g fill="none" stroke-linecap="round">
+    <path d="M 299.5 316.4 A 108 108 0 1 1 299.5 195.6" stroke="#ECE6DA" stroke-width="38" />
+    <path d="M 317.0 362.9 A 108 108 0 0 1 212.5 316.4" stroke="#0B0D10" stroke-width="58" />
+    <path d="M 212.5 195.6 A 108 108 0 1 1 212.5 316.4" stroke="#B08D57" stroke-width="38" />
+    <path d="M 195.0 149.1 A 108 108 0 0 1 299.5 195.6" stroke="#0B0D10" stroke-width="58" />
+    <path d="M 195.0 149.1 A 108 108 0 0 1 299.5 195.6" stroke="#ECE6DA" stroke-width="38" />
+  </g>
+</svg>

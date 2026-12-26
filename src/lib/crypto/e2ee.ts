@@ -1,0 +1,300 @@
+import { base64ToBytes, bytesToBase64, bytesToHex, randomBytes, utf8Decode, utf8Encode } from './encoding';
+
+export const ENC_VERSION = 1;
+
+export interface EncryptedVaultPayload {
+  ciphertext: string; // base64
+  nonce: string; // base64, 12 bytes
+  enc_version: number;
+}
+
+export interface LetterKeyEnvelope {
+  ephemeralPublicJwk: JsonWebKey;
+  nonce: string; // base64, 12 bytes
+  wrappedCek: string; // base64 AES-256-GCM wrapped 32-byte CEK
+  enc_version: number;
+}
+
+export interface EncryptedLetterPayload {
+  ciphertext: string; // base64
+  nonce: string; // base64, 12 bytes
+  enc_version: number;
+  recipient_envelope: LetterKeyEnvelope;
+  sender_envelope: LetterKeyEnvelope;
+}
+
+export interface VaultItemPlaintext {
+  title: string;
+  link: string | null;
+  budget: string | null;
+  occasion: string | null;
+  notes: string | null;
+}
+
+export interface LetterPlaintext {
+  title: string;
+  body: string;
+}
+
+export function buildVaultItemAad(params: {
+  itemId: string;
+  ownerId: string;
+  encVersion: number;
+}): Uint8Array<ArrayBuffer> {
+  return utf8Encode(`aeorbound:vault_items:v${params.encVersion}:${params.itemId}:${params.ownerId}`);
+}
+
+export function buildLetterAad(params: {
+  letterId: string;
+  senderId: string;
+  recipientId: string;
+  unlockDate: string;
+  encVersion: number;
+  role: 'content' | 'recipient' | 'sender';
+}): Uint8Array<ArrayBuffer> {
+  return utf8Encode(
+    `aeorbound:sealed_letters:v${params.encVersion}:${params.role}:${params.letterId}:${params.senderId}:${params.recipientId}:${params.unlockDate}`
+  );
+}
+
+export async function encryptVaultItem(
+  vaultKey: CryptoKey,
+  plaintext: VaultItemPlaintext,
+  meta: { itemId: string; ownerId: string; encVersion?: number }
+): Promise<EncryptedVaultPayload> {
+  const encVersion = meta.encVersion ?? ENC_VERSION;
+  if (encVersion !== ENC_VERSION) {
+    throw new Error(`Unsupported vault encryption version: ${encVersion}`);
+  }
+  const nonce = randomBytes(12);
+  const aad = buildVaultItemAad({ itemId: meta.itemId, ownerId: meta.ownerId, encVersion });
+  const ct = new Uint8Array(
+    await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: nonce, additionalData: aad },
+      vaultKey,
+      utf8Encode(JSON.stringify(plaintext))
+    )
+  );
+  return {
+    ciphertext: bytesToBase64(ct),
+    nonce: bytesToBase64(nonce),
+    enc_version: encVersion,
+  };
+}
+
+export async function decryptVaultItem(
+  vaultKey: CryptoKey,
+  payload: EncryptedVaultPayload,
+  meta: { itemId: string; ownerId: string }
+): Promise<VaultItemPlaintext> {
+  if (payload.enc_version !== ENC_VERSION) {
+    throw new Error(`Unsupported vault encryption version: ${payload.enc_version}`);
+  }
+  const aad = buildVaultItemAad({
+    itemId: meta.itemId,
+    ownerId: meta.ownerId,
+    encVersion: payload.enc_version,
+  });
+  const pt = new Uint8Array(
+    await globalThis.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: base64ToBytes(payload.nonce), additionalData: aad },
+      vaultKey,
+      base64ToBytes(payload.ciphertext)
+    )
+  );
+  return JSON.parse(utf8Decode(pt)) as VaultItemPlaintext;
+}
+
+async function wrapCekForPublicKey(
+  rawCek: Uint8Array<ArrayBuffer>,
+  recipientPublicJwk: JsonWebKey,
+  aad: Uint8Array<ArrayBuffer>,
+  encVersion: number
+): Promise<LetterKeyEnvelope> {
+  const ephemeral = await globalThis.crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits']
+  );
+  const recipientKey = await globalThis.crypto.subtle.importKey(
+    'jwk',
+    recipientPublicJwk,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    []
+  );
+  const sharedBits = await globalThis.crypto.subtle.deriveBits(
+    { name: 'ECDH', public: recipientKey },
+    ephemeral.privateKey,
+    256
+  );
+  const hkdfKey = await globalThis.crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, [
+    'deriveKey',
+  ]);
+  const wrapKey = await globalThis.crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      salt: new Uint8Array(new ArrayBuffer(16)),
+      hash: 'SHA-256',
+      info: aad,
+    },
+    hkdfKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt']
+  );
+  const nonce = randomBytes(12);
+  const wrapped = new Uint8Array(
+    await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: nonce, additionalData: aad },
+      wrapKey,
+      rawCek
+    )
+  );
+  const ephemeralPublicJwk = await globalThis.crypto.subtle.exportKey('jwk', ephemeral.publicKey);
+  return {
+    ephemeralPublicJwk,
+    nonce: bytesToBase64(nonce),
+    wrappedCek: bytesToBase64(wrapped),
+    enc_version: encVersion,
+  };
+}
+
+async function unwrapCekWithPrivateKey(
+  envelope: LetterKeyEnvelope,
+  privateKey: CryptoKey,
+  aad: Uint8Array<ArrayBuffer>
+): Promise<CryptoKey> {
+  if (envelope.enc_version !== ENC_VERSION) {
+    throw new Error(`Unsupported letter envelope version: ${envelope.enc_version}`);
+  }
+  const ephemeralPublic = await globalThis.crypto.subtle.importKey(
+    'jwk',
+    envelope.ephemeralPublicJwk,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    []
+  );
+  const sharedBits = await globalThis.crypto.subtle.deriveBits(
+    { name: 'ECDH', public: ephemeralPublic },
+    privateKey,
+    256
+  );
+  const hkdfKey = await globalThis.crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, [
+    'deriveKey',
+  ]);
+  const wrapKey = await globalThis.crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      salt: new Uint8Array(new ArrayBuffer(16)),
+      hash: 'SHA-256',
+      info: aad,
+    },
+    hkdfKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  );
+  const rawCek = await globalThis.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(envelope.nonce), additionalData: aad },
+    wrapKey,
+    base64ToBytes(envelope.wrappedCek)
+  );
+  return globalThis.crypto.subtle.importKey('raw', rawCek, { name: 'AES-GCM', length: 256 }, false, [
+    'decrypt',
+  ]);
+}
+
+export async function encryptLetterDualCopy(
+  plaintext: LetterPlaintext,
+  meta: {
+    letterId: string;
+    senderId: string;
+    recipientId: string;
+    unlockDate: string;
+    senderPublicJwk: JsonWebKey;
+    recipientPublicJwk: JsonWebKey;
+    encVersion?: number;
+  }
+): Promise<EncryptedLetterPayload> {
+  const encVersion = meta.encVersion ?? ENC_VERSION;
+  if (encVersion !== ENC_VERSION) {
+    throw new Error(`Unsupported letter encryption version: ${encVersion}`);
+  }
+  const cek = await globalThis.crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, [
+    'encrypt',
+  ]);
+  const rawCek = new Uint8Array(await globalThis.crypto.subtle.exportKey('raw', cek));
+
+  const contentNonce = randomBytes(12);
+  const contentAad = buildLetterAad({ ...meta, encVersion, role: 'content' });
+  const ct = new Uint8Array(
+    await globalThis.crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: contentNonce, additionalData: contentAad },
+      cek,
+      utf8Encode(JSON.stringify(plaintext))
+    )
+  );
+
+  const recipientAad = buildLetterAad({ ...meta, encVersion, role: 'recipient' });
+  const senderAad = buildLetterAad({ ...meta, encVersion, role: 'sender' });
+
+  const [recipientEnvelope, senderEnvelope] = await Promise.all([
+    wrapCekForPublicKey(rawCek, meta.recipientPublicJwk, recipientAad, encVersion),
+    wrapCekForPublicKey(rawCek, meta.senderPublicJwk, senderAad, encVersion),
+  ]);
+
+  return {
+    ciphertext: bytesToBase64(ct),
+    nonce: bytesToBase64(contentNonce),
+    enc_version: encVersion,
+    recipient_envelope: recipientEnvelope,
+    sender_envelope: senderEnvelope,
+  };
+}
+
+export async function decryptLetter(
+  payload: EncryptedLetterPayload,
+  privateKey: CryptoKey,
+  role: 'recipient' | 'sender',
+  meta: {
+    letterId: string;
+    senderId: string;
+    recipientId: string;
+    unlockDate: string;
+  }
+): Promise<LetterPlaintext> {
+  if (payload.enc_version !== ENC_VERSION) {
+    throw new Error(`Unsupported letter encryption version: ${payload.enc_version}`);
+  }
+  const envelope = role === 'recipient' ? payload.recipient_envelope : payload.sender_envelope;
+  const envAad = buildLetterAad({ ...meta, encVersion: payload.enc_version, role });
+  const cek = await unwrapCekWithPrivateKey(envelope, privateKey, envAad);
+  const contentAad = buildLetterAad({ ...meta, encVersion: payload.enc_version, role: 'content' });
+  const pt = new Uint8Array(
+    await globalThis.crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: base64ToBytes(payload.nonce), additionalData: contentAad },
+      cek,
+      base64ToBytes(payload.ciphertext)
+    )
+  );
+  return JSON.parse(utf8Decode(pt)) as LetterPlaintext;
+}
+
+/**
+ * Deterministic short safety-number fingerprint of an ECDH P-256 public key
+ * for in-person comparison between partners.
+ */
+export async function computeSafetyNumber(publicKeyJwk: JsonWebKey): Promise<string> {
+  const canonical = JSON.stringify({
+    crv: publicKeyJwk.crv ?? '',
+    kty: publicKeyJwk.kty ?? '',
+    x: publicKeyJwk.x ?? '',
+    y: publicKeyJwk.y ?? '',
+  });
+  const digest = new Uint8Array(
+    await globalThis.crypto.subtle.digest('SHA-256', utf8Encode(canonical))
+  );
+  const hex = bytesToHex(digest.slice(0, 10)).toUpperCase();
+  return hex.match(/.{1,4}/g)?.join(' ') ?? hex;
+}

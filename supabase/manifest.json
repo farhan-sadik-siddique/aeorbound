@@ -1,0 +1,49 @@
+{
+  "description": "Ordered production SQL replay manifest for local Supabase CI (Stage 2.9.2). Historical pre-v2.0 script supabase/pass2.sql is intentionally excluded because it granted blanket privileges superseded by supabase/v2_0_foundation.sql.",
+  "excluded": [
+    {
+      "file": "supabase/pass2.sql",
+      "reason": "Historical pre-v2.0 setup script granting blanket privileges on all tables/functions; superseded by supabase/v2_0_foundation.sql."
+    }
+  ],
+  "migrations": [
+    "supabase/royal.sql",
+    "supabase/v2_0_foundation.sql",
+    "supabase/v2_0_scale_1_10.sql",
+    "supabase/v2_1_events.sql",
+    "supabase/v2_1_quality.sql",
+    "supabase/v2_2_accord.sql",
+    "supabase/v2_2_attunement.sql",
+    "supabase/v2_2_horizons.sql",
+    "supabase/v2_3_timeline.sql",
+    "supabase/v2_3_rituals.sql",
+    "supabase/v2_3_repair.sql",
+    "supabase/v2_3_reviews.sql",
+    "supabase/v2_5_search.sql",
+    "supabase/v2_5_1_hardening.sql",
+    "supabase/v2_6_crdt.sql",
+    "supabase/v2_6_encryption.sql",
+    "supabase/v2_7_i18n.sql",
+    "supabase/v2_8_push.sql"
+  ],
+  "tests": [
+    "supabase/tests/v2_0_foundation_test.sql",
+    "supabase/tests/v2_0_scale_1_10_test.sql",
+    "supabase/tests/v2_1_events_test.sql",
+    "supabase/tests/v2_1_quality_test.sql",
+    "supabase/tests/v2_2_accord_test.sql",
+    "supabase/tests/v2_2_attunement_test.sql",
+    "supabase/tests/v2_2_horizons_test.sql",
+    "supabase/tests/v2_3_timeline_test.sql",
+    "supabase/tests/v2_3_rituals_test.sql",
+    "supabase/tests/v2_3_repair_test.sql",
+    "supabase/tests/v2_3_reviews_test.sql",
+    "supabase/tests/v2_3_isolation_test.sql",
+    "supabase/tests/v2_5_search_test.sql",
+    "supabase/tests/v2_5_1_hardening_test.sql",
+    "supabase/tests/v2_6_crdt_test.sql",
+    "supabase/tests/v2_6_encryption_test.sql",
+    "supabase/tests/v2_7_i18n_test.sql",
+    "supabase/tests/v2_8_push_test.sql"
+  ]
+}

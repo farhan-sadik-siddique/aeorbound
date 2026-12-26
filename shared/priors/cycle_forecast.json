@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "model": "cycle_forecast",
+  "sources": [
+    {
+      "citation": "Bull, J. R., Rowland, S. P., Scherwitzl, E. B., Scherwitzl, R., Danielsson, K. G., & Harper, J. (2019). Real-world menstrual cycle characteristics of more than 600,000 menstrual cycles. npj Digital Medicine, 2, 83.",
+      "doi": "10.1038/s41746-019-0152-7",
+      "pmc": "PMC6710244",
+      "table": "Table 2 (All cycles row: n = 124,646 users, 612,613 cycles)",
+      "reported_values": {
+        "cycle_length_mean_days": 29.3,
+        "cycle_length_sd_days": 5.2,
+        "per_user_variation_mean_days": 2.6,
+        "per_user_variation_sd_days": 2.5
+      }
+    }
+  ],
+  "priors": {
+    "mu_mean": 29.3,
+    "mu_sd": 5.2,
+    "mu_sd_note": "Conservative prior using total cycle-length SD (5.2 days) directly from Bull et al. (2019) Table 2.",
+    "log_sigma_mean": 0.9555,
+    "log_sigma_mean_note": "ln(2.6) anchored to mean per-user cycle length variation (2.6 days) from Bull et al. (2019) Table 2.",
+    "log_sigma_sd": 0.65,
+    "log_sigma_sd_note": "Design choice: spans roughly 0.7 to 9.5 days at plus/minus 2 SD to represent both steady and variable cycles.",
+    "student_t_df": 4.0,
+    "student_t_df_note": "Design choice: heavy-tailed Student-t likelihood (nu = 4) accommodates occasional long gaps and skipped logs."
+  },
+  "grid": {
+    "mu_min": 18.0,
+    "mu_max": 48.0,
+    "mu_steps": 61,
+    "log_sigma_min": -0.2,
+    "log_sigma_max": 2.4,
+    "log_sigma_steps": 40
+  },
+  "forecast": {
+    "interval_mass": 0.8,
+    "min_day": 14,
+    "max_day": 70
+  }
+}

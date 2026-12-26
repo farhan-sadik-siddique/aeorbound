@@ -1,0 +1,328 @@
+{
+  "model": "cycle_forecast",
+  "couples_per_preset": 12,
+  "seeds": [
+    1,
+    2
+  ],
+  "days": 365,
+  "n_forecasts_total": 1389,
+  "overall": {
+    "model": {
+      "mae": 4.3624,
+      "coverage_80": 0.82,
+      "mean_width": 10.6165,
+      "crps": 3.5149
+    },
+    "baselines": {
+      "last_cycle": {
+        "mae": 5.9467,
+        "coverage_80": 0.7415,
+        "mean_width": 15.9463,
+        "mae_result": "won",
+        "coverage_error_result": "won"
+      },
+      "mean_last_3": {
+        "mae": 5.2761,
+        "coverage_80": 0.7387,
+        "mean_width": 13.5486,
+        "mae_result": "won",
+        "coverage_error_result": "won"
+      },
+      "median_last_5": {
+        "mae": 4.5947,
+        "coverage_80": 0.766,
+        "mean_width": 12.6724,
+        "mae_result": "won",
+        "coverage_error_result": "tied"
+      },
+      "population_mean": {
+        "mae": 4.8765,
+        "coverage_80": 0.7696,
+        "mean_width": 12.3473,
+        "mae_result": "won",
+        "coverage_error_result": "tied"
+      }
+    }
+  },
+  "by_observed_cycles": {
+    "1": {
+      "n": 144,
+      "mae": 5.5006,
+      "coverage_80": 0.8125,
+      "mean_width": 12.7039,
+      "crps": 4.3955
+    },
+    "2": {
+      "n": 144,
+      "mae": 4.4638,
+      "coverage_80": 0.8264,
+      "mean_width": 12.0506,
+      "crps": 3.4749
+    },
+    "3": {
+      "n": 144,
+      "mae": 5.0381,
+      "coverage_80": 0.8194,
+      "mean_width": 11.6936,
+      "crps": 4.0688
+    },
+    "4": {
+      "n": 144,
+      "mae": 5.7696,
+      "coverage_80": 0.7778,
+      "mean_width": 11.6169,
+      "crps": 4.5566
+    },
+    "5": {
+      "n": 143,
+      "mae": 3.7335,
+      "coverage_80": 0.8671,
+      "mean_width": 11.8477,
+      "crps": 2.9548
+    },
+    "6": {
+      "n": 670,
+      "mae": 3.7825,
+      "coverage_80": 0.8194,
+      "mean_width": 9.1504,
+      "crps": 3.1109
+    }
+  },
+  "by_preset": {
+    "regular": {
+      "n_forecasts": 251,
+      "model": {
+        "mae": 2.8554,
+        "coverage_80": 0.8845,
+        "mean_width": 7.6752,
+        "crps": 2.4567
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 3.996,
+          "coverage_80": 0.7888,
+          "mean_width": 11.4025,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "mean_last_3": {
+          "mae": 3.8665,
+          "coverage_80": 0.7371,
+          "mean_width": 9.9661,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "median_last_5": {
+          "mae": 3.0797,
+          "coverage_80": 0.7968,
+          "mean_width": 9.4383,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "population_mean": {
+          "mae": 3.0681,
+          "coverage_80": 0.8327,
+          "mean_width": 8.9128,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        }
+      }
+    },
+    "high_variance": {
+      "n_forecasts": 223,
+      "model": {
+        "mae": 7.1519,
+        "coverage_80": 0.713,
+        "mean_width": 15.4336,
+        "crps": 5.6421
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 9.7892,
+          "coverage_80": 0.6637,
+          "mean_width": 24.2315,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        },
+        "mean_last_3": {
+          "mae": 8.7197,
+          "coverage_80": 0.6726,
+          "mean_width": 20.6656,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        },
+        "median_last_5": {
+          "mae": 7.7399,
+          "coverage_80": 0.6906,
+          "mean_width": 19.6485,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        },
+        "population_mean": {
+          "mae": 7.1188,
+          "coverage_80": 0.7354,
+          "mean_width": 17.2882,
+          "mae_vs_model": "tied",
+          "coverage_closeness_vs_model": "lost"
+        }
+      }
+    },
+    "sparse_logging": {
+      "n_forecasts": 257,
+      "model": {
+        "mae": 2.8181,
+        "coverage_80": 0.8521,
+        "mean_width": 8.7282,
+        "crps": 2.2278
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 3.9728,
+          "coverage_80": 0.8171,
+          "mean_width": 13.7526,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "mean_last_3": {
+          "mae": 3.4144,
+          "coverage_80": 0.8366,
+          "mean_width": 10.783,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "tied"
+        },
+        "median_last_5": {
+          "mae": 2.9455,
+          "coverage_80": 0.8366,
+          "mean_width": 9.509,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "tied"
+        },
+        "population_mean": {
+          "mae": 2.8541,
+          "coverage_80": 0.8171,
+          "mean_width": 9.0297,
+          "mae_vs_model": "tied",
+          "coverage_closeness_vs_model": "lost"
+        }
+      }
+    },
+    "habit_change": {
+      "n_forecasts": 249,
+      "model": {
+        "mae": 2.84,
+        "coverage_80": 0.8675,
+        "mean_width": 7.6041,
+        "crps": 2.4147
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 4.2329,
+          "coverage_80": 0.7711,
+          "mean_width": 12.0499,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "mean_last_3": {
+          "mae": 3.5716,
+          "coverage_80": 0.747,
+          "mean_width": 9.9412,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "tied"
+        },
+        "median_last_5": {
+          "mae": 3.0161,
+          "coverage_80": 0.7751,
+          "mean_width": 9.0427,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "population_mean": {
+          "mae": 3.0092,
+          "coverage_80": 0.8072,
+          "mean_width": 8.0587,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        }
+      }
+    },
+    "null_effects": {
+      "n_forecasts": 257,
+      "model": {
+        "mae": 2.407,
+        "coverage_80": 0.9066,
+        "mean_width": 7.9948,
+        "crps": 2.0121
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 3.4786,
+          "coverage_80": 0.7899,
+          "mean_width": 12.1199,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "mean_last_3": {
+          "mae": 3.3054,
+          "coverage_80": 0.8016,
+          "mean_width": 10.6113,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "median_last_5": {
+          "mae": 2.4844,
+          "coverage_80": 0.8366,
+          "mean_width": 10.0888,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        },
+        "population_mean": {
+          "mae": 2.5335,
+          "coverage_80": 0.821,
+          "mean_width": 9.4222,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "lost"
+        }
+      }
+    },
+    "prior_mismatch": {
+      "n_forecasts": 152,
+      "model": {
+        "mae": 11.1695,
+        "coverage_80": 0.5921,
+        "mean_width": 20.967,
+        "crps": 8.6613
+      },
+      "baselines": {
+        "last_cycle": {
+          "mae": 13.8487,
+          "coverage_80": 0.5197,
+          "mean_width": 27.8554,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        },
+        "mean_last_3": {
+          "mae": 11.8235,
+          "coverage_80": 0.5526,
+          "mean_width": 24.5752,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        },
+        "median_last_5": {
+          "mae": 11.4243,
+          "coverage_80": 0.5724,
+          "mean_width": 23.441,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "tied"
+        },
+        "population_mean": {
+          "mae": 15.0132,
+          "coverage_80": 0.4868,
+          "mean_width": 28.3507,
+          "mae_vs_model": "won",
+          "coverage_closeness_vs_model": "won"
+        }
+      }
+    }
+  }
+}

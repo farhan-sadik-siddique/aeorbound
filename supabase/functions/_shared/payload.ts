@@ -1,0 +1,134 @@
+export type PushNotificationKind =
+  | 'signal'
+  | 'letter_unlock'
+  | 'daily_answer'
+  | 'repair_revisit';
+
+export interface PushLockScreenPayload {
+  title: 'Aeorbound';
+  body: string;
+  tag: PushNotificationKind;
+}
+
+export const DEFAULT_PUSH_TITLE = 'Aeorbound' as const;
+export const DEFAULT_PRIVATE_PUSH_BODY = 'You have something new';
+
+const GENERIC_DETAIL_BODY: Record<PushNotificationKind, string> = {
+  signal: 'You received a signal.',
+  letter_unlock: 'A letter is ready to open.',
+  daily_answer: 'Your partner answered the question.',
+  repair_revisit: 'A revisit day is here.',
+};
+
+export function isValidPushKind(value: unknown): value is PushNotificationKind {
+  return (
+    value === 'signal' ||
+    value === 'letter_unlock' ||
+    value === 'daily_answer' ||
+    value === 'repair_revisit'
+  );
+}
+
+export function isAllowedPushEndpoint(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function shouldPrunePushStatus(httpStatus: number): boolean {
+  return httpStatus === 404 || httpStatus === 410;
+}
+
+/**
+ * Builds a strictly private lock-screen payload.
+ * Never embeds partner names, message text, letter titles/bodies, or Repair text.
+ */
+export function buildPushPayload(
+  kind: PushNotificationKind,
+  showDetails: boolean
+): PushLockScreenPayload {
+  return {
+    title: DEFAULT_PUSH_TITLE,
+    body: showDetails ? GENERIC_DETAIL_BODY[kind] : DEFAULT_PRIVATE_PUSH_BODY,
+    tag: kind,
+  };
+}
+
+export interface DispatchSubscription {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export interface DispatchOutcome {
+  subscriptionId: string;
+  status: 'sent' | 'failed' | 'pruned';
+  httpStatus: number | null;
+}
+
+export type PushSenderFn = (
+  sub: DispatchSubscription,
+  payloadJson: string
+) => Promise<{ statusCode: number }>;
+
+export async function dispatchToSubscriptions(
+  subscriptions: ReadonlyArray<DispatchSubscription>,
+  kind: PushNotificationKind,
+  showDetails: boolean,
+  sender: PushSenderFn
+): Promise<DispatchOutcome[]> {
+  const payloadJson = JSON.stringify(buildPushPayload(kind, showDetails));
+  const outcomes: DispatchOutcome[] = [];
+
+  for (const sub of subscriptions) {
+    try {
+      const res = await sender(sub, payloadJson);
+      if (shouldPrunePushStatus(res.statusCode)) {
+        outcomes.push({
+          subscriptionId: sub.id,
+          status: 'pruned',
+          httpStatus: res.statusCode,
+        });
+      } else if (res.statusCode >= 200 && res.statusCode < 300) {
+        outcomes.push({
+          subscriptionId: sub.id,
+          status: 'sent',
+          httpStatus: res.statusCode,
+        });
+      } else {
+        outcomes.push({
+          subscriptionId: sub.id,
+          status: 'failed',
+          httpStatus: res.statusCode,
+        });
+      }
+    } catch (err) {
+      const status =
+        typeof err === 'object' &&
+        err !== null &&
+        'statusCode' in err &&
+        typeof (err as { statusCode: unknown }).statusCode === 'number'
+          ? (err as { statusCode: number }).statusCode
+          : null;
+      if (status !== null && shouldPrunePushStatus(status)) {
+        outcomes.push({
+          subscriptionId: sub.id,
+          status: 'pruned',
+          httpStatus: status,
+        });
+      } else {
+        outcomes.push({
+          subscriptionId: sub.id,
+          status: 'failed',
+          httpStatus: status,
+        });
+      }
+    }
+  }
+
+  return outcomes;
+}
