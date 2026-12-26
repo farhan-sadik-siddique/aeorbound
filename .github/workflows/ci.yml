@@ -88,3 +88,38 @@ jobs:
       - name: Test Edge Function helpers
         working-directory: supabase/functions
         run: deno test push_test.ts
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Ensure local Supabase config exists
+        run: test -f supabase/config.toml || supabase init --force
+
+      - name: Start local Supabase
+        run: supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector,supavisor
+
+      - name: Replay migrations, schema lint, attack test, and 18 SQL tests
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          for f in $(jq -r '.migrations[]' supabase/manifest.json); do
+            echo "Applying $f"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+          echo "Running schema_lint.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/schema_lint.sql
+          echo "Running generated_cross_couple_attack_test.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/generated_cross_couple_attack_test.sql
+          for t in $(jq -r '.tests[]' supabase/manifest.json); do
+            echo "Testing $t"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
+          done
