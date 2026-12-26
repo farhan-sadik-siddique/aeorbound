@@ -1,28 +1,70 @@
 # Aeorbound
 
-Aeorbound is a private two-person web app built with React, TypeScript, and Supabase using Row Level Security and pgvector. It includes on-device Bayesian models for Insights and bilingual Bangla/English search without third-party AI APIs.
+Aeorbound is a private, text-first two-person web app built with React 19, TypeScript, Tailwind CSS v4, and Supabase (Postgres Row Level Security, pgvector, and Edge Functions). It runs six Bayesian and statistical models on-device with zero third-party AI APIs, includes client-side Web Crypto encryption for the Private Drawer and Letters, supports English and draft Bengali UI/guides, and ships a zero-network `#demo` mode for reviewers.
 
-## Current status
+## The problem and constraints
 
-Stages 2.0 through 2.5 are merged and live (6 of 10 planned stages, 60% of the roadmap), with Stage 2.5.1 review hardening on branch `fix/review-hardening-2-5`. Stages 2.6 through 2.9 are planned next: offline CRDT sync, media and hardening, and a public synthetic Demo Mode.
+Most personal relationship or journaling apps assume cloud analytics, paid LLM APIs, and centralized trust. Aeorbound takes the opposite set of constraints:
 
-## Engineering problems solved
+- **Two users only:** Small, autocorrelated time series where variance dominates signal.
+- **Database-enforced privacy:** Blind reveals, letter time locks, and cross-couple isolation live in Postgres RLS and `SECURITY DEFINER` RPCs rather than client state.
+- **Zero third-party AI APIs and permanently free tiers:** Vercel Hobby, Supabase Free, GitHub Actions, and on-device Web Workers.
+- **Text-first:** No user media uploads, compact single-file JSON backups, and a small static-only PWA offline shell.
 
-- **SQL-enforced blind reveals and Repair quarantine:** Simultaneous-reveal features (`daily_answers`, `weekly_reflections`, `monthly_reviews`, `accord_votes`, `attunement_answers`, and `repair_entries`) enforce reveal and post-reveal edit/delete locks inside Postgres RLS and `SECURITY DEFINER` RPCs rather than trusting client state. Repair tables are strictly excluded from events, backups, search, Realtime, and ML pipelines.
-- **Bit-exact Python/TS PCG32 and NumPyro posterior parity:** All 6 on-device statistical models share a deterministic PCG32 PRNG across Python and TypeScript with golden parity fixtures (`shared/parity/*.json`), keeping browser inference consistent with the offline NumPyro/Python reference fits and reporting measured tolerances honestly.
-- **Corpus-invariant local search with honest abstention:** Bilingual search handles Unicode NFC normalization, Bengali digits, ZWJ/ZWNJ matching keys, and `Intl.Segmenter` word tokenization in IndexedDB BM25 with an opt-in Web Worker embedding path. Extractive Ask the Archive uses relative content-term coverage with a smooth score floor (no corpus-size threshold cliff) and abstains with `"I could not find that in your archive"` when evidence is insufficient.
+## Try it without signing up
 
-## Privacy and security boundaries
+- **`/#demo`:** Loads a compact 24 KB static fixture generated from `ml/fixtures/` (`scripts/build-demo-fixture.py`). Zero Supabase requests, zero `localStorage` writes, zero IndexedDB databases, and all six statistical models run live in the browser (`1.97 s` measured on mobile Chromium via Playwright).
+- **`/#evaluation`:** Renders the committed evaluation metrics (`ml/reports/baseline_metrics.json`), win/tie/loss summary, `"Where it lost"`, SVG bar chart, and links to all eight model cards.
 
-- **Blind reveals and letter time locks:** Enforced in SQL at the database layer, with post-reveal edit/delete locks hardened in `v2_5_1_hardening.sql`.
-- **Sign-out device cleanup:** Manual sign-out and `SIGNED_OUT` auth events clear IndexedDB search documents, local tone scores, active ML workers, and ML opt-in flags via `Promise.allSettled`.
-- **Repair quarantine:** Repair data is excluded from events, backups, search, Realtime, and ML.
-- **Search table allowlist:** 42-table boundary with 10 tables allowlisted and 32 denylisted.
-- **Opt-in modeling:** Per-person opt-in via `model_consent`, with zero third-party AI APIs.
+| Demo Home (`#demo`) | Demo Insights (6 live models) | Evaluation (`#evaluation`) |
+| :---: | :---: | :---: |
+| ![Demo home screen](docs/screenshots/demo-home.png) | ![Demo insights screen](docs/screenshots/demo-insights.png) | ![Evaluation screen](docs/screenshots/demo-evaluation.png) |
+
+*(All screenshots captured from `#demo` and `#evaluation` using invented simulator data.)*
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User["Browser / Installed PWA"] --> App["React 19 + TypeScript (lazy tabs)"]
+  App -->|"Hash #demo / #evaluation"| Demo["Static Fixture (24 KB) + In-Memory BM25"]
+  App -->|"On-device Workers"| ML["6 Bayesian Models + Opt-in E5 / BanglaBERT"]
+  App -->|"Offline First"| IDB["IndexedDB (Outbox, CRDT, Ciphertext Cache)"]
+  App -->|"Web Crypto E2EE"| Keys["In-Memory Key Session (ECDH P-256 + AES-GCM)"]
+  App -->|"TLS + JWT"| Supa["Supabase Postgres (RLS + pgvector)"]
+  Supa --> EF["Edge Functions (push-subscribe, push-dispatch)"]
+  GHA["GitHub Actions (CI: verify, python, deno, db, e2e, gitleaks)"] --> Supa
+```
+
+## Key engineering decisions
+
+Twelve Architecture Decision Records live in [docs/adr/](docs/adr/):
+
+- [0001: No on-device LLM](docs/adr/0001-no-on-device-llm.md) (extractive cited retrieval with explicit abstention)
+- [0002: Supabase and RLS](docs/adr/0002-supabase-and-rls.md) as the sole authorization boundary
+- [0003: Couple timezone](docs/adr/0003-couple-timezone.md) for all calendar dates
+- [0004: Structured event log](docs/adr/0004-event-log.md) with strict Repair quarantine
+- [0005: On-device inference only](docs/adr/0005-on-device-inference-only.md)
+- [0006: 2D grid posterior in TypeScript](docs/adr/0006-grid-posterior-in-typescript.md) verified against NumPyro MCMC
+- [0007: Small bespoke CRDT](docs/adr/0007-own-crdt.md) for the shared bucket list
+- [0008: Web Crypto E2EE design](docs/adr/0008-e2ee-design.md) with recovery drill and domain-separated AAD
+- [0009: Hybrid local BM25 and opt-in pgvector search](docs/adr/0009-hybrid-search.md)
+- [0010: Static simulator fixtures for `#demo`](docs/adr/0010-static-demo-fixtures.md)
+- [0011: Free-tier constraints](docs/adr/0011-free-tier-constraints.md) and scheduled keep-alive
+- [0012: Text-first architecture](docs/adr/0012-text-first.md)
+
+## Security model and limits
+
+- **Row Level Security everywhere:** Checked by `supabase/tests/schema_lint.sql`, 18 transactional SQL tests, and `supabase/tests/generated_cross_couple_attack_test.sql` (28 couple-scoped tables).
+- **`anon` lockdown:** Zero table/view/sequence privileges; `EXECUTE` allowed strictly on `public.keep_alive_ping()` for the keep-alive workflow.
+- **Blind reveals and Repair quarantine:** Simultaneous reveals enforce post-reveal edit/delete locks in SQL (`v2_5_1_hardening.sql`). Repair tables are excluded from `event_registry.json`, `public.events`, search, backups, Realtime, and ML.
+- **Static-only service worker:** `vite-plugin-pwa` precaches static shell assets only (`runtimeCaching: []`, explicit denylist for `/rest/`, `/auth/`, `/storage/`, `/realtime/`, `/functions/`, `/api/`, excludes 26 MB `.wasm` binaries).
+- **Private Web Push payloads:** Default lock-screen alert is `"Aeorbound"` / `"You have something new"`; zero names or entry text even when `show_details` is enabled.
+- **Known limits:** Full residual risks and plaintext locations are audited in [docs/threat-model.md](docs/threat-model.md), including the couple-timezone shift edge case on Letters (`tlock-js@0.9.0` skipped due to `buffer` and `@babel/traverse` bloat), draft status of Bengali translations, and `reviewed_by_clinician: false` on Understanding Library guides.
 
 ## Model evaluation
 
-Each model is checked against simple baselines using automated scripts, and the report records where baselines win or tie. The table below is generated automatically from `ml/results/*.json` by `ml/reports/build_report.py`.
+Each model is checked against simple baselines using automated scripts, and the table below records wins, ties, and losses directly from `ml/results/*.json` via `ml/reports/build_report.py` (guarded in CI by `ml/reports/check_regression.py`).
 
 <!-- RESULTS_TABLE_START -->
 ## Evaluation Summary (Stages 2.4 and 2.5)
@@ -41,25 +83,22 @@ Generated automatically by `python -m ml.reports.build_report` from `ml/results/
 | bangla_sentiment (2.5) | Smoke Bangla / Banglish F1 | 1.0000 / 0.1667 | Synthetic smoke fixture only; SentNoB Colab run pending |
 <!-- RESULTS_TABLE_END -->
 
-Documentation links:
+Further reading:
 
 - [docs/evaluation.md](docs/evaluation.md) (full tables and `Where it lost`)
-- [docs/model-cards/](docs/model-cards/)
-- [docs/design-notes/](docs/design-notes/)
-- [docs/adr/0001-no-on-device-llm.md](docs/adr/0001-no-on-device-llm.md)
+- [docs/write-up-two-user-ml.md](docs/write-up-two-user-ml.md) (draft technical essay)
+- [docs/walkthrough-script.md](docs/walkthrough-script.md) (3 to 4 minute demo script and shot list)
+- [docs/model-cards/](docs/model-cards/) and [docs/design-notes/](docs/design-notes/)
+- [docs/definition-of-done.md](docs/definition-of-done.md)
 
 ## Local setup
 
 1. Install dependencies: `npm install`.
-2. Create `.env.local` in the project root with your scratch Supabase project values:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-3. Apply SQL bundles to your scratch Supabase project in order (each verified with `npm run apply:check`):
-   - Base schema: `supabase/royal.sql`, then `supabase/v2_0_foundation.sql`
-   - Additive bundles in `supabase/apply/`: `v2_0_scale_apply.sql`, `v2_1_apply.sql`, `v2_2_apply.sql`, `v2_3_apply.sql`, `v2_5_apply.sql`, `v2_5_1_apply.sql`
-4. Start the local dev server: `npm run dev`.
+2. Create `.env.local` with your scratch Supabase project values (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally `VITE_VAPID_PUBLIC_KEY`).
+3. Apply migrations to a scratch Supabase project in order from [supabase/manifest.json](supabase/manifest.json) (starting with `supabase/royal.sql`, excluding superseded `supabase/pass2.sql`).
+4. Start the dev server: `npm run dev` (or visit `http://localhost:5173/#demo` with zero backend config).
 
-## Local verification
+## Verification commands
 
 ```bash
 npm run apply:check
@@ -67,7 +106,12 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-.venv/bin/ruff check ml
-.venv/bin/python -m pytest -q ml/tests
-.venv/bin/python -m ml.reports.build_report
+npm run test:e2e
+python3 -m pytest -q ml/tests
+python3 ml/reports/check_regression.py
+python3 -m ml.reports.build_report
 ```
+
+## Roadmap status
+
+All 10 stages (Stages 2.0 through 2.9, plus Stage 2.5.1 review hardening) are implemented on `stage-2-9-showcase`. Final licence selection, Vercel deployment, walkthrough recording, essay rewrite, and physical two-phone sign-off remain developer actions before tagging `v2.0.0`.
