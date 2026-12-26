@@ -80,9 +80,11 @@ jobs:
           deno-version: v2.x
 
       - name: Typecheck Edge Functions
+        working-directory: supabase/functions
         run: |
-          deno check supabase/functions/push-subscribe/index.ts
-          deno check supabase/functions/push-dispatch/index.ts
+          deno check push-subscribe/index.ts
+          deno check push-dispatch/index.ts
 
       - name: Test Edge Function helpers
-        run: deno test supabase/functions/push_test.ts
+        working-directory: supabase/functions
+        run: deno test push_test.ts

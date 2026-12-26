@@ -31,6 +31,7 @@ export default defineConfig({
         ],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
+        importScripts: ['/sw-push.js'],
       },
     }),
   ],
