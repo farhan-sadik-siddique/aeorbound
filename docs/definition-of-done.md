@@ -1,6 +1,6 @@
 # Definition of Done Audit (Stages 2.0 through 2.9)
 
-Audited against Section 8 of `portfolio_project_brief (2).md` and Prompt 10 release hygiene rules.
+Audited against the v2.0.0 release checklist and automated verification gates.
 
 ## Stage-by-stage audit
 
@@ -15,7 +15,7 @@ Audited against Section 8 of `portfolio_project_brief (2).md` and Prompt 10 rele
 | 2.6 | Offline outbox, bucket CRDT, Web Crypto E2EE, threat model | `v2_6_apply.sql`, `offline.test.ts`, `bucketCrdt.test.ts`, `crypto.test.ts`, `onboarding.test.ts`, `docs/threat-model.md` | Merged (PR #15), applied on live |
 | 2.7 | Understanding Library (12 EN + 12 BN draft guides), typed i18n | `v2_7_apply.sql`, `SafeMarkdown.test.tsx`, `guides.test.ts`, `i18n.test.ts`, `bnAudit.test.ts` | Merged (PR #16), applied on live; native BN review and clinical review remain open |
 | 2.8 | Theme Studio (4 WCAG AA themes), static-only PWA, Web Push, keep-alive | `v2_8_apply.sql`, `themeContrast.test.ts`, `cachePolicy.test.ts`, `payload.test.ts`, Deno `push_test.ts` | Merged (PR #17), applied on live; phone PWA/push verification and VAPID secret setup remain open |
-| 2.9 | `#demo` mode, `#evaluation` page, CI `db`/`e2e`/`gitleaks`, regression gate, 12 ADRs, case-study README | `demo.test.ts`, `demoRunner.test.ts`, `securityManifest.test.ts`, `bundleBudget.test.ts`, `test_regression_gate.py`, `e2e/demo-and-a11y.spec.ts` | On Draft PR (`stage-2-9-showcase`); CI `db`, `e2e`, and `gitleaks` jobs verified on GitHub Actions |
+| 2.9 | `#demo` mode, `#evaluation` page, CI `db`/`e2e`/`gitleaks`, regression gate, 12 ADRs, case-study README | `demo.test.ts`, `demoRunner.test.ts`, `securityManifest.test.ts`, `bundleBudget.test.ts`, `test_regression_gate.py`, `e2e/demo-and-a11y.spec.ts` | Merged (PR #18); CI `db`, `e2e`, and `gitleaks` jobs verified on GitHub Actions |
 
 ## Real measurement snapshot (VM, 2026-12-26)
 
