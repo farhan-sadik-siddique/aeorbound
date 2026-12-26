@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { hasSupabaseConfig, supabase } from './lib/supabase';
+import { DataSourceProvider } from './lib/dataSource';
 import { clearDeviceData } from './lib/auth/clearDeviceData';
 import { OFFLINE_SAVED_STATUS, getPendingOutboxCount } from './lib/offline';
 import { UpdatePrompt } from './lib/pwa/UpdatePrompt';
@@ -77,6 +78,8 @@ const LazyAskArchiveView = lazy(() =>
 const LazyDiagnosticsScreen = lazy(() =>
   import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
 );
+const LazyDemoScreen = lazy(() => import('./features/demo/DemoScreen'));
+const LazyEvaluationScreen = lazy(() => import('./features/evaluation/EvaluationScreen'));
 
 function ScreenFallback({ label }: { label: string }) {
   return (
@@ -85,11 +88,22 @@ function ScreenFallback({ label }: { label: string }) {
 }
 
 export default function App() {
+  const [hash, setHash] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.hash : ''
+  );
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
 
   useEffect(() => {
+    const syncHash = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  useEffect(() => {
+    // Under #demo or #evaluation, never touch localStorage or user profile persistence.
+    if (hash === '#demo' || hash === '#evaluation') return;
     const stored = readStoredThemePrefs();
     const pref = me?.theme ? normalizeThemePreference(me.theme) : stored.theme;
     const grain = typeof me?.paper_grain === 'boolean' ? me.paper_grain : stored.paperGrain;
@@ -99,21 +113,71 @@ export default function App() {
     return watchSystemTheme(() => {
       applyThemeToDocument('system', grain);
     });
-  }, [me?.theme, me?.paper_grain]);
+  }, [hash, me?.theme, me?.paper_grain]);
+
+  if (hash === '#demo') {
+    return (
+      <I18nProvider language="en" bengaliDigits={false}>
+        <DataSourceProvider mode="demo">
+          <Suspense fallback={<ScreenFallback label="Loading demo..." />}>
+            <LazyDemoScreen
+              onExit={() => {
+                window.location.hash = '';
+                setHash('');
+              }}
+              onRunInsights={(fixture, idx) =>
+                import('./features/insights/demoRunner').then((m) =>
+                  m.runDemoInsights(fixture, idx)
+                )
+              }
+              onOpenEvaluation={() => {
+                window.location.hash = '#evaluation';
+                setHash('#evaluation');
+              }}
+            />
+          </Suspense>
+        </DataSourceProvider>
+      </I18nProvider>
+    );
+  }
+
+  if (hash === '#evaluation') {
+    return (
+      <I18nProvider language="en" bengaliDigits={false}>
+        <DataSourceProvider mode="demo">
+          <Suspense fallback={<ScreenFallback label="Loading evaluation report..." />}>
+            <LazyEvaluationScreen
+              onBack={() => {
+                window.location.hash = '';
+                setHash('');
+              }}
+              onOpenDemo={() => {
+                window.location.hash = '#demo';
+                setHash('#demo');
+              }}
+            />
+          </Suspense>
+        </DataSourceProvider>
+      </I18nProvider>
+    );
+  }
+
   return (
     <I18nProvider
       language={normalizeLanguage(me?.language)}
       bengaliDigits={Boolean(me?.bengali_digits)}
     >
-      <AppInner
-        loading={loading}
-        setLoading={setLoading}
-        userId={userId}
-        setUserId={setUserId}
-        me={me}
-        setMe={setMe}
-      />
-      <UpdatePrompt />
+      <DataSourceProvider mode="supabase">
+        <AppInner
+          loading={loading}
+          setLoading={setLoading}
+          userId={userId}
+          setUserId={setUserId}
+          me={me}
+          setMe={setMe}
+        />
+        <UpdatePrompt />
+      </DataSourceProvider>
     </I18nProvider>
   );
 }

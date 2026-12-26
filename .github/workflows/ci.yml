@@ -68,6 +68,9 @@ jobs:
       - name: Run 5-couple evaluation smoke check
         run: python -m ml.reports.smoke_eval
 
+      - name: Run model regression gate
+        run: python ml/reports/check_regression.py
+
   deno:
     runs-on: ubuntu-latest
     steps:
@@ -88,3 +91,88 @@ jobs:
       - name: Test Edge Function helpers
         working-directory: supabase/functions
         run: deno test push_test.ts
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Ensure local Supabase config exists
+        run: test -f supabase/config.toml || supabase init --force
+
+      - name: Start local Supabase
+        run: supabase start --exclude studio,imgproxy,edge-runtime,logflare,vector,supavisor
+
+      - name: Replay migrations, schema lint, attack test, and 18 SQL tests
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          set -euo pipefail
+          ran_tests=""
+          for f in $(jq -r '.migrations[]' supabase/manifest.json); do
+            echo "Applying $f"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"
+            base="$(basename "$f" .sql)"
+            t="supabase/tests/${base}_test.sql"
+            if [ -f "$t" ]; then
+              echo "Testing $t"
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
+              ran_tests="${ran_tests}|${t}|"
+            fi
+          done
+          for t in $(jq -r '.tests[]' supabase/manifest.json); do
+            case "$ran_tests" in
+              *"|${t}|"*) ;;
+              *)
+                echo "Testing $t"
+                psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
+                ;;
+            esac
+          done
+          echo "Running schema_lint.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/schema_lint.sql
+          echo "Running generated_cross_couple_attack_test.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/generated_cross_couple_attack_test.sql
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Run #demo isolation and 4-theme axe accessibility checks
+        run: npx playwright test e2e/demo-and-a11y.spec.ts
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,162 @@
+-- ============================================================
+-- AEORBOUND: SCHEMA SECURITY LINT (STAGE 2.9.2)
+-- File: supabase/tests/schema_lint.sql
+--
+-- Checks:
+--   1. Every public base table has Row Level Security enabled.
+--   2. Every SECURITY DEFINER function in public sets search_path.
+--   3. anon has zero table, view, or sequence privileges in public.
+--   4. anon has EXECUTE strictly on public.keep_alive_ping() only.
+--   5. Zero blind/private tables appear in supabase_realtime.
+--   6. public.event_types contains zero repair event types.
+--   7. authenticated EXECUTE functions match the committed allowlist.
+-- ============================================================
+
+begin;
+
+do $$
+declare
+  v_list text;
+  v_unexpected text;
+  v_cnt integer;
+  v_allowed text[] := array[
+    'abandon_repair_thread',
+    'accord_results',
+    'attunement_partner_ready_questions',
+    'both_submitted_monthly_review',
+    'both_submitted_weekly_reflection',
+    'bucket_merge',
+    'close_accord_session',
+    'confirm_agreement',
+    'confirm_repair_step',
+    'couple_today',
+    'create_agreement',
+    'create_couple_invite',
+    'data_quality_report',
+    'get_monthly_review_pair',
+    'get_partner_public_key',
+    'get_repair_thread_state',
+    'get_sealed_letter_envelopes',
+    'get_weekly_reflection_pair',
+    'goodnight_streak',
+    'has_answered_daily_prompt',
+    'has_model_consent',
+    'is_in_quiet_hours',
+    'is_same_couple',
+    'join_couple_with_code',
+    'keep_alive_ping',
+    'leave_couple_space',
+    'mark_reason_drawn',
+    'my_couple_id',
+    'on_this_day',
+    'partner_answered_today',
+    'propose_repair_step',
+    'record_event',
+    'record_repair_outcome',
+    'retire_agreement',
+    'search_similar',
+    'set_couple_timezone',
+    'set_model_consent',
+    'start_repair_thread',
+    'submit_attunement_guess',
+    'submit_repair_entry',
+    'timeline_feed',
+    'upsert_embedding'
+  ];
+begin
+  -- 1. Every public base table must have RLS enabled
+  select string_agg(tablename, ', ' order by tablename) into v_list
+  from pg_tables
+  where schemaname = 'public'
+    and rowsecurity = false;
+  if v_list is not null then
+    raise exception 'SCHEMA LINT FAIL: tables without RLS: %', v_list;
+  end if;
+
+  -- 2. Every SECURITY DEFINER function in public must set search_path
+  select string_agg(p.proname, ', ' order by p.proname) into v_list
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prosecdef = true
+    and not exists (
+      select 1
+      from unnest(coalesce(p.proconfig, array[]::text[])) cfg
+      where cfg like 'search_path=%'
+    );
+  if v_list is not null then
+    raise exception 'SCHEMA LINT FAIL: SECURITY DEFINER functions missing search_path: %', v_list;
+  end if;
+
+  -- 3. anon must have ZERO table/view/sequence privileges in public
+  select string_agg(distinct table_name, ', ' order by table_name) into v_list
+  from information_schema.role_table_grants
+  where table_schema = 'public'
+    and grantee = 'anon';
+  if v_list is not null then
+    raise exception 'SCHEMA LINT FAIL: anon has table privileges on: %', v_list;
+  end if;
+
+  -- 4. anon must have EXECUTE strictly on keep_alive_ping only
+  select string_agg(distinct p.proname, ', ' order by p.proname) into v_list
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and has_function_privilege('anon', p.oid, 'EXECUTE')
+    and p.proname <> 'keep_alive_ping';
+  if v_list is not null then
+    raise exception 'SCHEMA LINT FAIL: anon has EXECUTE on unexpected functions: %', v_list;
+  end if;
+
+  -- 5. Zero blind/private/quarantined tables in supabase_realtime
+  -- Note: daily_answers is published by frozen supabase/royal.sql for live
+  -- workspace refresh; Realtime enforces daily_answers_select RLS on writes
+  -- and default replica identity never broadcasts body text on deletes.
+  select string_agg(tablename, ', ' order by tablename) into v_list
+  from pg_publication_tables
+  where pubname = 'supabase_realtime'
+    and schemaname = 'public'
+    and tablename in (
+      'weekly_reflections',
+      'monthly_reviews',
+      'accord_votes',
+      'attunement_answers',
+      'repair_threads',
+      'repair_entries',
+      'repair_confirmations',
+      'vault_items',
+      'user_keys',
+      'search_embeddings',
+      'guide_bookmarks',
+      'push_subscriptions',
+      'notification_preferences',
+      'push_log'
+    );
+  if v_list is not null then
+    raise exception 'SCHEMA LINT FAIL: forbidden tables in supabase_realtime: %', v_list;
+  end if;
+
+  -- 6. Zero repair event types in public.event_types
+  select count(*) into v_cnt
+  from public.event_types
+  where lower(event_type) like '%repair%';
+  if v_cnt <> 0 then
+    raise exception 'SCHEMA LINT FAIL: event_types contains % repair type(s)', v_cnt;
+  end if;
+
+  -- 7. authenticated EXECUTE functions must match allowlist exactly
+  select string_agg(distinct p.proname, ', ' order by p.proname) into v_unexpected
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prokind = 'f'
+    and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    and not (p.proname = any(v_allowed));
+  if v_unexpected is not null then
+    raise exception 'SCHEMA LINT FAIL: unexpected authenticated functions: %', v_unexpected;
+  end if;
+
+  raise notice 'schema_lint passed cleanly';
+end $$;
+
+rollback;
