@@ -1,24 +1,36 @@
 # Aeorbound
 
-Aeorbound is a private, text-first two-person web app built with React 19, TypeScript, Tailwind CSS v4, and Supabase (Postgres Row Level Security, pgvector, and Edge Functions). It runs six Bayesian and statistical models on-device with zero third-party AI APIs, includes client-side Web Crypto encryption for the Private Drawer and Letters, supports English and draft Bengali UI/guides, and ships a zero-network `#demo` mode for reviewers.
+Aeorbound is a private everyday app built strictly for two people to stay close across daily check-ins, shared plans, letters, and reminders. Only the two of you can read what you share, and your private notes stay hidden even from your partner and the server.
 
-## The problem and constraints
+| Try it without signing up | Mobile preview (`#demo`) |
+| :--- | :---: |
+| **Live demo:** [https://\<your-vercel-url\>/#demo](https://<your-vercel-url>/#demo)<br><br>No signup required. Opens in your browser with sample data, zero network requests to any backend, and live on-device insights.<br><br>Also explore [https://\<your-vercel-url\>/#evaluation](https://<your-vercel-url>/#evaluation) for full model scores and honest limits. | <img src="docs/screenshots/demo-home.png" alt="Aeorbound mobile demo home screen" width="240" /> |
 
-Most personal relationship or journaling apps assume cloud analytics, paid LLM APIs, and centralized trust. Aeorbound takes the opposite set of constraints:
+## Key features
+
+- **Daily check-ins and signals:** Share a quick mood, energy, and social battery pulse on a 1 to 10 scale, send short check-in signals, and see a live counter of your time together.
+- **Shared questions and letters:** Answer the same daily question independently (neither answer appears until both reply) and lock letters until a chosen future date.
+- **Private Drawer:** Keep gift ideas, sizes, and surprises completely hidden from your partner, with optional end-to-end encryption you unlock with your own passphrase and 12-word recovery phrase.
+- **Shared memories and planning:** Track birthdays and anniversaries, keep a shared bucket list that works offline, record milestones on a timeline, and draft weekly reflections, monthly reviews, and agreements.
+- **Care and Understanding Library:** Track cycles and symptoms with an irregular-cycle mode, plus 12 plain-language English guides (with draft Bengali translations) on mood, stress, repair, and cycle health.
+- **Quiet, customizable design:** Choose from four accessible themes (Nocturne, Vellum, Verdigris, and Ember), switch between English and draft Bengali, export a single-file JSON backup, and receive discreet push notifications with no private text on the lock screen.
+
+## Technical overview
+
+Built with React 19, TypeScript, Tailwind CSS v4, and Supabase (Postgres Row Level Security, pgvector, and Edge Functions). Six Bayesian and statistical models run directly on your device with zero third-party AI APIs.
+
+### Constraints
 
 - **Two users only:** Small, autocorrelated time series where variance dominates signal.
 - **Database-enforced privacy:** Blind reveals, letter time locks, and cross-couple isolation live in Postgres RLS and `SECURITY DEFINER` RPCs rather than client state.
 - **Zero third-party AI APIs and permanently free tiers:** Vercel Hobby, Supabase Free, GitHub Actions, and on-device Web Workers.
 - **Text-first:** No user media uploads, compact single-file JSON backups, and a small static-only PWA offline shell.
 
-## Try it without signing up
+### More screenshots (`#demo` and `#evaluation`)
 
-- **`/#demo`:** Loads a compact 24 KB static fixture generated from `ml/fixtures/` (`scripts/build-demo-fixture.py`). Zero Supabase requests, zero `localStorage` writes, zero IndexedDB databases, and all six statistical models run live in the browser (`1.97 s` measured on mobile Chromium via Playwright).
-- **`/#evaluation`:** Renders the committed evaluation metrics (`ml/reports/baseline_metrics.json`), win/tie/loss summary, `"Where it lost"`, SVG bar chart, and links to all eight model cards.
-
-| Demo Home (`#demo`) | Demo Insights (6 live models) | Evaluation (`#evaluation`) |
-| :---: | :---: | :---: |
-| ![Demo home screen](docs/screenshots/demo-home.png) | ![Demo insights screen](docs/screenshots/demo-insights.png) | ![Evaluation screen](docs/screenshots/demo-evaluation.png) |
+| Demo Insights (6 live models) | Evaluation (`#evaluation`) |
+| :---: | :---: |
+| ![Demo insights screen](docs/screenshots/demo-insights.png) | ![Evaluation screen](docs/screenshots/demo-evaluation.png) |
 
 *(All screenshots captured from `#demo` and `#evaluation` using invented simulator data.)*
 
@@ -112,6 +124,6 @@ python3 ml/reports/check_regression.py
 python3 -m ml.reports.build_report
 ```
 
-## Roadmap status
+## Status and licence
 
-All 10 stages (Stages 2.0 through 2.9, plus Stage 2.5.1 review hardening) are implemented on `stage-2-9-showcase`. Final licence selection, Vercel deployment, walkthrough recording, essay rewrite, and physical two-phone sign-off remain developer actions before tagging `v2.0.0`.
+All 10 stages (Stages 2.0 through 2.9, plus Stage 2.5.1 review hardening) are merged on `main`. Released under the [MIT License](LICENSE). Vercel deployment, walkthrough recording, essay rewrite, native Bengali and clinical guide reviews, and physical two-phone sign-off remain before tagging `v2.0.0`.
