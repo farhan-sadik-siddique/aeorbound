@@ -142,6 +142,21 @@ export default function EvaluationScreen({ onBack, onOpenDemo }: EvaluationScree
             )}
 
             <Card className="p-4 space-y-2.5">
+              <h2 className="font-display text-xl text-fg">Experimental status notes</h2>
+              <ul className="list-disc pl-5 space-y-1.5 text-xs text-muted">
+                <li>
+                  Cross-lingual search (<span className="tabular-nums">0.0021</span> MRR on the CPU proxy): Experimental / not production-ready. Keyword search stays the default.
+                </li>
+                <li>
+                  Banglish sentiment (<span className="tabular-nums">0.17</span> F1): Experimental / failed baseline.
+                </li>
+                <li>
+                  Bangla sentiment (<span className="tabular-nums">1.0</span> F1): measured on a small synthetic test set (24 train / 9 test rows), not a real-world benchmark.
+                </li>
+              </ul>
+            </Card>
+
+            <Card className="p-4 space-y-2.5">
               <h2 className="font-display text-xl text-fg">Where it lost</h2>
               <ul className="list-disc pl-5 space-y-1.5 text-xs text-muted">
                 {payload.where_it_lost.map((item) => (
