@@ -49,7 +49,7 @@ Audited against the v2.0.0 release checklist and automated verification gates.
 
 ## Remaining actions for the developer before tagging `v2.0.0`
 
-- Choose a repository licence (no `LICENSE` file has been created; pick one explicitly before public release).
+- MIT licence added at repository root (`LICENSE`, copyright 2026 Md. Farhan Sadik Siddique).
 - Verify all CI jobs (`verify`, `python`, `deno`, `db`, `e2e`, `gitleaks`) pass on the PR in GitHub Actions.
 - Run Lighthouse mobile check on the deployed Vercel URL.
 - Rewrite `docs/write-up-two-user-ml.md` in your own voice.
