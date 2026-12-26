@@ -114,18 +114,31 @@ jobs:
           DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
         run: |
           set -euo pipefail
+          ran_tests=""
           for f in $(jq -r '.migrations[]' supabase/manifest.json); do
             echo "Applying $f"
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$f"
+            base="$(basename "$f" .sql)"
+            t="supabase/tests/${base}_test.sql"
+            if [ -f "$t" ]; then
+              echo "Testing $t"
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
+              ran_tests="${ran_tests}|${t}|"
+            fi
+          done
+          for t in $(jq -r '.tests[]' supabase/manifest.json); do
+            case "$ran_tests" in
+              *"|${t}|"*) ;;
+              *)
+                echo "Testing $t"
+                psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
+                ;;
+            esac
           done
           echo "Running schema_lint.sql"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/schema_lint.sql
           echo "Running generated_cross_couple_attack_test.sql"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/generated_cross_couple_attack_test.sql
-          for t in $(jq -r '.tests[]' supabase/manifest.json); do
-            echo "Testing $t"
-            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$t"
-          done
 
   e2e:
     runs-on: ubuntu-latest
