@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "metrics": {
+    "cycle_forecast.mae": {
+      "value": 4.3624,
+      "direction": "lower",
+      "tolerance": 0.15,
+      "unit": "days",
+      "label": "Cycle forecast MAE",
+      "status_vs_baseline": "won"
+    },
+    "cycle_forecast.coverage_80": {
+      "value": 0.82,
+      "direction": "target",
+      "target": 0.8,
+      "tolerance": 0.05,
+      "unit": "ratio",
+      "label": "Cycle forecast 80% coverage",
+      "status_vs_baseline": "tied"
+    },
+    "card_picker.regret_180d": {
+      "value": 14.4485,
+      "direction": "lower",
+      "tolerance": 1.0,
+      "unit": "regret",
+      "label": "Card picker 180d regret (nominal)",
+      "status_vs_baseline": "won"
+    },
+    "preference_ranking.accuracy_40": {
+      "value": 0.58,
+      "direction": "higher",
+      "tolerance": 0.03,
+      "unit": "ratio",
+      "label": "Preference ranking accuracy (40 choices)",
+      "status_vs_baseline": "won"
+    },
+    "attunement_schedule.recall_due": {
+      "value": 0.8465,
+      "direction": "higher",
+      "tolerance": 0.03,
+      "unit": "ratio",
+      "label": "Attunement recall on due items",
+      "status_vs_baseline": "won"
+    },
+    "attunement_schedule.recall_per_review": {
+      "value": 0.0191,
+      "direction": "higher",
+      "tolerance": 0.005,
+      "unit": "ratio",
+      "label": "Attunement recall per review",
+      "status_vs_baseline": "lost"
+    },
+    "pattern_findings.null_fpr_block": {
+      "value": 0.075,
+      "direction": "lower",
+      "tolerance": 0.03,
+      "unit": "ratio",
+      "label": "Pattern findings null FPR (7d block)",
+      "status_vs_baseline": "lost"
+    },
+    "change_detection.delay_days": {
+      "value": 1.711,
+      "direction": "lower",
+      "tolerance": 0.5,
+      "unit": "days",
+      "label": "Change detection mean delay",
+      "status_vs_baseline": "won"
+    },
+    "change_detection.fa_per_100d": {
+      "value": 0.1679,
+      "direction": "lower",
+      "tolerance": 0.05,
+      "unit": "rate",
+      "label": "Change detection false alarms / 100d",
+      "status_vs_baseline": "lost"
+    },
+    "search_bench.noisy_lexical_mrr": {
+      "value": 0.325,
+      "direction": "higher",
+      "tolerance": 0.05,
+      "unit": "mrr",
+      "label": "BM25 noisy lexical MRR",
+      "status_vs_baseline": "baseline"
+    },
+    "bangla_sentiment.smoke_banglish_f1": {
+      "value": 0.1667,
+      "direction": "higher",
+      "tolerance": 0.05,
+      "unit": "f1",
+      "label": "Bangla sentiment smoke Banglish F1",
+      "status_vs_baseline": "lost"
+    }
+  },
+  "where_it_lost": [
+    "attunement_schedule lost recall per review (0.0191 vs fixed_v1 0.0487 and weekly 0.0482) at target_retention = 0.80 because it reviews more frequently to hold higher due-item recall (0.8465).",
+    "pattern_findings lost null-effect false positive rate vs the trivial no_claim baseline (0.0750 block / 0.1250 circular shift vs 0.0000), as expected whenever a test can make discoveries at q = 0.10.",
+    "change_detection lost false alarms per 100 days (0.1679 vs 0.0608) and missed rate (0.1689 vs 0.0178) against the fixed 7d-vs-28d rule, while winning detection delay (1.711 d vs 4.145 d).",
+    "cycle_forecast under-covers on the prior_mismatch regime; calibration remains sensitive to out-of-prior cycle variance.",
+    "search_retrieval keeps keyword BM25 as default because the CPU proxy is not a substitute for real multilingual-e5-small phone benchmarking.",
+    "bangla_sentiment drops sharply on synthetic Banglish (macro F1 0.1667 vs Bangla smoke 1.0000); full SentNoB fine-tuning requires Colab."
+  ]
+}

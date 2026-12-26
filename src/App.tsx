@@ -79,6 +79,7 @@ const LazyDiagnosticsScreen = lazy(() =>
   import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
 );
 const LazyDemoScreen = lazy(() => import('./features/demo/DemoScreen'));
+const LazyEvaluationScreen = lazy(() => import('./features/evaluation/EvaluationScreen'));
 
 function ScreenFallback({ label }: { label: string }) {
   return (
@@ -101,8 +102,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Under #demo, never touch localStorage or user profile persistence.
-    if (hash === '#demo') return;
+    // Under #demo or #evaluation, never touch localStorage or user profile persistence.
+    if (hash === '#demo' || hash === '#evaluation') return;
     const stored = readStoredThemePrefs();
     const pref = me?.theme ? normalizeThemePreference(me.theme) : stored.theme;
     const grain = typeof me?.paper_grain === 'boolean' ? me.paper_grain : stored.paperGrain;
@@ -132,6 +133,27 @@ export default function App() {
               onOpenEvaluation={() => {
                 window.location.hash = '#evaluation';
                 setHash('#evaluation');
+              }}
+            />
+          </Suspense>
+        </DataSourceProvider>
+      </I18nProvider>
+    );
+  }
+
+  if (hash === '#evaluation') {
+    return (
+      <I18nProvider language="en" bengaliDigits={false}>
+        <DataSourceProvider mode="demo">
+          <Suspense fallback={<ScreenFallback label="Loading evaluation report..." />}>
+            <LazyEvaluationScreen
+              onBack={() => {
+                window.location.hash = '';
+                setHash('');
+              }}
+              onOpenDemo={() => {
+                window.location.hash = '#demo';
+                setHash('#demo');
               }}
             />
           </Suspense>

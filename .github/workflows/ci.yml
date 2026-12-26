@@ -68,6 +68,9 @@ jobs:
       - name: Run 5-couple evaluation smoke check
         run: python -m ml.reports.smoke_eval
 
+      - name: Run model regression gate
+        run: python ml/reports/check_regression.py
+
   deno:
     runs-on: ubuntu-latest
     steps:
