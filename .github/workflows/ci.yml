@@ -67,3 +67,24 @@ jobs:
 
       - name: Run 5-couple evaluation smoke check
         run: python -m ml.reports.smoke_eval
+
+  deno:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Typecheck Edge Functions
+        working-directory: supabase/functions
+        run: |
+          deno check push-subscribe/index.ts
+          deno check push-dispatch/index.ts
+
+      - name: Test Edge Function helpers
+        working-directory: supabase/functions
+        run: deno test push_test.ts

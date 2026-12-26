@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 :root,
-:root[data-theme='nocturne'] {
+:root[data-theme='nocturne'],
+[data-theme='nocturne'] {
   color-scheme: dark;
 
   /* Nocturne semantic colour roles (swappable via data-theme on :root) */
@@ -30,6 +31,51 @@
   --leading-heading: 1.2;
   --leading-ui: 1.4;
   --leading-body: 1.55;
+}
+
+:root[data-theme='vellum'],
+[data-theme='vellum'] {
+  color-scheme: light;
+
+  --page: #F4EFE6;
+  --surface: #ECE5D8;
+  --raised: #E3DACB;
+  --fg: #211E1A;
+  --muted: #5C5449;
+  --accent: #725122;
+  --accent-alt: #EAD1D2;
+  --line: #CBC0AE;
+  --on-accent: #F8F4EC;
+}
+
+:root[data-theme='verdigris'],
+[data-theme='verdigris'] {
+  color-scheme: dark;
+
+  --page: #0C1412;
+  --surface: #131F1C;
+  --raised: #1B2A26;
+  --fg: #E7E8E1;
+  --muted: #9AA59D;
+  --accent: #C0A062;
+  --accent-alt: #7A3038;
+  --line: #2B3F39;
+  --on-accent: #0C1412;
+}
+
+:root[data-theme='ember'],
+[data-theme='ember'] {
+  color-scheme: dark;
+
+  --page: #120F0E;
+  --surface: #1B1614;
+  --raised: #251E1B;
+  --fg: #EFE6DD;
+  --muted: #A99B90;
+  --accent: #D0885A;
+  --accent-alt: #7D2C34;
+  --line: #3A2F2A;
+  --on-accent: #120F0E;
 }
 
 :root[lang='bn'] {
@@ -189,4 +235,29 @@
 ::-webkit-scrollbar-thumb {
   background: var(--line);
   border-radius: 999px;
+}
+
+/* Optional subtle CSS paper grain (per-person toggle, zero image assets, contrast safe) */
+:root[data-grain='on'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.035;
+  background-image:
+    repeating-radial-gradient(
+      circle at 17% 32%,
+      var(--fg) 0,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 2px,
+      var(--fg) 2px,
+      transparent 3px
+    );
+  background-size: 5px 5px, 7px 7px;
 }

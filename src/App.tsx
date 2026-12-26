@@ -12,6 +12,7 @@ import {
 import { hasSupabaseConfig, supabase } from './lib/supabase';
 import { clearDeviceData } from './lib/auth/clearDeviceData';
 import { OFFLINE_SAVED_STATUS, getPendingOutboxCount } from './lib/offline';
+import { UpdatePrompt } from './lib/pwa/UpdatePrompt';
 import {
   createDefaultConsentMap,
   fetchMyModelConsent,
@@ -19,13 +20,9 @@ import {
 } from './lib/events';
 import { AuthScreen, PairingScreen } from './features/auth/AuthPair';
 import { HomeTab } from './features/home/HomeTab';
-import { StoryTab, type StorySubTab } from './features/story/StoryTab';
+import type { StorySubTab } from './features/story/StoryTab';
 import { RepairRevisitCard } from './features/story/repair/RepairRevisitCard';
-import { PlayTab } from './features/together/PlayTab';
-import { CareTab } from './features/care/CareTab';
 import { UsTab } from './features/us/UsTab';
-import { InsightsScreen } from './features/insights/InsightsScreen';
-import { AskArchiveView, DiagnosticsScreen, SearchScreen } from './features/search';
 import {
   computeLiveCycleForecastRange,
   isAttunementDueAdaptive,
@@ -40,6 +37,13 @@ import { AeorboundEmblem } from './ui/AeorboundEmblem';
 import { SignalIcon } from './ui/SignalIcon';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
+import {
+  applyThemeToDocument,
+  normalizeThemePreference,
+  readStoredThemePrefs,
+  storeThemePrefsLocally,
+  watchSystemTheme,
+} from './lib/theme';
 import type {
   CoupleSettings,
   EventRow,
@@ -52,11 +56,50 @@ type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
 
 const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
+const LazyStoryTab = lazy(() =>
+  import('./features/story/StoryTab').then((m) => ({ default: m.StoryTab }))
+);
+const LazyPlayTab = lazy(() =>
+  import('./features/together/PlayTab').then((m) => ({ default: m.PlayTab }))
+);
+const LazyCareTab = lazy(() =>
+  import('./features/care/CareTab').then((m) => ({ default: m.CareTab }))
+);
+const LazyInsightsScreen = lazy(() =>
+  import('./features/insights/InsightsScreen').then((m) => ({ default: m.InsightsScreen }))
+);
+const LazySearchScreen = lazy(() =>
+  import('./features/search/SearchScreen').then((m) => ({ default: m.SearchScreen }))
+);
+const LazyAskArchiveView = lazy(() =>
+  import('./features/search/AskArchiveView').then((m) => ({ default: m.AskArchiveView }))
+);
+const LazyDiagnosticsScreen = lazy(() =>
+  import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
+);
+
+function ScreenFallback({ label }: { label: string }) {
+  return (
+    <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">{label}</div>
+  );
+}
 
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
+
+  useEffect(() => {
+    const stored = readStoredThemePrefs();
+    const pref = me?.theme ? normalizeThemePreference(me.theme) : stored.theme;
+    const grain = typeof me?.paper_grain === 'boolean' ? me.paper_grain : stored.paperGrain;
+    storeThemePrefsLocally(pref, grain);
+    applyThemeToDocument(pref, grain);
+    if (pref !== 'system') return;
+    return watchSystemTheme(() => {
+      applyThemeToDocument('system', grain);
+    });
+  }, [me?.theme, me?.paper_grain]);
   return (
     <I18nProvider
       language={normalizeLanguage(me?.language)}
@@ -70,6 +113,7 @@ export default function App() {
         me={me}
         setMe={setMe}
       />
+      <UpdatePrompt />
     </I18nProvider>
   );
 }
@@ -383,12 +427,14 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
 
   if (showDiagnostics) {
     return (
-      <DiagnosticsScreen
-        onBack={() => {
-          window.location.hash = '';
-          setShowDiagnostics(false);
-        }}
-      />
+      <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+        <LazyDiagnosticsScreen
+          onBack={() => {
+            window.location.hash = '';
+            setShowDiagnostics(false);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -511,23 +557,27 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
         )}
 
         {showSearch ? (
-          <SearchScreen
-            coupleId={coupleId}
-            todayIso={todayIso}
-            myUserId={me.id}
-            partnerName={partner.display_name}
-            semanticConsentEnabled={myConsent.semantic_search}
-            onBack={() => setShowSearch(false)}
-            onOpenEntry={(table) => handleOpenSearchEntry(table)}
-            askArchiveSlot={(docs, hybridAvailable) => (
-              <AskArchiveView
-                docs={docs}
-                hybridAvailable={hybridAvailable}
-                askArchiveConsentEnabled={myConsent.ask_archive}
-                onOpenEntry={(table) => handleOpenSearchEntry(table)}
-              />
-            )}
-          />
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazySearchScreen
+              coupleId={coupleId}
+              todayIso={todayIso}
+              myUserId={me.id}
+              partnerName={partner.display_name}
+              semanticConsentEnabled={myConsent.semantic_search}
+              onBack={() => setShowSearch(false)}
+              onOpenEntry={(table) => handleOpenSearchEntry(table)}
+              askArchiveSlot={(docs, hybridAvailable) => (
+                <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+                  <LazyAskArchiveView
+                    docs={docs}
+                    hybridAvailable={hybridAvailable}
+                    askArchiveConsentEnabled={myConsent.ask_archive}
+                    onOpenEntry={(table) => handleOpenSearchEntry(table)}
+                  />
+                </Suspense>
+              )}
+            />
+          </Suspense>
         ) : (
           <>
         {activeTab === 'home' && (
@@ -560,52 +610,60 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
         )}
 
         {activeTab === 'story' && (
-          <StoryTab
-            key={storyInitialTab}
-            coupleId={coupleId}
-            coupleTimezone={coupleTimezone}
-            todayIso={todayIso}
-            me={me}
-            partner={partner}
-            initialSubTab={storyInitialTab}
-            onOpenGuide={(id) => handleOpenGuide(id)}
-          />
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyStoryTab
+              key={storyInitialTab}
+              coupleId={coupleId}
+              coupleTimezone={coupleTimezone}
+              todayIso={todayIso}
+              me={me}
+              partner={partner}
+              initialSubTab={storyInitialTab}
+              onOpenGuide={(id) => handleOpenGuide(id)}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'together' && (
-          <PlayTab
-            coupleId={coupleId}
-            coupleTimezone={coupleTimezone}
-            todayIso={todayIso}
-            me={me}
-            partner={partner}
-            pickCard={pickCardAdapter}
-            isQuestionDue={isQuestionDueAdapter}
-          />
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyPlayTab
+              coupleId={coupleId}
+              coupleTimezone={coupleTimezone}
+              todayIso={todayIso}
+              me={me}
+              partner={partner}
+              pickCard={pickCardAdapter}
+              isQuestionDue={isQuestionDueAdapter}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'care' && (
-          <CareTab
-            coupleTimezone={coupleTimezone}
-            todayIso={todayIso}
-            me={me}
-            partner={partner}
-            forecastRange={liveForecastRange}
-            onProfileUpdated={setMe}
-            onOpenGuide={(id) => handleOpenGuide(id)}
-          />
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyCareTab
+              coupleTimezone={coupleTimezone}
+              todayIso={todayIso}
+              me={me}
+              partner={partner}
+              forecastRange={liveForecastRange}
+              onProfileUpdated={setMe}
+              onOpenGuide={(id) => handleOpenGuide(id)}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'us' && showInsights && (
-          <InsightsScreen
-            me={me}
-            partner={partner}
-            coupleTimezone={coupleTimezone}
-            onBack={() => setShowInsights(false)}
-            targetRetention={targetRetention}
-            onChangeTargetRetention={setTargetRetention}
-            consentSlot={<ModelConsentCard userId={me.id} />}
-          />
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyInsightsScreen
+              me={me}
+              partner={partner}
+              coupleTimezone={coupleTimezone}
+              onBack={() => setShowInsights(false)}
+              targetRetention={targetRetention}
+              onChangeTargetRetention={setTargetRetention}
+              consentSlot={<ModelConsentCard userId={me.id} />}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'us' && !showInsights && showLibrary && (

@@ -33,6 +33,8 @@ export interface Profile {
   irregular_cycle_mode: boolean;
   language?: 'en' | 'bn';
   bengali_digits?: boolean;
+  theme?: 'nocturne' | 'vellum' | 'verdigris' | 'ember' | 'system';
+  paper_grain?: boolean;
   know_me: KnowMeData;
   phase_playbooks: PhasePlaybooks;
 }
