@@ -109,12 +109,14 @@ begin
   end if;
 
   -- 5. Zero blind/private/quarantined tables in supabase_realtime
+  -- Note: daily_answers is published by frozen supabase/royal.sql for live
+  -- workspace refresh; Realtime enforces daily_answers_select RLS on writes
+  -- and default replica identity never broadcasts body text on deletes.
   select string_agg(tablename, ', ' order by tablename) into v_list
   from pg_publication_tables
   where pubname = 'supabase_realtime'
     and schemaname = 'public'
     and tablename in (
-      'daily_answers',
       'weekly_reflections',
       'monthly_reviews',
       'accord_votes',
