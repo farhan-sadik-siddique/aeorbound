@@ -135,7 +135,9 @@ Held-out test seeds: [21, 22, 23, 24, 25] (15 series per preset per seed).
 | null_effects | n/a | n/a | 0.1852 | 0.0519 | 0.0000 | 0.0000 |
 | prior_mismatch | 1.655 | 4.247 | 0.1556 | 0.0815 | 0.2267 | 0.0267 |
 
-## 7. Stage 2.5 retrieval benchmark (synthetic)
+## 7. Stage 2.5 retrieval benchmark (synthetic, cross-lingual: Experimental / not production-ready)
+
+Cross-lingual search (`0.0021` MRR on the CPU proxy) is **Experimental / not production-ready**. Keyword BM25 remains the default.
 
 Corpus: 240 entries (80 EN, 80 BN, 80 Banglish), 90 lexical queries, 36 non-lexical cross-lingual paraphrase queries, 20 unanswerable queries.
 
@@ -157,17 +159,19 @@ Abstention test accuracy: bm25 `1.0000` (thr `9.3289`), char_tfidf_proxy `0.9726
 
 App default mode: **`keyword`** (App keeps keyword search as default until real multilingual-e5-small beats BM25 on at least 2 languages AND phone #diagnostics checks pass.)
 
-## 8. Stage 2.5 Bangla sentiment smoke baselines (synthetic only)
+## 8. Stage 2.5 Bangla and Banglish sentiment baselines (Experimental / synthetic only)
+
+Banglish sentiment (`0.17` macro-F1 / `0.1667`) is **Experimental / failed baseline**. The Bangla `1.0` F1 score comes from a small synthetic test set (24 train / 9 test rows), not a real-world benchmark.
 
 Synthetic invented smoke-check fixture ONLY (zero SentNoB rows). Run ml/notebooks/bangla_sentiment_colab.ipynb for real SentNoB + csebuetnlp/banglabert_small fine-tuning and int8 ONNX quantization results.
 
 | Model / Eval set | Accuracy | Macro-F1 | Note |
 | --- | --- | --- | --- |
-| Majority class | 0.3333 | 0.1667 | Smoke fixture (24 train / 9 test) |
-| TF-IDF char + LogReg (Bangla) | 1.0000 | 1.0000 | 95% CI [0.6667, 1.0] |
-| TF-IDF char + LogReg (synthetic phonetic_simple) | 0.3333 | 0.1667 | Drop vs Bangla: -0.8333 |
-| TF-IDF char + LogReg (synthetic avro_like) | 0.3333 | 0.1667 | Drop vs Bangla: -0.8333 |
-| TF-IDF char + LogReg (synthetic casual_chat) | 0.3333 | 0.1667 | Drop vs Bangla: -0.8333 |
+| Majority class | 0.3333 | 0.1667 | Small synthetic fixture (24 train / 9 test) |
+| TF-IDF char + LogReg (Bangla) | 1.0000 | 1.0000 | Small synthetic test set, not a real-world benchmark (95% CI [0.6667, 1.0]) |
+| TF-IDF char + LogReg (synthetic phonetic_simple) | 0.3333 | 0.1667 | Experimental / failed baseline (drop vs Bangla: -0.8333) |
+| TF-IDF char + LogReg (synthetic avro_like) | 0.3333 | 0.1667 | Experimental / failed baseline (drop vs Bangla: -0.8333) |
+| TF-IDF char + LogReg (synthetic casual_chat) | 0.3333 | 0.1667 | Experimental / failed baseline (drop vs Bangla: -0.8333) |
 
 ## Where it lost
 
@@ -178,8 +182,8 @@ Every loss and tie recorded directly from `ml/results/*.json`:
 - **pattern_findings (null false-positive rate):** Any hypothesis test loses on false-positive rate against a `no_claim` baseline (0.0000). Measured FPR at q = 0.10 was 0.0750 for `block_7d` and 0.1250 for `circular_shift`.
 - **cycle_forecast (calibration closeness and over/under-coverage):** Overall 80% coverage closeness tied `median_last_5` and `population_mean`. On `regular` it over-covered (0.8845) and on `null_effects` it over-covered (0.9066), losing closeness to baselines on those presets. On `prior_mismatch` it under-covered at 0.5921 (though still above all baselines). MAE tied `population_mean` on `high_variance` and `sparse_logging`.
 - **preference_ranking (ties at small sample sizes):** Tied `most_picked` held-out accuracy at 5 choices (0.5150 vs 0.5067) and at 20 choices (0.5589 vs 0.5517).
-- **Stage 2.5 cross-lingual retrieval (lexical & CPU proxy limits):** On the 36 non-lexical cross-lingual paraphrase queries, BM25 scored R@5 `0.0000` / MRR `0.0000` and `hybrid_rrf_proxy` scored R@5 `0.0000` / MRR `0.0021` (beating BM25 on only 1 language, `en`). App keeps `keyword` as default until real `multilingual-e5-small` beats BM25 on at least 2 languages and `#diagnostics` passes on both phones.
-- **Stage 2.5 Bangla sentiment (script transfer drop on synthetic smoke fixture):** A TF-IDF char n-gram baseline trained on Bengali script dropped by `-0.8333` macro-F1 on synthetic romanized Banglish. Real SentNoB + `csebuetnlp/banglabert_small` Colab run is pending developer execution.
+- **Stage 2.5 cross-lingual retrieval (Experimental / not production-ready):** On the 36 non-lexical cross-lingual paraphrase queries, BM25 scored R@5 `0.0000` / MRR `0.0000` and `hybrid_rrf_proxy` scored R@5 `0.0000` / MRR `0.0021` (beating BM25 on only 1 language, `en`). App keeps `keyword` as default until real `multilingual-e5-small` beats BM25 on at least 2 languages and `#diagnostics` passes on both phones.
+- **Stage 2.5 Bangla and Banglish sentiment (Experimental / failed baseline on Banglish):** A TF-IDF char n-gram baseline trained on Bengali script dropped by `-0.8333` macro-F1 on synthetic romanized Banglish (`0.1667`, approximately `0.17` F1). The Bangla `1.0` F1 score comes from a small synthetic test set (24 train / 9 test rows), not a real-world benchmark. Real SentNoB + `csebuetnlp/banglabert_small` Colab evaluation is pending.
 
 ## Reproducing
 

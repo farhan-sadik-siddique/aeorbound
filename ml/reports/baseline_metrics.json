@@ -87,7 +87,7 @@
       "direction": "higher",
       "tolerance": 0.05,
       "unit": "f1",
-      "label": "Bangla sentiment smoke Banglish F1",
+      "label": "Banglish sentiment F1 (Experimental / failed baseline)",
       "status_vs_baseline": "lost"
     }
   },
@@ -96,7 +96,7 @@
     "pattern_findings lost null-effect false positive rate vs the trivial no_claim baseline (0.0750 block / 0.1250 circular shift vs 0.0000), as expected whenever a test can make discoveries at q = 0.10.",
     "change_detection lost false alarms per 100 days (0.1679 vs 0.0608) and missed rate (0.1689 vs 0.0178) against the fixed 7d-vs-28d rule, while winning detection delay (1.711 d vs 4.145 d).",
     "cycle_forecast under-covers on the prior_mismatch regime; calibration remains sensitive to out-of-prior cycle variance.",
-    "search_retrieval keeps keyword BM25 as default because the CPU proxy is not a substitute for real multilingual-e5-small phone benchmarking.",
-    "bangla_sentiment drops sharply on synthetic Banglish (macro F1 0.1667 vs Bangla smoke 1.0000); full SentNoB fine-tuning requires Colab."
+    "search_retrieval cross-lingual search (0.0021 MRR on CPU proxy) is Experimental / not production-ready. Keyword BM25 stays default pending real multilingual-e5-small phone benchmarking.",
+    "bangla_sentiment Banglish evaluation (0.1667 / 0.17 F1) is Experimental / failed baseline. The Bangla 1.0000 F1 result comes from a small synthetic test set (24 train / 9 test), not a real-world benchmark."
   ]
 }
