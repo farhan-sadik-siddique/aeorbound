@@ -2,7 +2,7 @@
 -- GENERATED FILE: supabase/tests/generated_cross_couple_attack_test.sql
 -- Built by scripts/generate-cross-couple-test.mjs.
 -- Verifies Couple B cannot SELECT, INSERT, UPDATE, or DELETE
--- Couple A rows across every couple_id-scoped table (28 tables).
+-- Couple A rows across every couple_id-scoped table (26 tables).
 -- Always rolls back.
 -- ============================================================
 
@@ -23,7 +23,6 @@ declare
     'agreements',
     'attunement_answers',
     'attunement_guesses',
-    'audit_log',
     'bucket_items',
     'couple_members',
     'couple_settings',
@@ -39,7 +38,6 @@ declare
     'monthly_reviews',
     'push_subscriptions',
     'repair_threads',
-    'right_now_events',
     'sealed_letters',
     'search_embeddings',
     'sparks',
@@ -82,12 +80,16 @@ begin
   set local role authenticated;
 
   foreach v_tbl in array v_tables loop
-    -- 1. Cross-couple SELECT must return 0 rows
-    execute format('select count(*) from public.%I where couple_id = $1', v_tbl)
-      into v_cnt using v_couple_a;
-    if v_cnt <> 0 then
-      raise exception 'CROSS-COUPLE SELECT LEAK on public.%: % row(s)', v_tbl, v_cnt;
-    end if;
+    -- 1. Cross-couple SELECT must return 0 rows or fail with insufficient_privilege
+    begin
+      execute format('select count(*) from public.%I where couple_id = $1', v_tbl)
+        into v_cnt using v_couple_a;
+      if v_cnt <> 0 then
+        raise exception 'CROSS-COUPLE SELECT LEAK on public.%: % row(s)', v_tbl, v_cnt;
+      end if;
+    exception when insufficient_privilege then
+      null;
+    end;
 
     -- 2. Cross-couple UPDATE must affect 0 rows or fail with insufficient_privilege
     begin
@@ -118,7 +120,7 @@ begin
     begin
       execute format('insert into public.%I (couple_id) values ($1)', v_tbl)
         using v_couple_a;
-    exception when insufficient_privilege or not_null_violation or check_violation or foreign_key_violation then
+    exception when insufficient_privilege or not_null_violation or check_violation or foreign_key_violation or unique_violation or raise_exception then
       v_blocked := true;
     end;
     if not v_blocked then

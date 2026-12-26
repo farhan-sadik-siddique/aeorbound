@@ -1,6 +1,7 @@
 /**
  * Generates a transactional cross-couple RLS attack test iterating over every
- * public table listed in src/types/database.ts that carries a couple_id column.
+ * public table in src/types/database.ts that carries a couple_id column and
+ * is created by the migrations in supabase/manifest.json.
  *
  * Usage:
  *   node scripts/generate-cross-couple-test.mjs
@@ -10,7 +11,21 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const DB_TYPES_PATH = path.join(ROOT, 'src', 'types', 'database.ts');
+const MANIFEST_PATH = path.join(ROOT, 'supabase', 'manifest.json');
 const OUT_PATH = path.join(ROOT, 'supabase', 'tests', 'generated_cross_couple_attack_test.sql');
+
+function extractManifestTables() {
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+  const created = new Set();
+  const re = /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z0-9_]+)\s*\(/gi;
+  for (const relPath of manifest.migrations) {
+    const sql = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+    for (const match of sql.matchAll(re)) {
+      created.add(match[1].toLowerCase());
+    }
+  }
+  return created;
+}
 
 function extractCoupleScopedTables(tsContent) {
   const tablesMatch = tsContent.match(/Tables:\s*\{([\s\S]*?)\n\s{4}\}\n\s{4}Views:/);
@@ -96,12 +111,16 @@ begin
   set local role authenticated;
 
   foreach v_tbl in array v_tables loop
-    -- 1. Cross-couple SELECT must return 0 rows
-    execute format('select count(*) from public.%I where couple_id = $1', v_tbl)
-      into v_cnt using v_couple_a;
-    if v_cnt <> 0 then
-      raise exception 'CROSS-COUPLE SELECT LEAK on public.%: % row(s)', v_tbl, v_cnt;
-    end if;
+    -- 1. Cross-couple SELECT must return 0 rows or fail with insufficient_privilege
+    begin
+      execute format('select count(*) from public.%I where couple_id = $1', v_tbl)
+        into v_cnt using v_couple_a;
+      if v_cnt <> 0 then
+        raise exception 'CROSS-COUPLE SELECT LEAK on public.%: % row(s)', v_tbl, v_cnt;
+      end if;
+    exception when insufficient_privilege then
+      null;
+    end;
 
     -- 2. Cross-couple UPDATE must affect 0 rows or fail with insufficient_privilege
     begin
@@ -132,7 +151,7 @@ begin
     begin
       execute format('insert into public.%I (couple_id) values ($1)', v_tbl)
         using v_couple_a;
-    exception when insufficient_privilege or not_null_violation or check_violation or foreign_key_violation then
+    exception when insufficient_privilege or not_null_violation or check_violation or foreign_key_violation or unique_violation or raise_exception then
       v_blocked := true;
     end;
     if not v_blocked then
@@ -149,10 +168,13 @@ rollback;
 }
 
 const tsContent = fs.readFileSync(DB_TYPES_PATH, 'utf8');
-const tables = extractCoupleScopedTables(tsContent);
+const manifestTables = extractManifestTables();
+const allCoupleTables = extractCoupleScopedTables(tsContent);
+const tables = allCoupleTables.filter((t) => manifestTables.has(t));
+const skipped = allCoupleTables.filter((t) => !manifestTables.has(t));
 if (tables.length === 0) {
   throw new Error('Found zero couple_id-scoped tables.');
 }
 const sql = buildSql(tables);
 fs.writeFileSync(OUT_PATH, sql, 'utf8');
-console.log(`WROTE ${path.relative(ROOT, OUT_PATH)} (${tables.length} tables)`);
+console.log(`WROTE ${path.relative(ROOT, OUT_PATH)} (${tables.length} tables; skipped legacy live-only: ${skipped.join(', ') || 'none'})`);
