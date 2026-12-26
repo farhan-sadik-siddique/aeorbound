@@ -1246,6 +1246,51 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          daily_answer_enabled: boolean
+          letter_unlock_enabled: boolean
+          quiet_end: string | null
+          quiet_start: string | null
+          repair_revisit_enabled: boolean
+          show_details: boolean
+          signal_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_answer_enabled?: boolean
+          letter_unlock_enabled?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          repair_revisit_enabled?: boolean
+          show_details?: boolean
+          signal_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          daily_answer_enabled?: boolean
+          letter_unlock_enabled?: boolean
+          quiet_end?: string | null
+          quiet_start?: string | null
+          repair_revisit_enabled?: boolean
+          show_details?: boolean
+          signal_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_manuals: {
         Row: {
           id: string
@@ -1296,7 +1341,9 @@ export type Database = {
           irregular_cycle_mode: boolean
           know_me: NonNullable<Json>
           language: string
+          paper_grain: boolean
           phase_playbooks: NonNullable<Json>
+          theme: string
           timezone: string
         }
         ComputedFields: never
@@ -1310,7 +1357,9 @@ export type Database = {
           irregular_cycle_mode?: boolean
           know_me?: NonNullable<Json>
           language?: string
+          paper_grain?: boolean
           phase_playbooks?: NonNullable<Json>
+          theme?: string
           timezone?: string
         }
         Update: {
@@ -1323,10 +1372,100 @@ export type Database = {
           irregular_cycle_mode?: boolean
           know_me?: NonNullable<Json>
           language?: string
+          paper_grain?: boolean
           phase_playbooks?: NonNullable<Json>
+          theme?: string
           timezone?: string
         }
         Relationships: []
+      }
+      push_log: {
+        Row: {
+          created_at: string
+          http_status: number | null
+          id: string
+          kind: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          http_status?: number | null
+          id?: string
+          kind: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          http_status?: number | null
+          id?: string
+          kind?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          couple_id: string | null
+          created_at: string
+          enabled: boolean
+          endpoint: string
+          id: string
+          last_seen_at: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          couple_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          endpoint: string
+          id?: string
+          last_seen_at?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          couple_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          endpoint?: string
+          id?: string
+          last_seen_at?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       repair_confirmations: {
         Row: {
@@ -2227,12 +2366,17 @@ export type Database = {
         Args: { p_key: string; p_user: string }
         Returns: boolean
       }
+      is_in_quiet_hours: {
+        Args: { p_at?: string; p_user_id: string }
+        Returns: boolean
+      }
       is_same_couple: { Args: { target_user: string }; Returns: boolean }
       is_search_source_visible: {
         Args: { p_couple: string; p_source_id: string; p_source_table: string }
         Returns: boolean
       }
       join_couple_with_code: { Args: { invite_code: string }; Returns: string }
+      keep_alive_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
       leave_couple_space: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2296,6 +2440,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      prune_old_push_logs: { Args: Record<PropertyKey, never>; Returns: number }
       record_event: {
         Args: {
           p_client_event_id: string

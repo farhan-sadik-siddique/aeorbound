@@ -130,6 +130,9 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'search_embeddings', reason: 'Derived search embeddings table, never indexed as a source.' },
   { table: 'user_keys', reason: 'Owner-only wrapped encryption keys and public key metadata, never indexed.' },
   { table: 'guide_bookmarks', reason: 'Owner-only Library reading bookmarks, never indexed in couple search.' },
+  { table: 'push_subscriptions', reason: 'Owner-only Web Push endpoints and keys, never indexed.' },
+  { table: 'notification_preferences', reason: 'Owner-only notification toggles and quiet hours, never indexed.' },
+  { table: 'push_log', reason: 'Owner-only delivery metadata log, never indexed.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));
