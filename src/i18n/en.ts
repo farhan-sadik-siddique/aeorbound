@@ -300,7 +300,7 @@ export const en = {
   'games.ransomLudoTitle': 'Ransom Ludo',
   'games.ransomLudoDesc': 'Quick 28-square board race where captures trigger playful ransom holds.',
   'games.empireTitle': 'Our Little Empire',
-  'games.empireDesc': 'Shared territory and turn-based building.',
+  'games.empireDesc': '16-tile couple board loop with properties, upgrades, and Match or Surprise cards.',
   'games.rewardOptionalLabel': 'Optional reward promise for the winner',
   'games.rewardTitlePlaceholder': 'For example, Sunday ginger tea',
   'games.rewardDescPlaceholder': 'Optional note on how to redeem it',

@@ -17,6 +17,10 @@ const LazyRansomLudoGame = lazy(() =>
   import('./RansomLudoGame').then((m) => ({ default: m.RansomLudoGame }))
 );
 
+const LazyOurLittleEmpireGame = lazy(() =>
+  import('./OurLittleEmpireGame').then((m) => ({ default: m.OurLittleEmpireGame }))
+);
+
 interface GamesHubScreenProps {
   coupleId: string;
   me: Profile;
@@ -114,6 +118,24 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
     return (
       <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
         <LazyRansomLudoGame
+          session={selectedSession}
+          me={me}
+          partner={partner}
+          refreshTick={refreshTick}
+          onSessionUpdated={handleSessionUpdated}
+          onBack={() => {
+            setSelectedId(null);
+            void loadSessions();
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'our_little_empire') {
+    return (
+      <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+        <LazyOurLittleEmpireGame
           session={selectedSession}
           me={me}
           partner={partner}

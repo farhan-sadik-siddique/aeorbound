@@ -202,3 +202,51 @@ export async function releaseLudoRansom(
   if (error) return { data: null, error: error.message };
   return { data: (data as unknown as import('./ludoLogic').LudoRpcResponse | null) ?? null, error: null };
 }
+
+export async function rollEmpireTurn(sessionId: string): Promise<{
+  data: import('./empireLogic').EmpireRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('roll_empire_turn', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./empireLogic').EmpireRpcResponse | null) ?? null, error: null };
+}
+
+export async function buyEmpireProperty(sessionId: string): Promise<{
+  data: import('./empireLogic').EmpireRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('buy_empire_property', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./empireLogic').EmpireRpcResponse | null) ?? null, error: null };
+}
+
+export async function upgradeEmpireProperty(sessionId: string): Promise<{
+  data: import('./empireLogic').EmpireRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('upgrade_empire_property', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./empireLogic').EmpireRpcResponse | null) ?? null, error: null };
+}
+
+export async function skipEmpireAction(sessionId: string): Promise<{
+  data: import('./empireLogic').EmpireRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('skip_empire_action', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./empireLogic').EmpireRpcResponse | null) ?? null, error: null };
+}

@@ -30,20 +30,39 @@ import {
   trackIndexToGrid,
 } from './ludoLogic';
 
+import {
+  computeNetWorth,
+  countOwnedProperties,
+  EMPIRE_BOARD_SIZE,
+  EMPIRE_STARTING_CASH,
+  EMPIRE_TARGET_NET_WORTH,
+  EMPIRE_TILES,
+  empireTileToGrid,
+  getEmpireRent,
+  getEmpireUpgradeCost,
+  gridToEmpireTile,
+  parseEmpireConfig,
+  parseEmpirePublicState,
+} from './empireLogic';
+import {
+  EMPIRE_CARD_COPY,
+  EMPIRE_COPY,
+  EMPIRE_TILE_COPY,
+  pickEmpireText,
+} from './empireData';
+
 const ROOT = path.resolve(__dirname, '../../..');
 
-describe('Stage 6 shared Games Hub registry', () => {
-  it('exposes Buried Find and Ransom Ludo as playable and reserves Stage 7', () => {
+describe('Stage 7 shared Games Hub registry', () => {
+  it('exposes all three hub games as playable with zero coming_soon slots left', () => {
     expect(GAME_REGISTRY.map((g) => g.kind)).toEqual([
       'buried_treasure',
       'ransom_ludo',
       'our_little_empire',
     ]);
-    expect(getGameRegistryEntry('buried_treasure')?.availability).toBe('playable');
+    expect(GAME_REGISTRY.every((g) => g.availability === 'playable')).toBe(true);
     expect(getGameRegistryEntry('buried_treasure')?.stageNumber).toBe(5);
-    expect(getGameRegistryEntry('ransom_ludo')?.availability).toBe('playable');
     expect(getGameRegistryEntry('ransom_ludo')?.stageNumber).toBe(6);
-    expect(getGameRegistryEntry('our_little_empire')?.availability).toBe('coming_soon');
     expect(getGameRegistryEntry('our_little_empire')?.stageNumber).toBe(7);
   });
 });
@@ -203,7 +222,112 @@ describe('Ransom Ludo board topology, rules, and state parsers', () => {
   });
 });
 
-describe('Stage 6 security, layout, and lazy-loading hygiene', () => {
+describe('Our Little Empire board topology, economy, and state parsers', () => {
+  it('maps all 16 perimeter tiles bijectively onto the 5x5 border', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < EMPIRE_BOARD_SIZE; i += 1) {
+      const { row, col } = empireTileToGrid(i);
+      expect(gridToEmpireTile(row, col)).toBe(i);
+      expect(seen.has(`${row},${col}`)).toBe(false);
+      seen.add(`${row},${col}`);
+    }
+    expect(seen.size).toBe(16);
+    expect(gridToEmpireTile(2, 2)).toBeNull();
+  });
+
+  it('defines exact tile distribution (1 start, 10 properties, 2 match, 2 surprise, 1 rest)', () => {
+    const counts = { start: 0, property: 0, match: 0, surprise: 0, rest: 0 };
+    for (const tile of EMPIRE_TILES) {
+      counts[tile.kind] += 1;
+    }
+    expect(counts).toEqual({
+      start: 1,
+      property: 10,
+      match: 2,
+      surprise: 2,
+      rest: 1,
+    });
+    expect(getEmpireRent(1, 1)).toBe(50);
+    expect(getEmpireRent(1, 3)).toBe(170);
+    expect(getEmpireUpgradeCost(1, 1)).toBe(80);
+    expect(getEmpireUpgradeCost(1, 2)).toBe(120);
+    expect(getEmpireUpgradeCost(1, 3)).toBeNull();
+  });
+
+  it('computes net worth, property counts, and defensive parsers cleanly', () => {
+    const props = {
+      '1': { owner: 'a', level: 2, invested: 200 },
+      '4': { owner: 'b', level: 1, invested: 160 },
+      '5': { owner: 'a', level: 1, invested: 180 },
+    };
+    expect(computeNetWorth(420, props, 'a')).toBe(800);
+    expect(countOwnedProperties(props, 'a')).toBe(2);
+    expect(countOwnedProperties(props, 'b')).toBe(1);
+
+    const cfg = parseEmpireConfig(null);
+    expect(cfg.starting_cash).toBe(EMPIRE_STARTING_CASH);
+    expect(cfg.target_net_worth).toBe(EMPIRE_TARGET_NET_WORTH);
+    expect(cfg.turn_cap).toBe(32);
+
+    const parsed = parseEmpirePublicState(null, 'a', 'b');
+    expect(parsed.phase).toBe('awaiting_roll');
+    expect(parsed.cash).toEqual({ a: 600, b: 600 });
+    expect(parsed.positions).toEqual({ a: 0, b: 0 });
+  });
+
+  it('keeps full EN/BN parity and zero banned words, emojis, exclamation marks, or em dashes in empireData.ts', () => {
+    const emojiRe = /\p{Extended_Pictographic}/u;
+    const bannedRe =
+      /\b(royal|majestic|sanctuary|magic|enchant|kingdom|queen|throne|crown|sparkle|treasure|fairy-tale|wax|jar|vault|seal)\b/i;
+
+    const checkEntry = (label: string, entry: { en: string; bn: string }) => {
+      expect(entry.en.trim().length, `${label}.en empty`).toBeGreaterThan(0);
+      expect(entry.bn.trim().length, `${label}.bn empty`).toBeGreaterThan(0);
+      const enPh = [...entry.en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+      const bnPh = [...entry.bn.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+      expect(bnPh, `${label} placeholders`).toEqual(enPh);
+
+      for (const [lang, txt] of [
+        ['en', entry.en],
+        ['bn', entry.bn],
+      ] as const) {
+        expect(txt, `${label}.${lang} em dash`).not.toContain('\u2014');
+        expect(txt, `${label}.${lang} emoji`).not.toMatch(emojiRe);
+        expect(txt, `${label}.${lang} exclamation`).not.toContain('!');
+        if (lang === 'en') {
+          expect(txt, `${label}.en banned word`).not.toMatch(bannedRe);
+        }
+      }
+    };
+
+    expect(Object.keys(EMPIRE_TILE_COPY).map(Number).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 16 }, (_, i) => i)
+    );
+    for (const [idx, tile] of Object.entries(EMPIRE_TILE_COPY)) {
+      checkEntry(`tile.${idx}.name`, tile.name);
+      checkEntry(`tile.${idx}.short`, tile.short);
+    }
+
+    const expectedCards = [
+      'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8',
+      's1', 's2', 's3', 's4', 's5', 's6', 's7', 's8',
+    ];
+    expect(Object.keys(EMPIRE_CARD_COPY).sort()).toEqual(expectedCards);
+    for (const [cid, card] of Object.entries(EMPIRE_CARD_COPY)) {
+      checkEntry(`card.${cid}.title`, card.title);
+      checkEntry(`card.${cid}.body`, card.body);
+    }
+
+    for (const [key, entry] of Object.entries(EMPIRE_COPY)) {
+      checkEntry(`copy.${key}`, entry);
+    }
+
+    expect(pickEmpireText(EMPIRE_COPY.buyButton, 'en', { amount: 120 })).toBe('Buy for 120');
+    expect(pickEmpireText(EMPIRE_COPY.buyButton, 'bn', { amount: 120 })).toContain('120');
+  });
+});
+
+describe('Stage 7 security, layout, and lazy-loading hygiene', () => {
   const gamesDir = path.join(ROOT, 'src/features/games');
   const sourceFiles = fs
     .readdirSync(gamesDir)
@@ -230,6 +354,9 @@ describe('Stage 6 security, layout, and lazy-loading hygiene', () => {
     expect(shellRaw).toContain("import('../features/games/GamesHubScreen')");
     const hubRaw = fs.readFileSync(path.join(ROOT, 'src/features/games/GamesHubScreen.tsx'), 'utf8');
     expect(hubRaw).toContain("import('./RansomLudoGame')");
+    expect(hubRaw).toContain("import('./OurLittleEmpireGame')");
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireData['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireLogic['"]/);
     const appRaw = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
     expect(appRaw).not.toMatch(/from\s+['"]\.\/features\/games\//);
   });

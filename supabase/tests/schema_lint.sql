@@ -26,6 +26,7 @@ declare
     'both_submitted_monthly_review',
     'both_submitted_weekly_reflection',
     'bucket_merge',
+    'buy_empire_property',
     'cancel_game_session',
     'claim_game_reward',
     'close_accord_session',
@@ -61,16 +62,19 @@ declare
     'record_repair_outcome',
     'release_ludo_ransom',
     'retire_agreement',
+    'roll_empire_turn',
     'roll_ludo_die',
     'search_similar',
     'set_couple_timezone',
     'set_ludo_ransom',
     'set_model_consent',
+    'skip_empire_action',
     'start_repair_thread',
     'submit_attunement_guess',
     'submit_buried_treasure_dig',
     'submit_repair_entry',
     'timeline_feed',
+    'upgrade_empire_property',
     'upsert_embedding'
   ];
 begin

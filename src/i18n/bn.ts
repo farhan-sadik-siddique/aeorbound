@@ -303,7 +303,7 @@ export const bn: Record<keyof EnDictionary, string> = {
   'games.ransomLudoTitle': 'র্যানসম লুডু',
   'games.ransomLudoDesc': '২৮ ঘরের দ্রুত বোর্ড রেস, যেখানে গুটি কাটা হলে মজার র্যানসম শর্ত লাগে।',
   'games.empireTitle': 'আওয়ার লিটল এম্পায়ার',
-  'games.empireDesc': 'শেয়ার্ড এলাকা ও পালাক্রমের নির্মাণ।',
+  'games.empireDesc': '১৬ ঘরের বোর্ড লুপে জায়গা কেনা, উন্নতি এবং ম্যাচ বা চমক কার্ড।',
   'games.rewardOptionalLabel': 'বিজয়ীর জন্য ঐচ্ছিক প্রতিশ্রুতি পুরস্কার',
   'games.rewardTitlePlaceholder': 'যেমন, রবিবারের আদা চা',
   'games.rewardDescPlaceholder': 'কীভাবে নেবেন তার ঐচ্ছিক নোট',

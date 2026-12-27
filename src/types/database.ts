@@ -2619,6 +2619,10 @@ export type Database = {
         Args: { p_couple: string; p_week_start: string }
         Returns: boolean
       }
+      buy_empire_property: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       cancel_game_session: {
         Args: { p_session_id: string }
         Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
@@ -2946,6 +2950,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      roll_empire_turn: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       roll_ludo_die: {
         Args: { p_session_id: string }
         Returns: Json
@@ -2968,6 +2976,10 @@ export type Database = {
       set_model_consent: {
         Args: { p_enabled: boolean; p_key: string }
         Returns: undefined
+      }
+      skip_empire_action: {
+        Args: { p_session_id: string }
+        Returns: Json
       }
       start_repair_thread: {
         Args: { p_cooling_hours: number }
@@ -3015,6 +3027,10 @@ export type Database = {
           ref_id: string
           title: string
         }[]
+      }
+      upgrade_empire_property: {
+        Args: { p_session_id: string }
+        Returns: Json
       }
       upsert_embedding: {
         Args: {
