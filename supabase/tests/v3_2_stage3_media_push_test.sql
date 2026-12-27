@@ -240,7 +240,7 @@ begin
   end if;
 
   -- Client cannot DELETE storage object directly
-  delete from storage.objects where bucket_id = 'chat-media' and name = v_path;
+  begin delete from storage.objects where bucket_id = 'chat-media' and name = v_path; exception when insufficient_privilege then null; end;
   select count(*) into v_cnt from storage.objects where bucket_id = 'chat-media' and name = v_path;
   if v_cnt <> 1 then
     raise exception 'STAGE3 FAIL: client deleted chat-media storage object';
@@ -320,7 +320,7 @@ begin
     raise exception 'STAGE3 FAIL: 3rd account C1 attached to Couple A message';
   end if;
 
-  delete from storage.objects where bucket_id = 'chat-media' and name = v_path;
+  begin delete from storage.objects where bucket_id = 'chat-media' and name = v_path; exception when insufficient_privilege then null; end;
 
   -- 11. Unpaired account (U1) cannot read or upload anything
   perform set_config('request.jwt.claims',
