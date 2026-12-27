@@ -377,3 +377,101 @@
   --chat-online: #76CCA0;
 }
 
+/* Tactile Games Hub theme tokens (referenced by lazy-loaded gamesUI.css) */
+:root .games-theme {
+  --game-p1: #D9A441;
+  --game-p1-deep: #8C631C;
+  --game-p1-glow: #F4C96B;
+  --game-p1-ink: #120E06;
+
+  --game-p2: #D96B7C;
+  --game-p2-deep: #8A3242;
+  --game-p2-glow: #F29BA8;
+  --game-p2-ink: #16090C;
+
+  --game-hot: #E86A4F;
+  --game-warm: #E3A74A;
+  --game-cool: #5BA3B8;
+  --game-cold: #4F6887;
+  --game-hit: #F0C35E;
+
+  --game-tile-top: #262B34;
+  --game-tile-face: #1B1F27;
+  --game-tile-edge: #0E1015;
+  --game-crater: #101319;
+
+  --game-dist-1: #C87B55;
+  --game-dist-2: #5E9E89;
+  --game-dist-3: #D4A14B;
+  --game-dist-4: #A6759E;
+  --game-dist-5: #5E8EB8;
+  --game-tile-start: #D9A441;
+  --game-tile-match: #D96B7C;
+  --game-tile-surprise: #8F7BD4;
+  --game-tile-rest: #6CA882;
+
+  --game-die-face: #F4EFE4;
+  --game-die-edge: #D5C8AE;
+  --game-die-pip: #1F1B16;
+  --game-die-pip-hi: #A8323E;
+
+  --game-foil-a: #E3BF68;
+  --game-foil-b: #B88B38;
+  --game-foil-c: #F2DC9B;
+  --game-foil-ink: #3B2A0C;
+
+  --game-confetti-1: #E3BF68;
+  --game-confetti-2: #D96B7C;
+  --game-confetti-3: #5E9E89;
+  --game-confetti-4: #F4EFE4;
+  --game-confetti-5: #8F7BD4;
+
+  --game-shadow: #050608;
+  --game-highlight: #FFFFFF;
+}
+
+:root[data-theme='vellum'] .games-theme {
+  --game-p1: #9F6F1F;
+  --game-p1-deep: #6E4910;
+  --game-p1-glow: #D49E3D;
+  --game-p1-ink: #FFF9EE;
+
+  --game-p2: #A64256;
+  --game-p2-deep: #782A3B;
+  --game-p2-glow: #D46C80;
+  --game-p2-ink: #FFF5F7;
+
+  --game-hot: #C74B30;
+  --game-warm: #B87B1E;
+  --game-cool: #2F758A;
+  --game-cold: #4F637D;
+  --game-hit: #B8841F;
+
+  --game-tile-top: #F2EBE0;
+  --game-tile-face: #E6DCCB;
+  --game-tile-edge: #C2B59F;
+  --game-crater: #CFC4B2;
+
+  --game-dist-1: #B3613B;
+  --game-dist-2: #3F7D68;
+  --game-dist-3: #B58228;
+  --game-dist-4: #87547F;
+  --game-dist-5: #3E6D96;
+  --game-tile-start: #B58228;
+  --game-tile-match: #A64256;
+  --game-tile-surprise: #6F5AB3;
+  --game-tile-rest: #4B8560;
+
+  --game-die-face: #FFFDF8;
+  --game-die-edge: #CFC3AD;
+  --game-die-pip: #262019;
+  --game-die-pip-hi: #9A2B36;
+
+  --game-foil-a: #D4AF55;
+  --game-foil-b: #A87C2A;
+  --game-foil-c: #EED48A;
+  --game-foil-ink: #38270A;
+
+  --game-shadow: #4D4232;
+  --game-highlight: #FFFFFF;
+}

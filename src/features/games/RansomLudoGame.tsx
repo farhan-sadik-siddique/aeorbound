@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
   Dices,
   Flag,
   Gift,
@@ -8,10 +11,16 @@ import {
   RefreshCw,
   Shield,
   Star,
+  Trophy,
   XCircle,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
+import { Dice3D } from './components/Dice3D';
+import { FlipCard } from './components/FlipCard';
+import { ScratchOffCoupon } from './components/ScratchOffCoupon';
+import { SoundToggleButton } from './components/SoundToggleButton';
+import { playGameSound } from './lib/soundEngine';
 import type { GameSessionRow } from './gameTypes';
 import {
   cancelGameSession,
@@ -56,6 +65,13 @@ interface PlacedToken {
   isLegal: boolean;
 }
 
+function locationBucket(pos: number): string {
+  if (pos === LUDO_YARD_POS) return 'yard';
+  if (pos === LUDO_RANSOM_POS) return 'hold';
+  if (pos === LUDO_FINISH_POS) return 'done';
+  return `pos:${pos}`;
+}
+
 export function RansomLudoGame({
   session,
   me,
@@ -67,10 +83,13 @@ export function RansomLudoGame({
   const { t } = useI18n();
   const [current, setCurrent] = useState<GameSessionRow>(session);
   const [busy, setBusy] = useState(false);
+  const [rollingDie, setRollingDie] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ransomInput, setRansomInput] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rewardClaimedMsg, setRewardClaimedMsg] = useState(false);
+  const [dareCardFlipped, setDareCardFlipped] = useState(false);
+  const prevPhaseRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCurrent(session);
@@ -105,12 +124,36 @@ export function RansomLudoGame({
 
   const mySide: 'a' | 'b' = current.player_a === me.id ? 'a' : 'b';
   const isMyTurn = current.status === 'active' && current.current_turn_user_id === me.id;
+  const isWinner = current.status === 'completed' && current.winner_id === me.id;
   const myTokens = state.tokens[me.id] ?? [LUDO_YARD_POS, LUDO_YARD_POS, LUDO_YARD_POS];
   const partnerTokens = state.tokens[partner.id] ?? [LUDO_YARD_POS, LUDO_YARD_POS, LUDO_YARD_POS];
   const aTokens = state.tokens[current.player_a] ?? [LUDO_YARD_POS, LUDO_YARD_POS, LUDO_YARD_POS];
   const bTokens = state.tokens[current.player_b] ?? [LUDO_YARD_POS, LUDO_YARD_POS, LUDO_YARD_POS];
   const startA = config.start_squares[current.player_a] ?? LUDO_START_A;
   const startB = config.start_squares[current.player_b] ?? LUDO_START_B;
+
+  // Trigger 3D flip animation when entering dare prompt phase
+  useEffect(() => {
+    const showDare =
+      current.status === 'active' && isMyTurn && state.phase === 'awaiting_ransom_prompt';
+    if (showDare) {
+      if (prevPhaseRef.current !== 'awaiting_ransom_prompt') {
+        playGameSound('capture');
+        setDareCardFlipped(false);
+        const timer = window.setTimeout(() => {
+          setDareCardFlipped(true);
+          playGameSound('cardFlip');
+        }, 180);
+        prevPhaseRef.current = state.phase;
+        return () => window.clearTimeout(timer);
+      }
+      setDareCardFlipped(true);
+    } else {
+      setDareCardFlipped(false);
+    }
+    prevPhaseRef.current = state.phase;
+    return undefined;
+  }, [current.status, isMyTurn, state.phase]);
 
   const myHomeCount = myTokens.filter((p) => p === LUDO_FINISH_POS).length;
   const partnerHomeCount = partnerTokens.filter((p) => p === LUDO_FINISH_POS).length;
@@ -125,6 +168,25 @@ export function RansomLudoGame({
       ),
     [isMyTurn, state.phase, state.legal_tokens]
   );
+
+  // Determine whether multiple legal pawns share the same square/zone
+  const stackedLegalIndices = useMemo(() => {
+    if (!isMyTurn || state.phase !== 'awaiting_move' || state.legal_tokens.length < 2) {
+      return [] as number[];
+    }
+    const counts = new Map<string, number[]>();
+    for (const idx of state.legal_tokens) {
+      const bucket = locationBucket(myTokens[idx] ?? LUDO_YARD_POS);
+      const list = counts.get(bucket) ?? [];
+      list.push(idx);
+      counts.set(bucket, list);
+    }
+    const out: number[] = [];
+    for (const list of counts.values()) {
+      if (list.length > 1) out.push(...list);
+    }
+    return out.sort((x, y) => x - y);
+  }, [isMyTurn, state.phase, state.legal_tokens, myTokens]);
 
   const allPlacedTokens = useMemo<PlacedToken[]>(() => {
     const out: PlacedToken[] = [];
@@ -194,8 +256,11 @@ export function RansomLudoGame({
   async function handleRoll() {
     if (!isMyTurn || state.phase !== 'awaiting_roll' || busy) return;
     setBusy(true);
+    setRollingDie(true);
     setErrorMsg(null);
+    playGameSound('dice');
     const { data, error } = await rollLudoDie(current.id);
+    setRollingDie(false);
     setBusy(false);
     if (error) {
       setErrorMsg(error);
@@ -208,6 +273,7 @@ export function RansomLudoGame({
     if (!isMyTurn || state.phase !== 'awaiting_move' || !legalSet.has(tokenIndex) || busy) return;
     setBusy(true);
     setErrorMsg(null);
+    playGameSound('step');
     const { data, error } = await moveLudoToken(current.id, tokenIndex);
     setBusy(false);
     if (error) {
@@ -229,6 +295,7 @@ export function RansomLudoGame({
       setErrorMsg(error);
       return;
     }
+    playGameSound('cardFlip');
     setRansomInput('');
     if (data) applyUpdatedSession(data.session);
   }
@@ -243,6 +310,7 @@ export function RansomLudoGame({
       setErrorMsg(error);
       return;
     }
+    playGameSound('coin');
     if (data) applyUpdatedSession(data.session);
   }
 
@@ -257,6 +325,7 @@ export function RansomLudoGame({
       return;
     }
     if (data) {
+      playGameSound('coin');
       setRewardClaimedMsg(true);
       applyUpdatedSession(data.session);
     }
@@ -280,19 +349,13 @@ export function RansomLudoGame({
     if (pos === LUDO_YARD_POS) return t('games.ludoTokenInYard');
     if (pos === LUDO_RANSOM_POS) return t('games.ludoTokenInHold');
     if (pos === LUDO_FINISH_POS) return t('games.ludoTokenFinished');
-    return t('games.ludoTokenOnSquare', { step: String(pos) });
+    return t('games.ludoTokenOnSquare');
   }
 
   function renderTokenChip(tok: PlacedToken, compact: boolean) {
     const label = `${tok.tokenIndex + 1}`;
-    const isA = tok.side === 'a';
-    const baseColor = isA
-      ? 'bg-accent text-on-accent border border-page'
-      : 'bg-accent-alt text-fg border border-fg/40';
-    const sizeCls = compact ? 'w-5 h-5 text-[10px]' : 'w-6 h-6 text-xs';
-    const ringCls = tok.isLegal
-      ? 'ring-2 ring-accent ring-offset-1 ring-offset-surface cursor-pointer'
-      : 'cursor-default';
+    const pawnSideCls = tok.side === 'a' ? 'ludo-pawn-a' : 'ludo-pawn-b';
+    const sizeCls = compact ? 'w-5 h-5 text-[10px]' : 'w-6 h-6 text-[11px]';
 
     if (tok.isLegal) {
       return (
@@ -305,7 +368,7 @@ export function RansomLudoGame({
             num: label,
             state: describeTokenState(tok.pos),
           })}
-          className={`${sizeCls} ${baseColor} ${ringCls} rounded-full font-semibold flex items-center justify-center shrink-0 transition-transform active:scale-95`}
+          className={`ludo-pawn ludo-pawn-legal ${pawnSideCls} ${sizeCls} shrink-0`}
         >
           {label}
         </button>
@@ -319,7 +382,7 @@ export function RansomLudoGame({
           num: label,
           state: describeTokenState(tok.pos),
         })}
-        className={`${sizeCls} ${baseColor} rounded-full font-semibold flex items-center justify-center shrink-0`}
+        className={`ludo-pawn ${pawnSideCls} ${sizeCls} shrink-0`}
       >
         {label}
       </span>
@@ -332,6 +395,7 @@ export function RansomLudoGame({
       ? t('games.ludoYouLabel')
       : partner.display_name
     : '';
+  const shownDie = state.pending_die ?? lastRoll?.die ?? null;
 
   const myHeldEntries = myTokens
     .map((pos, idx) => ({ pos, idx, info: myHeldRansoms[String(idx)] }))
@@ -360,8 +424,11 @@ export function RansomLudoGame({
     }
   }
 
+  const showDareModal =
+    current.status === 'active' && isMyTurn && state.phase === 'awaiting_ransom_prompt';
+
   return (
-    <div className="space-y-4 pb-8">
+    <div className="games-theme space-y-3.5 pb-8">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <button
@@ -373,23 +440,26 @@ export function RansomLudoGame({
           <span className="break-words">{t('games.backToHub')}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => void refreshSession()}
-          aria-label={t('games.refreshAria')}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer"
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <SoundToggleButton />
+          <button
+            type="button"
+            onClick={() => void refreshSession()}
+            aria-label={t('games.refreshAria')}
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Match Title & Score */}
-      <div className="space-y-1">
+      {/* Match Title & Compact Score */}
+      <div className="games-table rounded-2xl p-3.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-2xl font-semibold text-fg break-words">
             {t('games.ransomLudoTitle')}
           </h2>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-muted shrink-0">
+          <span className="text-xs px-2.5 py-1 rounded-full bg-raised border border-line text-accent shrink-0">
             {statusLabel}
           </span>
         </div>
@@ -406,15 +476,15 @@ export function RansomLudoGame({
         </p>
       </div>
 
-      {/* Staked reward */}
-      {current.reward_title && (
-        <div className="rounded-xl bg-raised border border-line p-3 flex items-start gap-2">
+      {/* Staked reward preview during active play */}
+      {current.reward_title && current.status !== 'completed' && (
+        <div className="rounded-xl bg-raised border border-line px-3 py-2 flex items-start gap-2">
           <Gift className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <div className="min-w-0 space-y-0.5">
-            <p className="text-xs text-accent break-words">{t('games.stakedRewardLabel')}</p>
-            <p className="text-sm text-fg break-words">{current.reward_title}</p>
+            <p className="text-[11px] text-accent break-words">{t('games.stakedRewardLabel')}</p>
+            <p className="text-xs font-medium text-fg break-words">{current.reward_title}</p>
             {current.reward_description && (
-              <p className="text-xs text-muted break-words">{current.reward_description}</p>
+              <p className="text-[11px] text-muted break-words">{current.reward_description}</p>
             )}
           </div>
         </div>
@@ -426,81 +496,91 @@ export function RansomLudoGame({
         </div>
       )}
 
-      {/* Completed Banner */}
+      {/* Completed Banner with Scratch-Off Coupon */}
       {current.status === 'completed' && (
-        <div className="surface-card rounded-2xl p-4 space-y-3 border border-accent">
-          <p className="font-display text-xl text-fg break-words">
-            {current.winner_id === me.id
+        <div className="games-table rounded-2xl p-4 space-y-3 border border-accent">
+          <p className="font-display text-xl font-semibold text-fg break-words">
+            {isWinner
               ? t('games.youWon')
               : t('games.partnerWon', { partner: partner.display_name })}
           </p>
 
-          {current.reward_title && (
-            current.reward_coupon_id || rewardClaimedMsg ? (
-              <p className="text-xs text-accent break-words">{t('games.rewardClaimed')}</p>
-            ) : current.winner_id === me.id ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleClaimReward()}
-                className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
-              >
-                <Gift className="w-4 h-4" />
-                <span>{t('games.claimReward')}</span>
-              </button>
+          {current.reward_title ? (
+            isWinner || current.reward_coupon_id || rewardClaimedMsg ? (
+              <ScratchOffCoupon
+                title={current.reward_title}
+                description={current.reward_description}
+                claimed={Boolean(current.reward_coupon_id || rewardClaimedMsg)}
+                canClaim={isWinner && !current.reward_coupon_id && !rewardClaimedMsg}
+                busy={busy}
+                celebrateOnMount={isWinner}
+                onClaim={() => void handleClaimReward()}
+              />
             ) : (
               <p className="text-xs text-muted break-words">
                 {t('games.rewardPendingWinner', { partner: partner.display_name })}
               </p>
             )
-          )}
+          ) : null}
         </div>
       )}
 
       {/* Cancelled Banner */}
       {current.status === 'cancelled' && (
-        <div className="surface-card rounded-2xl p-4 flex items-center gap-2 text-xs text-muted">
+        <div className="games-table rounded-2xl p-4 flex items-center gap-2 text-xs text-muted">
           <XCircle className="w-4 h-4 shrink-0" />
           <span className="break-words">{t('games.matchCancelled')}</span>
         </div>
       )}
 
-      {/* Turn Controls & Die Panel */}
+      {/* Turn Controls & 3D Die Panel */}
       {current.status === 'active' && (
-        <div className="surface-card rounded-2xl p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-medium text-fg break-words">
-                {isMyTurn
-                  ? t('games.yourTurn')
-                  : t('games.partnerTurn', { partner: partner.display_name })}
+        <div
+          className={`rounded-2xl p-3 space-y-2.5 ${
+            isMyTurn ? 'games-turn-banner' : 'games-turn-banner-wait'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm font-semibold text-fg flex items-center gap-2 break-words">
+                {isMyTurn && <span className="games-turn-dot shrink-0" aria-hidden="true" />}
+                <span>
+                  {isMyTurn
+                    ? t('games.yourTurn')
+                    : t('games.partnerTurn', { partner: partner.display_name })}
+                </span>
               </p>
-              <p className="text-xs text-muted break-words">{t('games.ludoBonusTurnNote')}</p>
+              {lastRoll ? (
+                <p className="text-xs text-muted break-words">
+                  {t('games.ludoLastRoll', {
+                    actor: lastRollActor,
+                    die: String(lastRoll.die),
+                  })}
+                </p>
+              ) : (
+                <p className="text-xs text-muted break-words">{t('games.ludoBonusTurnNote')}</p>
+              )}
+              {lastRoll?.forfeited && (
+                <p className="text-xs text-accent break-words">{t('games.ludoThreeSixes')}</p>
+              )}
+              {!lastRoll?.forfeited && lastRoll?.auto_passed && (
+                <p className="text-xs text-accent break-words">{t('games.ludoNoLegalMove')}</p>
+              )}
             </div>
-            <div className="min-w-[56px] min-h-[44px] px-3 rounded-xl bg-raised border border-line flex items-center justify-center gap-1.5 shrink-0">
-              <Dices className="w-4 h-4 text-accent" />
-              <span className="text-base font-semibold text-fg">
-                {state.pending_die ?? lastRoll?.die ?? '-'}
-              </span>
+
+            <div className="shrink-0">
+              <Dice3D
+                value={shownDie}
+                rolling={rollingDie}
+                rollKey={lastRoll?.turn_number}
+                size="md"
+                interactive={isMyTurn && state.phase === 'awaiting_roll'}
+                disabled={busy}
+                onClick={() => void handleRoll()}
+                ariaLabel={t('games.ludoRollDie')}
+              />
             </div>
           </div>
-
-          {lastRoll && (
-            <div className="text-xs text-muted space-y-0.5 break-words">
-              <p>
-                {t('games.ludoLastRoll', {
-                  actor: lastRollActor,
-                  die: String(lastRoll.die),
-                })}
-              </p>
-              {lastRoll.forfeited && (
-                <p className="text-accent">{t('games.ludoThreeSixes')}</p>
-              )}
-              {!lastRoll.forfeited && lastRoll.auto_passed && (
-                <p className="text-accent">{t('games.ludoNoLegalMove')}</p>
-              )}
-            </div>
-          )}
 
           {isMyTurn && state.phase === 'awaiting_roll' && (
             <button
@@ -509,13 +589,13 @@ export function RansomLudoGame({
               onClick={() => void handleRoll()}
               className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
             >
-              <Dices className="w-4 h-4" />
+              <Dices className="w-4 h-4 shrink-0" />
               <span>{busy ? t('games.ludoRolling') : t('games.ludoRollDie')}</span>
             </button>
           )}
 
           {isMyTurn && state.phase === 'awaiting_move' && state.pending_die !== null && (
-            <p className="text-xs text-accent break-words">
+            <p className="text-xs font-medium text-accent break-words">
               {t('games.ludoPickToken', { die: String(state.pending_die) })}
             </p>
           )}
@@ -534,68 +614,20 @@ export function RansomLudoGame({
         </div>
       )}
 
-      {/* Ransom Prompt Entry (Capturer after capture) */}
-      {current.status === 'active' && isMyTurn && state.phase === 'awaiting_ransom_prompt' && (
-        <form onSubmit={handleSetRansom} className="surface-card rounded-2xl p-4 space-y-3 border border-accent">
-          <div className="space-y-1">
-            <h3 className="font-display text-lg font-semibold text-fg flex items-center gap-1.5 break-words">
-              <Lock className="w-4 h-4 text-accent shrink-0" />
-              <span>{t('games.ludoRansomCaptureTitle')}</span>
-            </h3>
-            <p className="text-xs text-muted break-words">{t('games.ludoRansomCaptureHint')}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {LUDO_RANSOM_PRESET_KEYS.map((key) => {
-              const presetText = t(key);
-              const selected = ransomInput === presetText;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setRansomInput(presetText)}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl text-xs border cursor-pointer text-left break-words ${
-                    selected
-                      ? 'bg-accent text-on-accent border-accent font-medium'
-                      : 'bg-raised text-fg border-line hover:border-accent'
-                  }`}
-                >
-                  {presetText}
-                </button>
-              );
-            })}
-          </div>
-
-          <input
-            type="text"
-            maxLength={LUDO_MAX_RANSOM_LENGTH}
-            value={ransomInput}
-            onChange={(e) => setRansomInput(e.target.value)}
-            placeholder={t('games.ludoRansomPlaceholder')}
-            className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
-          />
-
-          <button
-            type="submit"
-            disabled={busy || ransomInput.trim().length === 0}
-            className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold cursor-pointer disabled:opacity-40"
-          >
-            {t('games.ludoSetRansom')}
-          </button>
-        </form>
-      )}
-
-      {/* My Held Tokens Banner (accept ransom OR roll 6) */}
+      {/* My Held Pawns Dare Card */}
       {current.status === 'active' && myHeldEntries.length > 0 && (
-        <div className="surface-card rounded-2xl p-4 space-y-2.5 border border-accent-alt">
+        <div className="games-table rounded-2xl p-3.5 space-y-2.5 border border-accent-alt">
           {myHeldEntries.map(({ idx, info }) => (
             <div key={idx} className="space-y-2">
-              <p className="text-xs text-fg break-words">
-                {t('games.ludoHeldTokenNotice', {
-                  num: String(idx + 1),
-                  prompt: info.prompt ?? '',
-                })}
-              </p>
+              <div className="flex items-start gap-2">
+                <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <p className="text-xs text-fg break-words">
+                  {t('games.ludoHeldTokenNotice', {
+                    num: String(idx + 1),
+                    prompt: info.prompt ?? '',
+                  })}
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {isMyTurn && state.phase === 'awaiting_roll' && (
                   <button
@@ -614,179 +646,202 @@ export function RansomLudoGame({
         </div>
       )}
 
-      {/* 8x8 Responsive 360px Ludo Board */}
-      <div className="surface-card rounded-2xl p-2 space-y-2">
+      {/* Classic 8x8 Ludo Board (no raw 0..27 track numbers) */}
+      <div className="games-table rounded-2xl p-2 space-y-2.5">
         <div
-          className="grid grid-cols-8 grid-rows-8 gap-0.5 aspect-square w-full max-w-[360px] mx-auto bg-page rounded-xl p-1 border border-line"
+          className="ludo-board-frame grid grid-cols-8 grid-rows-8 gap-0.5 aspect-square w-full max-w-[360px] mx-auto"
           role="grid"
           aria-label={t('games.ransomLudoTitle')}
         >
-          {/* Outer 28-square ring */}
+          {/* Outer 28-square track */}
           {borderCells.map(({ row, col, trackIdx }) => {
             const safe = isSafeTrackSquare(trackIdx);
             const isStartA = trackIdx === startA;
             const isStartB = trackIdx === startB;
             const cellTokens = tokensByTrack.get(trackIdx) ?? [];
-            const borderCls = isStartA
-              ? 'border-accent bg-accent/15'
+            const cellCls = isStartA
+              ? 'ludo-start-a'
               : isStartB
-                ? 'border-accent-alt bg-accent-alt/20'
+                ? 'ludo-start-b'
                 : safe
-                  ? 'border-accent/50 bg-raised'
-                  : 'border-line bg-surface';
+                  ? 'ludo-track-safe'
+                  : 'ludo-track-cell';
 
             return (
               <div
                 key={`t-${trackIdx}`}
                 style={{ gridRow: row + 1, gridColumn: col + 1 }}
-                className={`relative rounded border ${borderCls} flex flex-wrap items-center justify-center gap-0.5 p-0.5 min-w-0 min-h-0 overflow-hidden`}
+                className={`relative rounded ${cellCls} flex flex-wrap items-center justify-center gap-0.5 p-0.5 min-w-0 min-h-0`}
               >
-                {safe && cellTokens.length === 0 && (
-                  <Star className="w-3 h-3 text-accent/70" aria-hidden="true" />
+                {cellTokens.length === 0 && isStartA && (
+                  <ArrowRight className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
                 )}
-                {!safe && cellTokens.length === 0 && (
-                  <span className="text-[9px] text-muted/50 leading-none">{trackIdx}</span>
+                {cellTokens.length === 0 && isStartB && (
+                  <ArrowLeft className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
+                )}
+                {cellTokens.length === 0 && !isStartA && !isStartB && safe && (
+                  <Star className="w-3.5 h-3.5 ludo-safe-star" aria-hidden="true" />
                 )}
                 {cellTokens.map((tok) => renderTokenChip(tok, cellTokens.length > 1))}
               </div>
             );
           })}
 
-          {/* Home stretches (4 squares each) */}
+          {/* Color-tinted home stretches (4 squares each) */}
           {homeCells.map(({ row, col, side, relPos }) => {
             const key = `${side}:${relPos}`;
             const cellTokens = tokensByHome.get(key) ?? [];
             const isFinal = relPos === 31;
-            const cls =
-              side === 'a'
-                ? 'border-accent/50 bg-accent/15'
-                : 'border-accent-alt/60 bg-accent-alt/20';
+            const cls = side === 'a' ? 'ludo-home-a' : 'ludo-home-b';
 
             return (
               <div
                 key={key}
                 style={{ gridRow: row + 1, gridColumn: col + 1 }}
-                className={`relative rounded border ${cls} flex flex-wrap items-center justify-center gap-0.5 p-0.5 min-w-0 min-h-0`}
+                className={`relative rounded ${cls} flex flex-wrap items-center justify-center gap-0.5 p-0.5 min-w-0 min-h-0`}
               >
                 {cellTokens.length === 0 && isFinal && (
-                  <Flag className="w-3 h-3 text-fg/60" aria-hidden="true" />
+                  <Flag className="w-3.5 h-3.5 text-fg opacity-75" aria-hidden="true" />
+                )}
+                {cellTokens.length === 0 && !isFinal && side === 'a' && (
+                  <ChevronDown className="w-3 h-3 text-fg opacity-35" aria-hidden="true" />
+                )}
+                {cellTokens.length === 0 && !isFinal && side === 'b' && (
+                  <ChevronUp className="w-3 h-3 text-fg opacity-35" aria-hidden="true" />
                 )}
                 {cellTokens.map((tok) => renderTokenChip(tok, cellTokens.length > 1))}
               </div>
             );
           })}
 
-          {/* A Ransom Hold (rows 2..3, cols 2..3 -> 1-indexed) */}
+          {/* A Ransom Cage */}
           <div
             style={{ gridRow: '2 / span 2', gridColumn: '2 / span 2' }}
-            className="rounded-lg bg-raised/70 border border-dashed border-accent/40 p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
+            className="ludo-cage ludo-cage-a p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
           >
-            <span className="text-[9px] text-muted text-center leading-tight break-words">
-              {t('games.ludoHoldLabel')}
+            <span className="text-[9px] text-muted flex items-center gap-0.5 leading-tight break-words">
+              <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+              <span>{t('games.ludoHoldLabel')}</span>
             </span>
             <div className="flex flex-wrap items-center justify-center gap-0.5">
               {aHold.map((tok) => renderTokenChip(tok, true))}
             </div>
           </div>
 
-          {/* A Yard (rows 2..3, cols 6..7 -> 1-indexed) */}
+          {/* A Corner Home Yard (Warm Gold) */}
           <div
             style={{ gridRow: '2 / span 2', gridColumn: '6 / span 2' }}
-            className="rounded-lg bg-accent/10 border border-accent/50 p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
+            className="ludo-yard-a p-1.5 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
           >
-            <span className="text-[9px] text-accent text-center leading-tight break-words">
+            <span className="text-[9px] font-semibold text-fg text-center leading-tight break-words">
               {aLabel}
             </span>
-            <div className="flex flex-wrap items-center justify-center gap-0.5">
-              {aYard.map((tok) => renderTokenChip(tok, true))}
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              {aYard.map((tok) => (
+                <span key={`${tok.side}-${tok.tokenIndex}`} className="ludo-yard-nest">
+                  {renderTokenChip(tok, true)}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* B Yard (rows 6..7, cols 2..3 -> 1-indexed) */}
+          {/* B Corner Home Yard (Rose Coral) */}
           <div
             style={{ gridRow: '6 / span 2', gridColumn: '2 / span 2' }}
-            className="rounded-lg bg-accent-alt/15 border border-accent-alt/60 p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
+            className="ludo-yard-b p-1.5 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
           >
-            <span className="text-[9px] text-fg text-center leading-tight break-words">
+            <span className="text-[9px] font-semibold text-fg text-center leading-tight break-words">
               {bLabel}
             </span>
-            <div className="flex flex-wrap items-center justify-center gap-0.5">
-              {bYard.map((tok) => renderTokenChip(tok, true))}
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              {bYard.map((tok) => (
+                <span key={`${tok.side}-${tok.tokenIndex}`} className="ludo-yard-nest">
+                  {renderTokenChip(tok, true)}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* B Ransom Hold (rows 6..7, cols 6..7 -> 1-indexed) */}
+          {/* B Ransom Cage */}
           <div
             style={{ gridRow: '6 / span 2', gridColumn: '6 / span 2' }}
-            className="rounded-lg bg-raised/70 border border-dashed border-accent-alt/50 p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
+            className="ludo-cage ludo-cage-b p-1 flex flex-col items-center justify-center gap-1 min-w-0 min-h-0"
           >
-            <span className="text-[9px] text-muted text-center leading-tight break-words">
-              {t('games.ludoHoldLabel')}
+            <span className="text-[9px] text-muted flex items-center gap-0.5 leading-tight break-words">
+              <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+              <span>{t('games.ludoHoldLabel')}</span>
             </span>
             <div className="flex flex-wrap items-center justify-center gap-0.5">
               {bHold.map((tok) => renderTokenChip(tok, true))}
             </div>
           </div>
 
-          {/* Home counters inside middle bands */}
+          {/* Centered Trophy Home Hubs */}
           <div
             style={{ gridRow: '4 / span 2', gridColumn: '2 / span 2' }}
-            className="rounded-lg bg-surface border border-line p-1 flex flex-col items-center justify-center text-center min-w-0 min-h-0"
+            className="ludo-trophy-hub p-1 flex flex-col items-center justify-center text-center gap-0.5 min-w-0 min-h-0"
           >
-            <span className="text-[9px] text-accent leading-tight break-words">{aLabel}</span>
-            <span className="text-xs font-semibold text-fg">
+            <Trophy className="w-4 h-4 text-accent" aria-hidden="true" />
+            <span className="text-[9px] text-fg leading-tight break-words">{aLabel}</span>
+            <span className="text-xs font-bold text-fg leading-none">
               {aHomeCount}/{LUDO_TOKENS_PER_PLAYER}
             </span>
           </div>
 
           <div
             style={{ gridRow: '4 / span 2', gridColumn: '6 / span 2' }}
-            className="rounded-lg bg-surface border border-line p-1 flex flex-col items-center justify-center text-center min-w-0 min-h-0"
+            className="ludo-trophy-hub-b p-1 flex flex-col items-center justify-center text-center gap-0.5 min-w-0 min-h-0"
           >
+            <Trophy className="w-4 h-4 text-fg" aria-hidden="true" />
             <span className="text-[9px] text-fg leading-tight break-words">{bLabel}</span>
-            <span className="text-xs font-semibold text-fg">
+            <span className="text-xs font-bold text-fg leading-none">
               {bHomeCount}/{LUDO_TOKENS_PER_PLAYER}
             </span>
           </div>
         </div>
 
-        <p className="text-[11px] text-muted text-center break-words flex items-center justify-center gap-1 px-1">
+        {/* Clean color-swatch legend (no codes) */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted px-1">
+          <span className="w-2.5 h-2.5 rounded-full ludo-swatch-a shrink-0" aria-hidden="true" />
+          <span className="w-2.5 h-2.5 rounded-full ludo-swatch-b shrink-0" aria-hidden="true" />
           <Shield className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
-          <span>{t('games.ludoLegendLine', { me: aLabel, partner: bLabel })}</span>
-        </p>
-      </div>
-
-      {/* Accessible 44px Token Selector Tray */}
-      <div className="surface-card rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs text-accent break-words">{t('games.ludoYourTokensLabel')}</p>
-        <div className="grid grid-cols-3 gap-2">
-          {myTokens.map((pos, idx) => {
-            const isLegal = legalSet.has(idx);
-            const stateDesc = describeTokenState(pos);
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={!isLegal || busy}
-                onClick={() => void handleMoveToken(idx)}
-                className={`min-h-[44px] rounded-xl px-2 py-2 border text-center space-y-0.5 ${
-                  isLegal
-                    ? 'bg-accent text-on-accent border-accent cursor-pointer font-semibold'
-                    : 'bg-raised text-fg border-line opacity-80 cursor-default'
-                }`}
-              >
-                <span className="block text-xs">#{idx + 1}</span>
-                <span className="block text-[10px] leading-tight break-words">{stateDesc}</span>
-              </button>
-            );
-          })}
+          <span className="break-words text-center">
+            {t('games.ludoLegendLine', { me: aLabel, partner: bLabel })}
+          </span>
         </div>
       </div>
 
-      {/* Ransom Log */}
+      {/* Compact stacked-pawn helper strip ONLY when multiple legal pawns share one square/zone */}
+      {stackedLegalIndices.length > 0 && (
+        <div className="games-table rounded-2xl p-3 space-y-2 border border-accent">
+          <p className="text-xs text-accent font-medium break-words">
+            {t('games.ludoYourTokensLabel')} · {t('games.ludoStackHelper')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {stackedLegalIndices.map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                disabled={busy}
+                onClick={() => void handleMoveToken(idx)}
+                className="flex-1 min-h-[44px] rounded-xl px-3 py-2 bg-accent text-on-accent text-xs font-semibold cursor-pointer disabled:opacity-40"
+              >
+                {t('games.ludoTokenAria', {
+                  num: String(idx + 1),
+                  state: describeTokenState(myTokens[idx] ?? LUDO_YARD_POS),
+                })}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Dare History Log */}
       {state.ransom_log.length > 0 && (
-        <div className="surface-card rounded-2xl p-4 space-y-2">
-          <h3 className="text-xs text-accent break-words">{t('games.ludoRansomLogTitle')}</h3>
+        <div className="games-table rounded-2xl p-3.5 space-y-2">
+          <h3 className="text-xs font-medium text-accent break-words">
+            {t('games.ludoRansomLogTitle')}
+          </h3>
           <ul className="space-y-1.5">
             {state.ransom_log
               .slice()
@@ -813,7 +868,7 @@ export function RansomLudoGame({
       {current.status === 'active' && (
         <div className="pt-1">
           {confirmCancel ? (
-            <div className="surface-card rounded-2xl p-3 space-y-2 border border-accent">
+            <div className="games-table rounded-2xl p-3 space-y-2 border border-accent">
               <p className="text-xs text-fg break-words">{t('games.ludoCancelConfirmText')}</p>
               <div className="flex gap-2">
                 <button
@@ -842,6 +897,84 @@ export function RansomLudoGame({
               {t('games.cancelMatch')}
             </button>
           )}
+        </div>
+      )}
+
+      {/* Playful FlipCard Dare Modal on Capture */}
+      {showDareModal && (
+        <div
+          className="games-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('games.ludoRansomCaptureTitle')}
+        >
+          <div className="w-full max-w-[360px]">
+            <FlipCard
+              flipped={dareCardFlipped}
+              back={
+                <div className="p-8 flex flex-col items-center justify-center text-center gap-3 min-h-[260px]">
+                  <Lock className="w-8 h-8 text-accent" aria-hidden="true" />
+                  <p className="font-display text-lg font-semibold text-fg break-words">
+                    {t('games.ludoRansomCardBack')}
+                  </p>
+                </div>
+              }
+              front={
+                <form
+                  onSubmit={handleSetRansom}
+                  className="bg-surface border border-accent rounded-2xl p-4 space-y-3"
+                >
+                  <div className="space-y-1">
+                    <h3 className="font-display text-xl font-semibold text-fg flex items-center gap-2 break-words">
+                      <Lock className="w-4 h-4 text-accent shrink-0" />
+                      <span>{t('games.ludoRansomCaptureTitle')}</span>
+                    </h3>
+                    <p className="text-xs text-muted break-words">
+                      {t('games.ludoRansomCaptureHint')}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {LUDO_RANSOM_PRESET_KEYS.map((key) => {
+                      const presetText = t(key);
+                      const selected = ransomInput === presetText;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setRansomInput(presetText)}
+                          className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs border cursor-pointer text-left break-words ${
+                            selected
+                              ? 'bg-accent text-on-accent border-accent font-medium'
+                              : 'bg-raised text-fg border-line hover:border-accent'
+                          }`}
+                        >
+                          {presetText}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <input
+                    type="text"
+                    maxLength={LUDO_MAX_RANSOM_LENGTH}
+                    value={ransomInput}
+                    onChange={(e) => setRansomInput(e.target.value)}
+                    placeholder={t('games.ludoRansomPlaceholder')}
+                    className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={busy || ransomInput.trim().length === 0}
+                    className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                  >
+                    {t('games.ludoSetRansom')}
+                  </button>
+                </form>
+              }
+            />
+          </div>
         </div>
       )}
     </div>
