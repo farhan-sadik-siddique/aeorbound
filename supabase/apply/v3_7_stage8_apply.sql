@@ -845,7 +845,7 @@ begin
     raise exception 'Not paired';
   end if;
 
-  v_date := coalesce(p_question_date, public.couple_today());
+  v_date := coalesce(p_question_date, public.couple_today(v_couple_id));
 
   select * into v_my_row
   from public.sealed_daily_answers
@@ -928,7 +928,7 @@ begin
     raise exception 'A paired couple of two is required';
   end if;
 
-  v_date := coalesce(p_question_date, public.couple_today());
+  v_date := coalesce(p_question_date, public.couple_today(v_couple_id));
   v_prompt_id := nullif(btrim(coalesce(p_prompt_id, '')), '');
   if v_prompt_id is null or char_length(v_prompt_id) > 40 then
     raise exception 'Invalid prompt id';
