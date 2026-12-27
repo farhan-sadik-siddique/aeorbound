@@ -10,6 +10,7 @@ import {
   Lock,
   RefreshCw,
   Shield,
+  Shuffle,
   Star,
   Trophy,
   XCircle,
@@ -22,6 +23,14 @@ import { ScratchOffCoupon } from './components/ScratchOffCoupon';
 import { SoundToggleButton } from './components/SoundToggleButton';
 import { playGameSound } from './lib/soundEngine';
 import type { GameSessionRow } from './gameTypes';
+import {
+  DARE_MOOD_ORDER,
+  LUDO_DARE_DECKS,
+  pickDarePresetText,
+  readSavedDareMood,
+  saveDareMood,
+  type DareMood,
+} from './ludoDareDecks';
 import {
   cancelGameSession,
   claimGameReward,
@@ -38,7 +47,6 @@ import {
   LUDO_FINISH_POS,
   LUDO_MAX_RANSOM_LENGTH,
   LUDO_RANSOM_POS,
-  LUDO_RANSOM_PRESET_KEYS,
   LUDO_START_A,
   LUDO_START_B,
   LUDO_TOKENS_PER_PLAYER,
@@ -80,16 +88,44 @@ export function RansomLudoGame({
   onSessionUpdated,
   onBack,
 }: RansomLudoGameProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [current, setCurrent] = useState<GameSessionRow>(session);
   const [busy, setBusy] = useState(false);
   const [rollingDie, setRollingDie] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ransomInput, setRansomInput] = useState('');
+  const [dareMood, setDareMood] = useState<DareMood>(() => readSavedDareMood());
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [rewardClaimedMsg, setRewardClaimedMsg] = useState(false);
   const [dareCardFlipped, setDareCardFlipped] = useState(false);
   const prevPhaseRef = useRef<string | null>(null);
+
+  const moodLabel = (mood: DareMood) =>
+    mood === 'cozy'
+      ? t('games.ludoMoodCozy')
+      : mood === 'playful'
+        ? t('games.ludoMoodPlayful')
+        : t('games.ludoMoodBold');
+
+  const handleSelectMood = (next: DareMood) => {
+    setDareMood(next);
+    saveDareMood(next);
+  };
+
+  const activeDareDeck = LUDO_DARE_DECKS[dareMood];
+
+  const handleShuffleDarePreset = () => {
+    if (activeDareDeck.length === 0) return;
+    const currentIdx = activeDareDeck.findIndex(
+      (item) => pickDarePresetText(item, language) === ransomInput
+    );
+    const nextIdx =
+      currentIdx >= 0
+        ? (currentIdx + 1) % activeDareDeck.length
+        : Math.floor(Math.random() * activeDareDeck.length);
+    setRansomInput(pickDarePresetText(activeDareDeck[nextIdx], language));
+    playGameSound('step');
+  };
 
   useEffect(() => {
     setCurrent(session);
@@ -474,6 +510,29 @@ export function RansomLudoGame({
             total: String(LUDO_TOKENS_PER_PLAYER),
           })}
         </p>
+        <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] text-muted break-words">{t('games.ludoMoodLabel')}</span>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('games.ludoMoodLabel')}>
+            {DARE_MOOD_ORDER.map((mood) => {
+              const active = dareMood === mood;
+              return (
+                <button
+                  key={mood}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectMood(mood)}
+                  className={`min-h-[36px] px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer tactile-press ${
+                    active
+                      ? 'bg-accent text-on-accent border-accent'
+                      : 'bg-raised text-muted border-line hover:text-fg hover:border-accent'
+                  }`}
+                >
+                  {moodLabel(mood)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Staked reward preview during active play */}
@@ -934,16 +993,52 @@ export function RansomLudoGame({
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    {LUDO_RANSOM_PRESET_KEYS.map((key) => {
-                      const presetText = t(key);
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-accent break-words">
+                        {t('games.ludoMoodLabel')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleShuffleDarePreset}
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-raised border border-line text-[11px] text-fg hover:border-accent flex items-center gap-1 cursor-pointer tactile-press shrink-0"
+                      >
+                        <Shuffle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>{t('games.ludoShufflePreset')}</span>
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('games.ludoMoodLabel')}>
+                      {DARE_MOOD_ORDER.map((mood) => {
+                        const active = dareMood === mood;
+                        return (
+                          <button
+                            key={mood}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleSelectMood(mood)}
+                            className={`flex-1 min-h-[38px] px-2.5 py-1 rounded-xl text-xs font-medium border cursor-pointer tactile-press ${
+                              active
+                                ? 'bg-accent text-on-accent border-accent'
+                                : 'bg-raised text-muted border-line hover:text-fg hover:border-accent'
+                            }`}
+                          >
+                            {moodLabel(mood)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 max-h-[180px] overflow-y-auto pr-0.5">
+                    {activeDareDeck.map((item) => {
+                      const presetText = pickDarePresetText(item, language);
                       const selected = ransomInput === presetText;
                       return (
                         <button
-                          key={key}
+                          key={item.id}
                           type="button"
                           onClick={() => setRansomInput(presetText)}
-                          className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs border cursor-pointer text-left break-words ${
+                          className={`min-h-[44px] px-3 py-1.5 rounded-xl text-xs border cursor-pointer text-left break-words tactile-press ${
                             selected
                               ? 'bg-accent text-on-accent border-accent font-medium'
                               : 'bg-raised text-fg border-line hover:border-accent'

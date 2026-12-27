@@ -208,6 +208,7 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
         </Card>
       ) : grouped.length === 0 ? (
         <EmptyState
+          icon={<Plus className="w-5 h-5" />}
           title="No records yet"
           description="Entries, special days, unlocked letters, completed bucket items, redeemed promises, and reached funds appear here."
         />
@@ -215,26 +216,45 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
         <div className="space-y-6">
           {grouped.map((yearGroup) => (
             <section key={yearGroup.year} className="space-y-4">
-              <h3 className="font-display text-2xl text-fg border-b border-line pb-1 tabular-nums">
-                {yearGroup.year}
-              </h3>
+              <div className="flex items-center gap-3 border-b border-line pb-1.5">
+                <h3 className="font-display text-2xl font-semibold text-fg tabular-nums">
+                  {yearGroup.year}
+                </h3>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-raised border border-line text-muted tabular-nums">
+                  {yearGroup.months.reduce((sum, m) => sum + m.items.length, 0)}
+                </span>
+              </div>
               {yearGroup.months.map((monthGroup) => (
                 <div key={monthGroup.yearMonth} className="space-y-2.5">
-                  <p className="text-xs text-accent tracking-wide">{monthGroup.monthLabel}</p>
-                  <ul className="space-y-2.5">
+                  <p className="text-xs font-medium text-accent tracking-wide">{monthGroup.monthLabel}</p>
+                  <ul className="timeline-rail space-y-2.5">
                     {monthGroup.items.map((item) => {
                       const entryBody = item.kind === 'entry' ? bodyById.get(item.ref_id) : '';
+                      const isHighlight = item.kind === 'milestone' || item.kind === 'letter';
                       return (
                         <li
                           key={`${item.kind}-${item.ref_id}`}
-                          className="surface-card rounded-2xl p-4 space-y-1.5"
+                          className="relative surface-card rounded-2xl p-3.5 sm:p-4 space-y-1.5"
                         >
+                          <span
+                            className={`timeline-dot ${isHighlight ? 'timeline-dot-milestone' : ''}`}
+                            aria-hidden="true"
+                          />
                           <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs text-muted tabular-nums">
-                                {item.item_date} · {TIMELINE_KIND_LABELS[item.kind] ?? item.kind}
-                              </p>
-                              <p className="font-display text-xl text-fg leading-snug">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                <span className="text-muted tabular-nums">{item.item_date}</span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full border ${
+                                    isHighlight
+                                      ? 'bg-raised border-accent text-accent font-medium'
+                                      : 'bg-raised border-line text-muted'
+                                  }`}
+                                >
+                                  {TIMELINE_KIND_LABELS[item.kind] ?? item.kind}
+                                </span>
+                              </div>
+                              <p className="font-display text-lg sm:text-xl text-fg leading-snug break-words">
                                 {item.title}
                               </p>
                             </div>
@@ -243,14 +263,14 @@ export function TimelineView({ coupleId, todayIso, me }: TimelineViewProps) {
                                 variant="ghost"
                                 aria-label={`Remove ${item.title}`}
                                 onClick={() => void handleSoftDeleteEntry(item.ref_id)}
-                                className="px-2 min-h-[44px] min-w-[44px] shrink-0"
+                                className="px-2 min-h-[44px] min-w-[44px] shrink-0 tactile-press"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </Button>
                             )}
                           </div>
                           {entryBody && (
-                            <p className="text-xs text-muted whitespace-pre-wrap leading-relaxed">
+                            <p className="text-xs text-muted whitespace-pre-wrap leading-relaxed break-words">
                               {entryBody}
                             </p>
                           )}

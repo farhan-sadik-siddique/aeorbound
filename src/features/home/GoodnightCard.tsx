@@ -177,37 +177,39 @@ export function GoodnightCard({
   }
 
   return (
-    <Card className="space-y-3 border-line">
+    <Card className="space-y-3 border-line p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-accent flex items-center gap-1.5">
-          <Moon className="w-3.5 h-3.5" /> Goodnight
+        <p className="text-xs font-medium text-accent flex items-center gap-1.5">
+          <Moon className="w-3.5 h-3.5 shrink-0" /> Goodnight
         </p>
         <button
           type="button"
           role="switch"
           aria-checked={!hideStreaks}
           onClick={() => void handleToggleHideStreaks()}
-          className="min-h-[44px] px-2 text-xs text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
+          className="min-h-[40px] px-2.5 rounded-lg text-xs text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer tactile-press"
         >
           {hideStreaks ? 'Show runs' : 'Hide runs'}
         </button>
       </div>
 
       {!hideStreaks && streak && (
-        <div className="flex gap-4 text-xs tabular-nums text-muted">
-          <span>
-            Current run: <strong className="text-fg">{streak.current_run}</strong>
-          </span>
-          <span>
-            Best run: <strong className="text-fg">{streak.best_run}</strong>
-          </span>
+        <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+          <div className="surface-raised rounded-xl px-3 py-2 flex items-center justify-between">
+            <span className="text-muted">Current run</span>
+            <strong className="text-fg">{streak.current_run}</strong>
+          </div>
+          <div className="surface-raised rounded-xl px-3 py-2 flex items-center justify-between">
+            <span className="text-muted">Best run</span>
+            <strong className="text-accent">{streak.best_run}</strong>
+          </div>
         </div>
       )}
 
       {partnerNote && (
         <div className="rounded-xl bg-raised border border-line px-3.5 py-2.5 text-xs">
-          <p className="text-accent">{partnerName}</p>
-          <p className="text-fg mt-0.5">{partnerNote.note || 'Checked in for the night.'}</p>
+          <p className="text-accent font-medium">{partnerName}</p>
+          <p className="text-fg mt-0.5 break-words">{partnerNote.note || 'Checked in for the night.'}</p>
         </div>
       )}
 

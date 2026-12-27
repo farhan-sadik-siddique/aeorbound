@@ -47,9 +47,13 @@ import {
 import {
   EMPIRE_CARD_COPY,
   EMPIRE_COPY,
+  EMPIRE_MATCH_PROMPTS,
+  EMPIRE_SURPRISE_PROMPTS,
   EMPIRE_TILE_COPY,
+  pickEmpireBonusPrompt,
   pickEmpireText,
 } from './empireData';
+import { DARE_MOOD_ORDER, LUDO_DARE_DECKS } from './ludoDareDecks';
 
 const ROOT = path.resolve(__dirname, '../../..');
 
@@ -324,6 +328,23 @@ describe('Our Little Empire board topology, economy, and state parsers', () => {
 
     expect(pickEmpireText(EMPIRE_COPY.buyButton, 'en', { amount: 120 })).toBe('Buy for 120');
     expect(pickEmpireText(EMPIRE_COPY.buyButton, 'bn', { amount: 120 })).toContain('120');
+
+    expect(EMPIRE_MATCH_PROMPTS.length).toBeGreaterThanOrEqual(12);
+    expect(EMPIRE_SURPRISE_PROMPTS.length).toBeGreaterThanOrEqual(12);
+    for (const p of [...EMPIRE_MATCH_PROMPTS, ...EMPIRE_SURPRISE_PROMPTS]) {
+      checkEntry(`prompt.${p.id}`, p.text);
+    }
+    const firstMatch = pickEmpireBonusPrompt('match', 'seed-1', 0);
+    const secondMatch = pickEmpireBonusPrompt('match', 'seed-1', 1);
+    expect(firstMatch.id).not.toBe(secondMatch.id);
+
+    expect(DARE_MOOD_ORDER).toEqual(['cozy', 'playful', 'bold']);
+    for (const mood of DARE_MOOD_ORDER) {
+      expect(LUDO_DARE_DECKS[mood].length).toBeGreaterThanOrEqual(5);
+      for (const item of LUDO_DARE_DECKS[mood]) {
+        checkEntry(`dare.${mood}.${item.id}`, { en: item.en, bn: item.bn });
+      }
+    }
   });
 });
 

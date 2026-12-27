@@ -89,37 +89,37 @@ export function PhasePlaybookSection({
                 onSelectPhase(pk);
                 setEditingPlaybook(false);
               }}
-              className={`min-h-[44px] text-left rounded-xl p-3 border transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
+              className={`min-h-[44px] text-left rounded-xl p-3 border tactile-press cursor-pointer ${
                 isSelected
                   ? 'bg-raised border-accent'
                   : 'bg-surface border-line hover:border-accent'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-fg">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs font-semibold text-fg break-words">
                   {info.label.replace(' phase', '')}
                 </span>
                 {isCurrent && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-semibold">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-semibold shrink-0">
                     Now
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-muted mt-0.5">{info.daysHint}</p>
+              <p className="text-[11px] text-muted mt-0.5 break-words">{info.daysHint}</p>
             </button>
           );
         })}
       </div>
 
       <div
-        className={`surface-card rounded-2xl p-5 border ${currentPhaseInfo.color}`}
+        className={`surface-card rounded-2xl p-4 sm:p-5 border ${currentPhaseInfo.color}`}
       >
         <div className="flex items-center justify-between mb-3 gap-2">
-          <div>
-            <h4 className="font-display text-2xl text-fg font-semibold">
+          <div className="min-w-0">
+            <h4 className="font-display text-xl sm:text-2xl text-fg font-semibold break-words">
               {currentPhaseInfo.label} notes
             </h4>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted break-words">
               Starting guide: tap edit to match the person&apos;s actual rhythm
             </p>
           </div>
@@ -127,7 +127,7 @@ export function PhasePlaybookSection({
             type="button"
             onClick={() => openPlaybookEditor(selectedPhase)}
             aria-label="Edit phase notes"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer shrink-0 tactile-press"
           >
             <Edit3 className="w-4 h-4" />
           </button>

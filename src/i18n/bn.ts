@@ -423,4 +423,13 @@ export const bn: Record<keyof EnDictionary, string> = {
   'games.ludoPresetNote': 'আমাদের চ্যাটে একটি ছোট মিষ্টি নোট লেখা',
   'games.ludoPresetMovie': 'পরের সিনেমাটি সঙ্গীকে বেছে নিতে দেওয়া',
   'games.ludoPresetWalk': 'একসাথে ১০ মিনিট ফোন ছাড়া হাঁটা',
+  'games.ludoMoodLabel': 'ডেয়ার মুড',
+  'games.ludoMoodCozy': 'কোমল',
+  'games.ludoMoodPlayful': 'মজার',
+  'games.ludoMoodBold': 'সাহসী',
+  'games.ludoShufflePreset': 'বদলান',
+  'games.spinnerCardTitle': 'ডেট-নাইট হুইল',
+  'games.spinnerCardDesc': 'তৈরি প্যাক বা নিজেদের অপশন দিয়ে সিদ্ধান্তের চাকা ঘোরান।',
+  'games.spinnerOpen': 'চাকা খুলুন',
+  'together.openDateSpinner': 'ডেট-নাইট হুইল খুলুন',
 };

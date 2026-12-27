@@ -394,8 +394,18 @@
   color: var(--chat-on-accent);
 }
 
+.chat-voice-track {
+  touch-action: manipulation;
+}
+
 .chat-voice-bar {
-  background-color: color-mix(in srgb, var(--chat-muted) 42%, transparent);
+  background-color: color-mix(in srgb, var(--chat-muted) 34%, transparent);
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-voice-bar-fill {
+  background-color: var(--chat-accent);
+  transition: width 90ms linear;
 }
 
 .chat-voice-bar-played {

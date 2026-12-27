@@ -277,7 +277,252 @@ export const EMPIRE_COPY = {
   districtLoft: { en: 'Evening Loft', bn: 'সন্ধ্যার ঘর' },
   districtHarbor: { en: 'Waterfront', bn: 'বন্দর পাড়' },
   districtSpecial: { en: 'Board Corner', bn: 'বিশেষ ঘর' },
+  bonusPromptLabel: { en: 'Couple prompt', bn: 'দুজনের প্রশ্ন' },
+  shufflePrompt: { en: 'Next prompt', bn: 'পরের প্রশ্ন' },
 } as const satisfies Record<string, LocalizedText>;
+
+export interface EmpireCouplePrompt {
+  id: string;
+  deck: 'match' | 'surprise';
+  kind: 'would_you_rather' | 'guess' | 'playful';
+  text: LocalizedText;
+}
+
+export const EMPIRE_MATCH_PROMPTS: ReadonlyArray<EmpireCouplePrompt> = [
+  {
+    id: 'mp1',
+    deck: 'match',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather wake up to a quiet rainy morning or a warm golden sunset walk?',
+      bn: 'কোনটি বেশি পছন্দ করবেন: শান্ত বৃষ্টির সকাল, নাকি সোনালি বিকেলের হাঁটা?',
+    },
+  },
+  {
+    id: 'mp2',
+    deck: 'match',
+    kind: 'guess',
+    text: {
+      en: 'Guess which street snack your partner would pick first if we stopped right now.',
+      bn: 'অনুমান করুন, এখনই থামলে আপনার সঙ্গী কোন নাস্তাটি আগে বেছে নেবেন।',
+    },
+  },
+  {
+    id: 'mp3',
+    deck: 'match',
+    kind: 'playful',
+    text: {
+      en: 'Name one tiny habit of your partner that quietly makes your whole day lighter.',
+      bn: 'সঙ্গীর এমন একটি ছোট অভ্যাস বলুন যা আপনার দিনটাকে নীরবে সহজ করে দেয়।',
+    },
+  },
+  {
+    id: 'mp4',
+    deck: 'match',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather cook something messy together at home or try a tiny corner cafe neither of us knows?',
+      bn: 'দুজনে মিলে বাসায় রান্না করবেন, নাকি অচেনা কোনো ছোট ক্যাফেতে যাবেন?',
+    },
+  },
+  {
+    id: 'mp5',
+    deck: 'match',
+    kind: 'guess',
+    text: {
+      en: 'Guess the song your partner would play on repeat for a long evening drive.',
+      bn: 'অনুমান করুন, দীর্ঘ সন্ধ্যার ভ্রমণে সঙ্গী কোন গানটি বারবার চালাবেন।',
+    },
+  },
+  {
+    id: 'mp6',
+    deck: 'match',
+    kind: 'playful',
+    text: {
+      en: 'If our week had a cozy movie title, what would you name it right now?',
+      bn: 'আমাদের এই সপ্তাহের ওপর একটি মিষ্টি সিনেমার নাম দিতে হলে কী নাম দেবেন?',
+    },
+  },
+  {
+    id: 'mp7',
+    deck: 'match',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather spend Sunday reading side by side or wandering through a weekend market?',
+      bn: 'রবিবার পাশাপাশি বসে বই পড়বেন, নাকি কোনো সাপ্তাহিক বাজারে ঘুরে বেড়াবেন?',
+    },
+  },
+  {
+    id: 'mp8',
+    deck: 'match',
+    kind: 'guess',
+    text: {
+      en: 'Guess what your partner secretly looks forward to most every single weekend.',
+      bn: 'অনুমান করুন, প্রতি সপ্তাহান্তে আপনার সঙ্গী মনে মনে কোন জিনিসটির অপেক্ষা করেন।',
+    },
+  },
+  {
+    id: 'mp9',
+    deck: 'match',
+    kind: 'playful',
+    text: {
+      en: 'Share one moment from this month that you want to replay like a favorite scene.',
+      bn: 'এই মাসের এমন একটি মুহূর্ত বলুন যা পছন্দের দৃশ্যের মতো আবার দেখতে ইচ্ছে করে।',
+    },
+  },
+  {
+    id: 'mp10',
+    deck: 'match',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather receive a handwritten postcard from me or a rambling late-night voice note?',
+      bn: 'আমার হাতে লেখা একটি পোস্টকার্ড বেশি পছন্দ করবেন, নাকি রাতের লম্বা ভয়েস নোট?',
+    },
+  },
+  {
+    id: 'mp11',
+    deck: 'match',
+    kind: 'guess',
+    text: {
+      en: 'Guess which dessert your partner would split with you and which one they would guard.',
+      bn: 'অনুমান করুন, কোন মিষ্টিটি সঙ্গী ভাগ করে নেবেন আর কোনটি একা খেতে চাইবেন।',
+    },
+  },
+  {
+    id: 'mp12',
+    deck: 'match',
+    kind: 'playful',
+    text: {
+      en: 'Pick one photo spot in our city where we still need to take a proper picture together.',
+      bn: 'আমাদের শহরের এমন একটি জায়গার নাম বলুন যেখানে এখনো দুজনের ভালো ছবি তোলা বাকি।',
+    },
+  },
+];
+
+export const EMPIRE_SURPRISE_PROMPTS: ReadonlyArray<EmpireCouplePrompt> = [
+  {
+    id: 'sp1',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Give your partner a three-word compliment about the way they smile or laugh.',
+      bn: 'সঙ্গীর হাসি নিয়ে মাত্র তিনটি শব্দে একটি সুন্দর প্রশংসা করুন।',
+    },
+  },
+  {
+    id: 'sp2',
+    deck: 'surprise',
+    kind: 'guess',
+    text: {
+      en: 'Guess what drink order your partner is secretly craving right this minute.',
+      bn: 'অনুমান করুন, ঠিক এই মুহূর্তে আপনার সঙ্গীর কোন পানীয় খেতে ইচ্ছে করছে।',
+    },
+  },
+  {
+    id: 'sp3',
+    deck: 'surprise',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather take a surprise rooftop tea break or a spontaneous midnight ice cream run?',
+      bn: 'হঠাৎ ছাদে চায়ের আড্ডা বেশি ভালো লাগবে, নাকি মাঝরাতে আইসক্রিম আনতে যাওয়া?',
+    },
+  },
+  {
+    id: 'sp4',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Pick a tiny errand you can gladly take off your partner plate before tomorrow evening.',
+      bn: 'কাল সন্ধ্যার আগে সঙ্গীর কোন ছোট কাজটি আপনি খুশি মনে নিজে করে দেবেন বলুন।',
+    },
+  },
+  {
+    id: 'sp5',
+    deck: 'surprise',
+    kind: 'guess',
+    text: {
+      en: 'Guess which outfit color makes your partner feel the most confident.',
+      bn: 'অনুমান করুন, কোন রঙের পোশাকে আপনার সঙ্গী সবচেয়ে আত্মবিশ্বাসী বোধ করেন।',
+    },
+  },
+  {
+    id: 'sp6',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Trade one funny childhood story neither of you has told in a long time.',
+      bn: 'ছোটবেলার এমন একটি মজার গল্প বলুন যা অনেকদিন বলা হয়নি।',
+    },
+  },
+  {
+    id: 'sp7',
+    deck: 'surprise',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather plan a calm coastal weekend or a busy food-crawl weekend?',
+      bn: 'শান্ত সমুদ্রতীরের ছুটি বেশি পছন্দ করবেন, নাকি নানা খাবারের খোঁজে ঘুরে বেড়ানো?',
+    },
+  },
+  {
+    id: 'sp8',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Whisper one playful wish for our next date night before continuing your turn.',
+      bn: 'পরের চালের আগে আমাদের পরের ডেট নাইটের জন্য একটি মজার ইচ্ছার কথা বলুন।',
+    },
+  },
+  {
+    id: 'sp9',
+    deck: 'surprise',
+    kind: 'guess',
+    text: {
+      en: 'Guess which movie genre your partner would actually choose on a sleepy Friday night.',
+      bn: 'অনুমান করুন, ঘুম ঘুম শুক্রবারের রাতে সঙ্গী আসলেই কোন ধরনের সিনেমা বেছে নেবেন।',
+    },
+  },
+  {
+    id: 'sp10',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Tell your partner the very first small detail you noticed about them when you met.',
+      bn: 'প্রথম দেখায় সঙ্গীর কোন ছোট বিষয়টি আপনার চোখে পড়েছিল তা বলুন।',
+    },
+  },
+  {
+    id: 'sp11',
+    deck: 'surprise',
+    kind: 'would_you_rather',
+    text: {
+      en: 'Would you rather get a slow ten-minute back rub or ten uninterrupted minutes of phone-free talking?',
+      bn: 'দশ মিনিটের আরামদায়ক পিঠ মালিশ নেবেন, নাকি ফোন ছাড়া দশ মিনিট মন খুলে গল্প?',
+    },
+  },
+  {
+    id: 'sp12',
+    deck: 'surprise',
+    kind: 'playful',
+    text: {
+      en: 'Name one new cozy ritual we should start doing together next week.',
+      bn: 'আগামী সপ্তাহ থেকে একসাথে শুরু করার মতো একটি নতুন ছোট অভ্যাস বলুন।',
+    },
+  },
+];
+
+export function pickEmpireBonusPrompt(
+  deck: 'match' | 'surprise',
+  seedKey: string,
+  offset = 0
+): EmpireCouplePrompt {
+  const pool = deck === 'match' ? EMPIRE_MATCH_PROMPTS : EMPIRE_SURPRISE_PROMPTS;
+  let hash = 0;
+  for (let i = 0; i < seedKey.length; i += 1) {
+    hash = (hash * 31 + seedKey.charCodeAt(i)) >>> 0;
+  }
+  const index = (hash + Math.max(0, offset)) % pool.length;
+  return pool[index];
+}
 
 export function pickEmpireText(
   entry: LocalizedText,

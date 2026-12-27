@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Compass,
   Dices,
+  Disc3,
   Gamepad2,
   Lock,
   Plus,
@@ -30,6 +31,10 @@ const LazyRansomLudoGame = lazy(() =>
 
 const LazyOurLittleEmpireGame = lazy(() =>
   import('./OurLittleEmpireGame').then((m) => ({ default: m.OurLittleEmpireGame }))
+);
+
+const LazyDateSpinnerModal = lazy(() =>
+  import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
 
 interface GamesHubScreenProps {
@@ -60,6 +65,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
   const [rewardTitles, setRewardTitles] = useState<Record<string, string>>({});
   const [rewardDescs, setRewardDescs] = useState<Record<string, string>>({});
   const [refreshTick, setRefreshTick] = useState(0);
+  const [spinnerOpen, setSpinnerOpen] = useState(false);
 
   const loadSessions = useCallback(async () => {
     setErrorMsg(null);
@@ -293,6 +299,28 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
         })}
       </div>
 
+      {/* Quick Tie-Breaker Spinner Entry */}
+      <div className="games-table rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <div className="w-10 h-10 rounded-xl bg-raised border border-line flex items-center justify-center shrink-0">
+            <Disc3 className="w-5 h-5 text-accent shrink-0" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <h3 className="font-display text-xl font-semibold text-fg break-words">
+              {t('games.spinnerCardTitle')}
+            </h3>
+            <p className="text-xs text-muted break-words">{t('games.spinnerCardDesc')}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSpinnerOpen(true)}
+          className="min-h-[44px] px-4 py-2 rounded-xl btn-secondary text-xs font-semibold cursor-pointer shrink-0"
+        >
+          {t('games.spinnerOpen')}
+        </button>
+      </div>
+
       {/* Matches list */}
       <div className="games-table rounded-2xl p-4 space-y-3">
         <h3 className="text-xs text-accent font-medium break-words">{t('games.matchesTitle')}</h3>
@@ -344,6 +372,12 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
           </ul>
         )}
       </div>
+
+      {spinnerOpen && (
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDateSpinnerModal onClose={() => setSpinnerOpen(false)} initialPack="dares" />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -420,6 +420,15 @@ export const en = {
   'games.ludoPresetNote': 'Leave a short sweet note in our chat',
   'games.ludoPresetMovie': 'Let your partner choose the next movie',
   'games.ludoPresetWalk': 'Ten-minute phone-free walk together',
+  'games.ludoMoodLabel': 'Dare mood',
+  'games.ludoMoodCozy': 'Cozy',
+  'games.ludoMoodPlayful': 'Playful',
+  'games.ludoMoodBold': 'Bold',
+  'games.ludoShufflePreset': 'Shuffle',
+  'games.spinnerCardTitle': 'Date-Night Wheel',
+  'games.spinnerCardDesc': 'Spin preset packs or custom slices to break ties together.',
+  'games.spinnerOpen': 'Open wheel',
+  'together.openDateSpinner': 'Open date-night wheel',
 } as const;
 
 export type EnDictionary = typeof en;

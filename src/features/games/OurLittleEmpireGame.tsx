@@ -54,6 +54,7 @@ import {
   EMPIRE_CARD_COPY,
   EMPIRE_COPY,
   EMPIRE_TILE_COPY,
+  pickEmpireBonusPrompt,
   pickEmpireText,
   type LocalizedText,
 } from './empireData';
@@ -183,6 +184,7 @@ export function OurLittleEmpireGame({
   const [logOpen, setLogOpen] = useState(false);
   const [cardModalOpen, setCardModalOpen] = useState(false);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [promptOffset, setPromptOffset] = useState(0);
   const seenCardKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -226,6 +228,7 @@ export function OurLittleEmpireGame({
     }
     if (seenCardKeyRef.current !== lastCardSignature) {
       seenCardKeyRef.current = lastCardSignature;
+      setPromptOffset(0);
       setCardModalOpen(true);
       setCardFlipped(false);
       const timer = window.setTimeout(() => {
@@ -1040,6 +1043,36 @@ export function OurLittleEmpireGame({
                   <p className="text-xs text-muted break-words">
                     {pickEmpireText(lastCardCopy.body, language)}
                   </p>
+                  {(() => {
+                    const bonusPrompt = pickEmpireBonusPrompt(
+                      state.last_card.deck,
+                      `${current.id}:${state.turns_taken}:${state.last_card.card_id}`,
+                      promptOffset
+                    );
+                    return (
+                      <div className="rounded-xl bg-raised border border-line p-3 text-left space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-accent break-words">
+                            {pickEmpireText(EMPIRE_COPY.bonusPromptLabel, language)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPromptOffset((n) => n + 1);
+                              playGameSound('step');
+                            }}
+                            className="min-h-[32px] px-2 py-1 rounded-lg bg-surface border border-line text-[11px] text-fg hover:border-accent flex items-center gap-1 cursor-pointer tactile-press shrink-0"
+                          >
+                            <Shuffle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{pickEmpireText(EMPIRE_COPY.shufflePrompt, language)}</span>
+                          </button>
+                        </div>
+                        <p className="text-xs text-fg leading-relaxed break-words">
+                          {pickEmpireText(bonusPrompt.text, language)}
+                        </p>
+                      </div>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() => setCardModalOpen(false)}

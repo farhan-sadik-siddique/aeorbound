@@ -33,10 +33,10 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.key)}
-            className={`flex-1 min-w-[68px] min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium transition duration-[var(--duration-fast)] ease-slow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer ${
+            className={`flex-1 min-w-[68px] min-h-[44px] px-3 py-2 rounded-xl text-xs font-medium tactile-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer ${
               active
-                ? 'bg-accent text-on-accent border border-accent'
-                : 'bg-transparent text-muted hover:text-fg border border-transparent'
+                ? 'bg-accent text-on-accent border border-accent shadow-sm'
+                : 'bg-transparent text-muted hover:text-fg hover:bg-raised/60 border border-transparent'
             }`}
           >
             {item.label}
