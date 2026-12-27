@@ -133,6 +133,8 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'push_subscriptions', reason: 'Owner-only Web Push endpoints and keys, never indexed.' },
   { table: 'notification_preferences', reason: 'Owner-only notification toggles and quiet hours, never indexed.' },
   { table: 'push_log', reason: 'Owner-only delivery metadata log, never indexed.' },
+  { table: 'messages', reason: 'Disappearing E2EE chat ciphertext, never indexed or embedded.' },
+  { table: 'message_reactions', reason: 'Disappearing chat reactions, never indexed or embedded.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

@@ -30,19 +30,55 @@ export interface CacheEntry<T = unknown> {
 }
 
 export const OFFLINE_DB_NAME = 'aeorbound_offline_v1';
-export const OFFLINE_DB_VERSION = 1;
+export const OFFLINE_DB_VERSION = 2;
 const OUTBOX_STORE = 'outbox';
 const CACHE_STORE = 'cache';
+const CHAT_MESSAGES_STORE = 'chat_messages';
+
+export interface CachedCiphertextMessage {
+  id: string;
+  couple_id: string;
+  sender_id: string;
+  kind: string;
+  ciphertext: string;
+  iv: string;
+  key_version: number;
+  sender_envelope: unknown;
+  recipient_envelope: unknown;
+  reply_to: string | null;
+  created_at: string;
+  expires_at: string;
+  expires_at_ms: number;
+  read_at: string | null;
+}
 
 const PLAINTEXT_FIELDS_BY_ENCRYPTED_TABLE: Record<string, ReadonlyArray<string>> = {
   vault_items: ['title', 'link', 'budget', 'occasion', 'notes'],
   sealed_letters: ['title', 'body'],
+  messages: ['text', 'body', 'plaintext', 'message', 'content'],
 };
 
 function assertNoPlaintextOnEncryptedRow(table: string, row: unknown): void {
   const fields = PLAINTEXT_FIELDS_BY_ENCRYPTED_TABLE[table];
   if (!fields || !row || typeof row !== 'object') return;
   const rec = row as Record<string, unknown>;
+  if (table === 'messages') {
+    for (const field of fields) {
+      const val = rec[field];
+      if (val !== null && val !== undefined && val !== '') {
+        throw new Error(
+          `Refusing to cache decrypted plaintext field "${field}" on messages row.`
+        );
+      }
+    }
+    if (typeof rec.ciphertext !== 'string' || rec.ciphertext.length === 0) {
+      throw new Error('Refusing to cache messages row without ciphertext.');
+    }
+    if (typeof rec.iv !== 'string' || rec.iv.length === 0) {
+      throw new Error('Refusing to cache messages row without iv.');
+    }
+    return;
+  }
   if (rec.encrypted !== true) return;
   for (const field of fields) {
     const val = rec[field];
@@ -55,9 +91,9 @@ function assertNoPlaintextOnEncryptedRow(table: string, row: unknown): void {
 }
 
 /**
- * Enforces the ciphertext-only invariant for offline cache and outbox records.
- * Encrypted vault_items and sealed_letters rows may only be persisted offline
- * with plaintext content fields cleared to null/undefined.
+ * Enforces the ciphertext-only invariant for offline cache, chat_messages, and outbox records.
+ * Encrypted vault_items, sealed_letters, and messages rows may only be persisted offline
+ * without decrypted plaintext content fields.
  */
 export function assertCiphertextOnlyValue(table: string, value: unknown): void {
   if (!(table in PLAINTEXT_FIELDS_BY_ENCRYPTED_TABLE)) return;
@@ -86,6 +122,11 @@ export function openOfflineDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(CACHE_STORE)) {
         db.createObjectStore(CACHE_STORE, { keyPath: 'cache_key' });
+      }
+      if (!db.objectStoreNames.contains(CHAT_MESSAGES_STORE)) {
+        const chatStore = db.createObjectStore(CHAT_MESSAGES_STORE, { keyPath: 'id' });
+        chatStore.createIndex('by_expires_at', 'expires_at_ms', { unique: false });
+        chatStore.createIndex('by_couple_id', 'couple_id', { unique: false });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -164,13 +205,92 @@ export async function putCacheEntry<T>(
   await runTx<IDBValidKey>('readwrite', CACHE_STORE, (store) => store.put(record));
 }
 
+/**
+ * Stores a ciphertext-only chat message row in IndexedDB (Layer 3 cache).
+ * Expired rows and any row carrying plaintext fields are rejected.
+ */
+export async function putChatMessages(
+  messages: ReadonlyArray<CachedCiphertextMessage>,
+  nowMs = Date.now()
+): Promise<void> {
+  if (typeof indexedDB === 'undefined' || messages.length === 0) return;
+  assertCiphertextOnlyValue('messages', messages);
+  const live = messages.filter((m) => m.expires_at_ms > nowMs);
+  if (live.length === 0) return;
+  const db = await openOfflineDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(CHAT_MESSAGES_STORE, 'readwrite');
+    const store = tx.objectStore(CHAT_MESSAGES_STORE);
+    for (const msg of live) {
+      store.put(msg);
+    }
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Could not persist ciphertext chat messages.'));
+    };
+  });
+}
+
+export async function getChatMessagesForCouple(
+  coupleId: string,
+  nowMs = Date.now()
+): Promise<CachedCiphertextMessage[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  const rows = await runTx<CachedCiphertextMessage[]>('readonly', CHAT_MESSAGES_STORE, (store) =>
+    store.index('by_couple_id').getAll(coupleId) as IDBRequest<CachedCiphertextMessage[]>
+  );
+  return (rows ?? [])
+    .filter((m) => m.expires_at_ms > nowMs)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+/**
+ * Deletes every cached chat message whose expires_at_ms <= nowMs from IndexedDB.
+ */
+export async function purgeExpiredChatMessages(nowMs = Date.now()): Promise<number> {
+  if (typeof indexedDB === 'undefined') return 0;
+  const db = await openOfflineDb();
+  return new Promise<number>((resolve, reject) => {
+    let removed = 0;
+    const tx = db.transaction(CHAT_MESSAGES_STORE, 'readwrite');
+    const store = tx.objectStore(CHAT_MESSAGES_STORE);
+    const index = store.index('by_expires_at');
+    const range = IDBKeyRange.upperBound(nowMs);
+    const cursorReq = index.openCursor(range);
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (cursor) {
+        cursor.delete();
+        removed += 1;
+        cursor.continue();
+      }
+    };
+    cursorReq.onerror = () => {
+      reject(cursorReq.error ?? new Error('Could not purge expired chat messages.'));
+    };
+    tx.oncomplete = () => {
+      db.close();
+      resolve(removed);
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Expired chat purge transaction failed.'));
+    };
+  });
+}
+
 export async function clearOfflineDb(): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
   const db = await openOfflineDb();
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction([OUTBOX_STORE, CACHE_STORE], 'readwrite');
+    const tx = db.transaction([OUTBOX_STORE, CACHE_STORE, CHAT_MESSAGES_STORE], 'readwrite');
     tx.objectStore(OUTBOX_STORE).clear();
     tx.objectStore(CACHE_STORE).clear();
+    tx.objectStore(CHAT_MESSAGES_STORE).clear();
     tx.oncomplete = () => {
       db.close();
       resolve();

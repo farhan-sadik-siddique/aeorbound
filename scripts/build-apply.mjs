@@ -112,6 +112,15 @@ const STAGES = [
       'supabase/tests/v3_0_stage1_isolation_test.sql',
     ],
   },
+  {
+    name: 'v3_1_stage2',
+    applyFiles: [
+      'supabase/v3_1_stage2_chat.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_1_stage2_chat_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

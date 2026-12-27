@@ -209,6 +209,30 @@ export const en = {
   'us.pushQuietEnd': 'End',
   'us.pushSaved': 'Saved.',
   'us.pushSaveError': 'Could not update notification settings.',
+
+  // Disappearing E2EE chat (Stage 2)
+  'app.chatAria': 'Open encrypted chat',
+  'chat.title': 'Chat',
+  'chat.ruleNotice': 'Messages disappear after 3 hours and are end-to-end encrypted.',
+  'chat.typing': '{partner} is typing...',
+  'chat.empty': 'No active messages right now. Anything you send disappears automatically.',
+  'chat.lockedTitle': 'Encryption keys are locked',
+  'chat.lockedBody': 'Unlock your encryption keys in Us under Security before reading or sending encrypted chat messages. Plaintext is never sent.',
+  'chat.partnerNoKey': '{partner} has not set up encryption keys yet. Ask them to set up keys in Us before starting chat.',
+  'chat.openSecurity': 'Open Security settings',
+  'chat.placeholder': 'Write an encrypted message',
+  'chat.sendAria': 'Send message',
+  'chat.replyingTo': 'Replying to message',
+  'chat.replyMissing': 'Original message expired',
+  'chat.cancelReply': 'Cancel reply',
+  'chat.reply': 'Reply',
+  'chat.sent': 'Sent',
+  'chat.read': 'Read',
+  'chat.decryptError': 'Could not decrypt this message with your current key.',
+  'chat.expiresSoon': 'Expiring',
+  'chat.expiresInMin': '{min}m left',
+  'chat.expiresInHrMin': '{hr}h {min}m left',
+  'chat.purgeNow': 'Refresh',
 } as const;
 
 export type EnDictionary = typeof en;

@@ -130,7 +130,10 @@ begin
       'guide_bookmarks',
       'push_subscriptions',
       'notification_preferences',
-      'push_log'
+      'push_log',
+      'chat_config',
+      'messages',
+      'message_reactions'
     );
   if v_list is not null then
     raise exception 'SCHEMA LINT FAIL: forbidden tables in supabase_realtime: %', v_list;

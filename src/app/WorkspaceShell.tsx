@@ -3,6 +3,7 @@ import {
   Compass,
   Home,
   Mail,
+  MessageCircle,
   Moon,
   Search,
   Users,
@@ -39,6 +40,9 @@ const LazySearchScreen = lazy(() =>
 );
 const LazyAskArchiveView = lazy(() =>
   import('../features/search/AskArchiveView').then((m) => ({ default: m.AskArchiveView }))
+);
+const LazyChatScreen = lazy(() =>
+  import('../features/chat/ChatScreen').then((m) => ({ default: m.ChatScreen }))
 );
 
 interface WorkspaceShellProps {
@@ -83,6 +87,8 @@ interface WorkspaceShellProps {
   onCloseLibrary: () => void;
   showSearch: boolean;
   onChangeShowSearch: (show: boolean) => void;
+  showChat: boolean;
+  onChangeShowChat: (show: boolean) => void;
   onLeaveSpace: () => void;
   onSignOut: () => void;
   librarySlot: ReactNode;
@@ -122,6 +128,8 @@ export function WorkspaceShell({
   onCloseLibrary,
   showSearch,
   onChangeShowSearch,
+  showChat,
+  onChangeShowChat,
   onLeaveSpace,
   onSignOut,
   librarySlot,
@@ -169,7 +177,7 @@ export function WorkspaceShell({
   return (
     <div className="min-h-screen flex flex-col items-center bg-page text-fg">
       <main className="w-full max-w-lg px-4 pt-4 pb-28 flex-1">
-        {!showSearch && (
+        {!showSearch && !showChat && (
           <div className="flex items-center justify-between gap-2 mb-2">
             {!isOnline || pendingOutbox > 0 ? (
               <p role="status" className="text-xs text-muted px-2 py-1">
@@ -180,18 +188,50 @@ export function WorkspaceShell({
             ) : (
               <span />
             )}
-            <button
-              type="button"
-              onClick={() => onChangeShowSearch(true)}
-              aria-label={t('app.searchAria')}
-              className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Search className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeShowSearch(false);
+                  onChangeShowChat(true);
+                }}
+                aria-label={t('app.chatAria')}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeShowChat(false);
+                  onChangeShowSearch(true);
+                }}
+                aria-label={t('app.searchAria')}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 
-        {showSearch ? (
+        {showChat ? (
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyChatScreen
+              coupleId={coupleId}
+              me={me}
+              partner={partner}
+              onBack={() => onChangeShowChat(false)}
+              onOpenSecurity={() => {
+                onChangeShowChat(false);
+                onChangeShowSearch(false);
+                onChangeShowInsights(false);
+                onCloseLibrary();
+                onChangeTab('us');
+              }}
+            />
+          </Suspense>
+        ) : showSearch ? (
           <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
             <LazySearchScreen
               coupleId={coupleId}
@@ -313,7 +353,7 @@ export function WorkspaceShell({
         <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.key && !showSearch;
+            const active = activeTab === item.key && !showSearch && !showChat;
             return (
               <button
                 key={item.key}
@@ -323,6 +363,7 @@ export function WorkspaceShell({
                   onChangeShowInsights(false);
                   onCloseLibrary();
                   onChangeShowSearch(false);
+                  onChangeShowChat(false);
                 }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                   active

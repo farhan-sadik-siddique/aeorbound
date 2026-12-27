@@ -1118,6 +1118,125 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          couple_id: string
+          created_at: string
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          couple_id: string
+          created_at?: string
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          ciphertext: string
+          couple_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          iv: string
+          key_version: number
+          kind: string
+          read_at: string | null
+          recipient_envelope: Json
+          reply_to: string | null
+          sender_envelope: Json
+          sender_id: string
+        }
+        Insert: {
+          ciphertext: string
+          couple_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          iv: string
+          key_version?: number
+          kind?: string
+          read_at?: string | null
+          recipient_envelope: Json
+          reply_to?: string | null
+          sender_envelope: Json
+          sender_id: string
+        }
+        Update: {
+          ciphertext?: string
+          couple_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          iv?: string
+          key_version?: number
+          kind?: string
+          read_at?: string | null
+          recipient_envelope?: Json
+          reply_to?: string | null
+          sender_envelope?: Json
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       milestones: {
         Row: {
           category: string
