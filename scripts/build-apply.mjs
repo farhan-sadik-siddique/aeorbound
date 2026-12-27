@@ -130,6 +130,15 @@ const STAGES = [
       'supabase/tests/v3_2_stage3_media_push_test.sql',
     ],
   },
+  {
+    name: 'v3_3_stage4',
+    applyFiles: [
+      'supabase/v3_3_stage4_calls.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_3_stage4_calls_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

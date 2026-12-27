@@ -89,6 +89,8 @@ interface WorkspaceShellProps {
   onChangeShowSearch: (show: boolean) => void;
   showChat: boolean;
   onChangeShowChat: (show: boolean) => void;
+  onStartCall?: (kind: 'voice' | 'video') => void;
+  callLogVersion?: number;
   onLeaveSpace: () => void;
   onSignOut: () => void;
   librarySlot: ReactNode;
@@ -130,6 +132,8 @@ export function WorkspaceShell({
   onChangeShowSearch,
   showChat,
   onChangeShowChat,
+  onStartCall,
+  callLogVersion,
   onLeaveSpace,
   onSignOut,
   librarySlot,
@@ -229,6 +233,8 @@ export function WorkspaceShell({
                 onCloseLibrary();
                 onChangeTab('us');
               }}
+              onStartCall={onStartCall}
+              callLogVersion={callLogVersion}
             />
           </Suspense>
         ) : showSearch ? (

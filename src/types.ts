@@ -208,3 +208,4 @@ export type AgreementConfirmationRow =
 export type ChatMessageRow = Database['public']['Tables']['messages']['Row'];
 export type MessageReactionRow = Database['public']['Tables']['message_reactions']['Row'];
 export type ChatAttachmentRow = Database['public']['Tables']['attachments']['Row'];
+export type CallRow = Database['public']['Tables']['calls']['Row'];

@@ -27,6 +27,7 @@ import { ScreenFallback } from './app/ScreenFallback';
 import { SignalTakeoverOverlay } from './app/SignalTakeoverOverlay';
 import { useRealtimeSignals } from './app/useRealtimeSignals';
 import { useWorkspaceSession } from './app/useWorkspaceSession';
+import { useCoupleCalls } from './features/calls/useCoupleCalls';
 import { WorkspaceShell, type TabKey } from './app/WorkspaceShell';
 
 const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
@@ -36,6 +37,9 @@ const LazyDiagnosticsScreen = lazy(() =>
 );
 const LazyDemoScreen = lazy(() => import('./features/demo/DemoScreen'));
 const LazyEvaluationScreen = lazy(() => import('./features/evaluation/EvaluationScreen'));
+const LazyCallOverlay = lazy(() =>
+  import('./features/calls/CallOverlay').then((m) => ({ default: m.CallOverlay }))
+);
 
 export default function App() {
   const [hash, setHash] = useState<string>(() =>
@@ -191,6 +195,11 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     session.addSpark
   );
 
+  const calls = useCoupleCalls({
+    coupleId: session.coupleId,
+    userId,
+  });
+
   const liveForecastRange = useMemo(
     () =>
       me
@@ -315,6 +324,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       onChangeShowSearch={setShowSearch}
       showChat={showChat}
       onChangeShowChat={setShowChat}
+      onStartCall={(kind) => void calls.startCall(kind)}
+      callLogVersion={calls.callLogVersion}
       onLeaveSpace={() => void session.handleLeaveSpace()}
       onSignOut={() => void session.handleSignOut()}
       librarySlot={
@@ -353,6 +364,25 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
           careTips={takeoverCareTips}
           onDismiss={dismissTakeover}
         />
+      )}
+      {calls.callState.phase !== 'idle' && (
+        <Suspense fallback={null}>
+          <LazyCallOverlay
+            partnerName={partner.display_name}
+            callState={calls.callState}
+            localStream={calls.localStream}
+            remoteStream={calls.remoteStream}
+            muted={calls.muted}
+            cameraOff={calls.cameraOff}
+            onAccept={() => void calls.acceptCall()}
+            onDecline={() => void calls.declineCall()}
+            onHangUp={() => void calls.hangUp()}
+            onToggleMute={calls.toggleMute}
+            onToggleCamera={calls.toggleCamera}
+            onSwitchCamera={() => void calls.switchCamera()}
+            onDismiss={calls.dismissSummary}
+          />
+        </Suspense>
       )}
     </WorkspaceShell>
   );

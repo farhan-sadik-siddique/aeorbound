@@ -148,6 +148,28 @@ Deno.serve(async (req: Request) => {
           }
           return count ?? ids.length;
         },
+        listExpiredCallIds: async (cutoffIso) => {
+          const { data, error } = await adminClient
+            .from('calls')
+            .select('id')
+            .lte('expires_at', cutoffIso)
+            .order('expires_at', { ascending: true })
+            .limit(CLEANUP_BATCH_LIMIT);
+          if (error) {
+            throw new Error(`Failed listing expired calls: ${error.message}`);
+          }
+          return (data ?? []).map((row) => String(row.id));
+        },
+        deleteCallsByIds: async (ids) => {
+          const { error, count } = await adminClient
+            .from('calls')
+            .delete({ count: 'exact' })
+            .in('id', [...ids]);
+          if (error) {
+            throw new Error(`Failed deleting expired calls: ${error.message}`);
+          }
+          return count ?? ids.length;
+        },
         listStorageObjects: () => listStorageObjectsRecursive(),
         findExistingAttachmentPaths: async (paths) => {
           const existing = new Set<string>();

@@ -202,3 +202,19 @@ export async function triggerChatMessagePush(messageId: string): Promise<void> {
     // Best-effort notification trigger.
   }
 }
+
+/**
+ * Triggers the JWT-verified call-push Edge Function with strictly { call_id }.
+ * Server enforces caller ownership, ringing/unexpired state, and deduplication.
+ * Never throws so a push hiccup cannot block WebRTC call setup.
+ */
+export async function triggerIncomingCallPush(callId: string): Promise<void> {
+  try {
+    await supabase.functions.invoke('call-push', {
+      method: 'POST',
+      body: { call_id: callId },
+    });
+  } catch {
+    // Best-effort notification trigger.
+  }
+}

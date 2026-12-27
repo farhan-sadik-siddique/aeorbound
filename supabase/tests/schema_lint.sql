@@ -134,7 +134,8 @@ begin
       'chat_config',
       'messages',
       'message_reactions',
-      'attachments'
+      'attachments',
+      'calls'
     );
   if v_list is not null then
     raise exception 'SCHEMA LINT FAIL: forbidden tables in supabase_realtime: %', v_list;

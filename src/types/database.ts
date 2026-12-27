@@ -531,6 +531,61 @@ export type Database = {
           },
         ]
       }
+      calls: {
+        Row: {
+          answered_at: string | null
+          caller_id: string
+          couple_id: string
+          ended_at: string | null
+          expires_at: string
+          id: string
+          kind: string
+          push_sent_at: string | null
+          started_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          caller_id: string
+          couple_id: string
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          kind: string
+          push_sent_at?: string | null
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          answered_at?: string | null
+          caller_id?: string
+          couple_id?: string
+          ended_at?: string | null
+          expires_at?: string
+          id?: string
+          kind?: string
+          push_sent_at?: string | null
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calls_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           checkin_date: string

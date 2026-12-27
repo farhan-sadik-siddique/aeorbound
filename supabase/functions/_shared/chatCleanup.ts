@@ -21,6 +21,8 @@ export interface ChatCleanupResult {
   attachmentsDeleted: number;
   messagesDeleted: number;
   messagesDeferredForRetry: number;
+  expiredCallsFound: number;
+  callsDeleted: number;
   orphansScanned: number;
   orphansDeleted: number;
   orphansFailed: number;
@@ -40,6 +42,8 @@ export interface ChatCleanupDeps {
     messages: ReadonlyArray<ExpiredMessageRef>
   ) => Promise<AttachmentDeletionResult>;
   deleteMessagesByIds: (ids: ReadonlyArray<string>) => Promise<number>;
+  listExpiredCallIds?: (nowIso: string) => Promise<string[]>;
+  deleteCallsByIds?: (ids: ReadonlyArray<string>) => Promise<number>;
   listStorageObjects?: () => Promise<StorageObjectRef[]>;
   findExistingAttachmentPaths?: (paths: ReadonlyArray<string>) => Promise<Set<string>>;
   removeStoragePaths?: (paths: ReadonlyArray<string>) => Promise<{
@@ -198,6 +202,16 @@ export async function runChatCleanup(
     }
   }
 
+  let expiredCallsFound = 0;
+  let callsDeleted = 0;
+  if (deps.listExpiredCallIds && deps.deleteCallsByIds) {
+    const expiredCallIds = await deps.listExpiredCallIds(nowIso);
+    expiredCallsFound = expiredCallIds.length;
+    if (expiredCallIds.length > 0) {
+      callsDeleted = await deps.deleteCallsByIds(expiredCallIds);
+    }
+  }
+
   let orphansScanned = 0;
   let orphansDeleted = 0;
   let orphansFailed = 0;
@@ -227,6 +241,8 @@ export async function runChatCleanup(
     attachmentsDeleted,
     messagesDeleted,
     messagesDeferredForRetry,
+    expiredCallsFound,
+    callsDeleted,
     orphansScanned,
     orphansDeleted,
     orphansFailed,

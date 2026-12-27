@@ -136,6 +136,7 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'messages', reason: 'Disappearing E2EE chat ciphertext, never indexed or embedded.' },
   { table: 'message_reactions', reason: 'Disappearing chat reactions, never indexed or embedded.' },
   { table: 'attachments', reason: 'Disappearing encrypted chat attachment metadata, never indexed or embedded.' },
+  { table: 'calls', reason: 'Disappearing call log metadata, never indexed or embedded.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

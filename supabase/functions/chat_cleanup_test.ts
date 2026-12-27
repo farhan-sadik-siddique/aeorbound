@@ -128,3 +128,25 @@ Deno.test('runChatCleanup scans and deletes orphan uploads older than server TTL
   assertEquals(result.orphansFailed, 0, 'orphansFailed');
   assertEquals(result.ttlMs, twoMinMs, 'ttlMs');
 });
+
+Deno.test('runChatCleanup erases expired calls alongside expired messages', async () => {
+  const deletedCalls: string[] = [];
+  const result = await runChatCleanup(
+    {
+      listExpiredMessages: async () => [],
+      deleteAttachmentsForMessages: async () => ({ deletedCount: 0, failedMessageIds: [] }),
+      deleteMessagesByIds: async () => 0,
+      listExpiredCallIds: async () => ['call-1', 'call-2'],
+      deleteCallsByIds: async (ids) => {
+        deletedCalls.push(...ids);
+        return ids.length;
+      },
+    },
+    '2026-12-27T12:00:00.000Z'
+  );
+
+  assertEquals(result.expiredCallsFound, 2, 'expiredCallsFound');
+  assertEquals(result.callsDeleted, 2, 'callsDeleted');
+  assertEquals(deletedCalls.join(','), 'call-1,call-2', 'deleted matching call IDs');
+});
+

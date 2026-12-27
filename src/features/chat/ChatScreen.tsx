@@ -7,15 +7,19 @@ import {
   Lock,
   Mic,
   Paperclip,
+  Phone,
   RefreshCw,
   Reply,
   Send,
   SmilePlus,
   Square,
+  Video,
   X,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
+import { CallHistoryCard } from '../calls/CallHistoryCard';
+import type { CallKind } from '../calls/callTypes';
 import { ChatMediaView } from './ChatMediaView';
 import {
   CHAT_MAX_TEXT_LENGTH,
@@ -36,6 +40,8 @@ interface ChatScreenProps {
   partner: Profile;
   onBack: () => void;
   onOpenSecurity: () => void;
+  onStartCall?: (kind: CallKind) => void;
+  callLogVersion?: number;
 }
 
 export function ChatScreen({
@@ -44,6 +50,8 @@ export function ChatScreen({
   partner,
   onBack,
   onOpenSecurity,
+  onStartCall,
+  callLogVersion = 0,
 }: ChatScreenProps) {
   const { t } = useI18n();
   const chat = useDisappearingChat({
@@ -231,15 +239,43 @@ export function ChatScreen({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => void chat.refresh()}
-          aria-label={t('chat.purgeNow')}
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer shrink-0"
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onStartCall && (
+            <>
+              <button
+                type="button"
+                onClick={() => onStartCall('voice')}
+                aria-label={t('calls.startVoiceAria')}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer"
+              >
+                <Phone className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onStartCall('video')}
+                aria-label={t('calls.startVideoAria')}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer"
+              >
+                <Video className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => void chat.refresh()}
+            aria-label={t('chat.purgeNow')}
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </header>
+
+      <CallHistoryCard
+        coupleId={coupleId}
+        myUserId={me.id}
+        refreshVersion={callLogVersion}
+      />
 
       {!chat.keysUnlocked ? (
         <div className="surface-card rounded-2xl p-5 space-y-3">
