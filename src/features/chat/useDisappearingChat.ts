@@ -230,7 +230,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     [refresh]
   );
 
-  const { partnerTyping, notifyEvent, setTyping } = useChatChannel({
+  const { partnerOnline, partnerTyping, notifyEvent, setTyping } = useChatChannel({
     coupleId,
     userId,
     onSignal: handleBroadcastSignal,
@@ -385,6 +385,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     reactionsByMessage,
     keysUnlocked,
     hasPartnerKey: partnerPublicJwk !== null,
+    partnerOnline,
     partnerTyping,
     loading,
     sending,

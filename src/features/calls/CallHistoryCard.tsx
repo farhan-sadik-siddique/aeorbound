@@ -1,50 +1,40 @@
-import { useCallback, useEffect, useState } from 'react';
-import { PhoneIncoming, PhoneMissed, PhoneOutgoing, Video } from 'lucide-react';
+import { Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import { formatRemainingParts } from '../chat/chatTypes';
-import { fetchActiveCalls } from './callRepo';
 import {
-  CALL_LOG_PURGE_INTERVAL_MS,
-  filterUnexpiredCalls,
   formatCallDuration,
   type ActiveCallRecord,
+  type CallKind,
 } from './callTypes';
 
 interface CallHistoryCardProps {
-  coupleId: string;
+  calls: ReadonlyArray<ActiveCallRecord>;
   myUserId: string;
-  refreshVersion: number;
+  nowMs: number;
+  onStartCall?: (kind: CallKind) => void;
 }
 
-export function CallHistoryCard({ coupleId, myUserId, refreshVersion }: CallHistoryCardProps) {
-  const { t } = useI18n();
-  const [calls, setCalls] = useState<ActiveCallRecord[]>([]);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+function formatCallTime(iso: string, locale: string): string {
+  try {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
 
-  const load = useCallback(async () => {
-    try {
-      const rows = await fetchActiveCalls(coupleId);
-      setCalls(filterUnexpiredCalls(rows, Date.now()));
-    } catch {
-      // Non-fatal: chat remains usable if call history fails to refresh.
-    }
-  }, [coupleId]);
-
-  useEffect(() => {
-    void load();
-  }, [load, refreshVersion]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const cutoff = Date.now();
-      setNowMs(cutoff);
-      setCalls((prev) => {
-        const next = filterUnexpiredCalls(prev, cutoff);
-        return next.length === prev.length ? prev : next;
-      });
-    }, CALL_LOG_PURGE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, []);
+export function CallHistoryCard({
+  calls,
+  myUserId,
+  nowMs,
+  onStartCall,
+}: CallHistoryCardProps) {
+  const { t, language } = useI18n();
+  const locale = language === 'bn' ? 'bn-BD' : 'en-US';
 
   function formatExpiry(expiresAtIso: string): string {
     const parts = formatRemainingParts(Date.parse(expiresAtIso), nowMs);
@@ -66,51 +56,77 @@ export function CallHistoryCard({ coupleId, myUserId, refreshVersion }: CallHist
   }
 
   return (
-    <section className="surface-card rounded-2xl p-3 space-y-2" aria-label={t('calls.historyTitle')}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-accent">{t('calls.historyTitle')}</p>
-        <p className="text-[11px] text-muted">{t('calls.historyRule')}</p>
+    <section className="space-y-3" aria-label={t('calls.historyTitle')}>
+      <div className="flex items-center justify-between gap-2 text-[11px] chat-muted-text">
+        <span>{t('calls.historyRule')}</span>
       </div>
 
       {calls.length === 0 ? (
-        <p className="text-xs text-muted break-words">{t('calls.historyEmpty')}</p>
+        <div className="rounded-2xl border chat-divider-line px-4 py-8 text-center space-y-2">
+          <Phone className="w-6 h-6 mx-auto chat-muted-text" />
+          <p className="text-xs chat-muted-text break-words">{t('calls.historyEmpty')}</p>
+        </div>
       ) : (
-        <ul className="space-y-1.5">
-          {calls.slice(0, 6).map((call) => {
+        <ul className="space-y-2">
+          {calls.slice(0, 20).map((call) => {
             const mine = call.caller_id === myUserId;
             const isVideo = call.kind === 'video';
-            const Icon =
-              call.status === 'missed' || call.status === 'declined' || call.status === 'failed'
-                ? PhoneMissed
-                : isVideo
-                  ? Video
-                  : mine
-                    ? PhoneOutgoing
-                    : PhoneIncoming;
+            const isProblem =
+              call.status === 'missed' || call.status === 'declined' || call.status === 'failed';
+            const Icon = isProblem
+              ? PhoneMissed
+              : isVideo
+                ? Video
+                : mine
+                  ? PhoneOutgoing
+                  : PhoneIncoming;
+            const startTime = formatCallTime(call.started_at, locale);
 
             return (
               <li
                 key={call.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-page border border-line px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2.5 rounded-2xl border chat-divider-line px-3 py-2.5"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Icon className="w-3.5 h-3.5 text-accent shrink-0" />
-                  <span className="text-fg truncate">
-                    {isVideo ? t('calls.videoCall') : t('calls.voiceCall')}
-                    {' · '}
-                    {statusLabel(call)}
-                  </span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 chat-voice-player ${
+                      isProblem ? 'chat-call-icon-missed' : 'chat-call-icon-normal'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium chat-fg-text truncate">
+                      {isVideo ? t('calls.videoCall') : t('calls.voiceCall')}
+                    </p>
+                    <p className="text-[11px] chat-muted-text truncate">
+                      <span className={isProblem ? 'chat-call-icon-missed' : undefined}>
+                        {statusLabel(call)}
+                      </span>
+                      {startTime ? ` · ${startTime}` : ''}
+                      {' · '}
+                      {formatExpiry(call.expires_at)}
+                    </p>
+                  </div>
                 </div>
-                <span className="text-[11px] text-muted shrink-0">
-                  {formatExpiry(call.expires_at)}
-                </span>
+
+                {onStartCall && (
+                  <button
+                    type="button"
+                    onClick={() => onStartCall(call.kind)}
+                    aria-label={isVideo ? t('calls.startVideoAria') : t('calls.startVoiceAria')}
+                    className="chat-header-btn w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    {isVideo ? <Video className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
+                  </button>
+                )}
               </li>
             );
           })}
         </ul>
       )}
 
-      <p className="text-[11px] text-muted leading-relaxed break-words">
+      <p className="text-[11px] chat-muted-text leading-relaxed break-words pt-1">
         {t('calls.pwaRingNote')}
       </p>
     </section>

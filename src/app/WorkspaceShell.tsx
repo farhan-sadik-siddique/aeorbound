@@ -188,7 +188,7 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-page text-fg">
-      <main className="w-full max-w-lg px-4 pt-4 pb-28 flex-1">
+      <main className={showChat ? 'w-full flex-1 min-h-0' : 'w-full max-w-lg px-4 pt-4 pb-28 flex-1'}>
         {!showSearch && !showChat && !showGames && (
           <div className="flex items-center justify-between gap-2 mb-2">
             {!isOnline || pendingOutbox > 0 ? (
@@ -386,36 +386,38 @@ export function WorkspaceShell({
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none">
-        <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.key && !showSearch && !showChat && !showGames;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => {
-                  onChangeTab(item.key);
-                  onChangeShowInsights(false);
-                  onCloseLibrary();
-                  onChangeShowSearch(false);
-                  onChangeShowChat(false);
-                  onChangeShowGames(false);
-                }}
-                className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
-                  active
-                    ? 'bg-raised text-accent border border-accent'
-                    : 'text-muted hover:text-fg border border-transparent'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-[11px] font-medium">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {!showChat && (
+        <nav className="fixed bottom-0 left-0 right-0 z-40 px-3 pb-3 pt-1 pointer-events-none">
+          <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.key && !showSearch && !showChat && !showGames;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    onChangeTab(item.key);
+                    onChangeShowInsights(false);
+                    onCloseLibrary();
+                    onChangeShowSearch(false);
+                    onChangeShowChat(false);
+                    onChangeShowGames(false);
+                  }}
+                  className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
+                    active
+                      ? 'bg-raised text-accent border border-accent'
+                      : 'text-muted hover:text-fg border border-transparent'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="text-[11px] font-medium">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {children}
     </div>

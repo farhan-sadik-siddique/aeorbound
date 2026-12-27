@@ -18,6 +18,7 @@ interface UseChatChannelOptions {
  */
 export function useChatChannel({ coupleId, userId, onSignal }: UseChatChannelOptions) {
   const [partnerTyping, setPartnerTyping] = useState(false);
+  const [partnerOnline, setPartnerOnline] = useState(false);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSignalRef = useRef(onSignal);
@@ -48,10 +49,14 @@ export function useChatChannel({ coupleId, userId, onSignal }: UseChatChannelOpt
       .on('broadcast', { event: 'read_receipt' }, handlePing('read_receipt'))
       .on('presence', { event: 'sync' }, () => {
         const state = channel.presenceState<{ typing?: boolean }>();
-        const someoneElseTyping = Object.entries(state).some(
-          ([key, entries]) =>
-            key !== userId && entries.some((entry) => Boolean(entry?.typing))
+        const otherEntries = Object.entries(state).filter(
+          ([key, entries]) => key !== userId && entries.length > 0
         );
+        const someoneElseOnline = otherEntries.length > 0;
+        const someoneElseTyping = otherEntries.some(([, entries]) =>
+          entries.some((entry) => Boolean(entry?.typing))
+        );
+        setPartnerOnline(someoneElseOnline);
         setPartnerTyping(someoneElseTyping);
       })
       .subscribe((status) => {
@@ -66,6 +71,7 @@ export function useChatChannel({ coupleId, userId, onSignal }: UseChatChannelOpt
         typingTimerRef.current = null;
       }
       channelRef.current = null;
+      setPartnerOnline(false);
       setPartnerTyping(false);
       void supabase.removeChannel(channel);
     };
@@ -98,6 +104,7 @@ export function useChatChannel({ coupleId, userId, onSignal }: UseChatChannelOpt
   }, []);
 
   return {
+    partnerOnline,
     partnerTyping,
     notifyEvent,
     setTyping,
