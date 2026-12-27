@@ -9,8 +9,8 @@ export interface GameRegistryEntry {
 }
 
 /**
- * Shared registry for Stages 5-7. Stage 5 ships Buried Find only;
- * Ransom Ludo (Stage 6) and Our Little Empire (Stage 7) are reserved slots.
+ * Shared registry for Stages 5-7. Stage 5 shipped Buried Find;
+ * Stage 6 ships Ransom Ludo; Our Little Empire (Stage 7) stays reserved.
  */
 export const GAME_REGISTRY: ReadonlyArray<GameRegistryEntry> = [
   {
@@ -22,7 +22,7 @@ export const GAME_REGISTRY: ReadonlyArray<GameRegistryEntry> = [
   },
   {
     kind: 'ransom_ludo',
-    availability: 'coming_soon',
+    availability: 'playable',
     stageNumber: 6,
     titleKey: 'games.ransomLudoTitle',
     descriptionKey: 'games.ransomLudoDesc',

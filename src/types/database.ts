@@ -2842,6 +2842,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      move_ludo_token: {
+        Args: { p_session_id: string; p_token_index: number }
+        Returns: Json
+      }
       my_couple_id: { Args: Record<PropertyKey, never>; Returns: string }
       on_this_day: {
         Args: { p_date?: string }
@@ -2916,6 +2920,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      release_ludo_ransom: {
+        Args: { p_session_id: string; p_token_index: number }
+        Returns: Json
+      }
       retire_agreement: {
         Args: { p_agreement: string }
         Returns: {
@@ -2938,6 +2946,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      roll_ludo_die: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       search_similar: {
         Args: { p_embedding: string; p_k?: number; p_model_key?: string }
         Returns: {
@@ -2949,6 +2961,10 @@ export type Database = {
         }[]
       }
       set_couple_timezone: { Args: { p_timezone: string }; Returns: string }
+      set_ludo_ransom: {
+        Args: { p_prompt: string; p_session_id: string }
+        Returns: Json
+      }
       set_model_consent: {
         Args: { p_enabled: boolean; p_key: string }
         Returns: undefined

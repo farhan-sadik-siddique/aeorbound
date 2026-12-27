@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Gamepad2, Lock, Plus, RefreshCw } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
@@ -6,11 +6,16 @@ import { GAME_REGISTRY, getGameRegistryEntry } from './gameRegistry';
 import {
   GAME_MAX_REWARD_DESC,
   GAME_MAX_REWARD_TITLE,
+  type GameKind,
   type GameSessionRow,
 } from './gameTypes';
 import { createGameSession, listGameSessions } from './gamesRepo';
 import { useGamesChannel } from './useGamesChannel';
 import { BuriedTreasureGame } from './BuriedTreasureGame';
+
+const LazyRansomLudoGame = lazy(() =>
+  import('./RansomLudoGame').then((m) => ({ default: m.RansomLudoGame }))
+);
 
 interface GamesHubScreenProps {
   coupleId: string;
@@ -24,10 +29,10 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
   const [sessions, setSessions] = useState<GameSessionRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
+  const [creatingKind, setCreatingKind] = useState<GameKind | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [rewardTitle, setRewardTitle] = useState('');
-  const [rewardDesc, setRewardDesc] = useState('');
+  const [rewardTitles, setRewardTitles] = useState<Record<string, string>>({});
+  const [rewardDescs, setRewardDescs] = useState<Record<string, string>>({});
   const [refreshTick, setRefreshTick] = useState(0);
 
   const loadSessions = useCallback(async () => {
@@ -65,23 +70,23 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
     [notifySessionUpdated]
   );
 
-  async function handleStartBuriedFind(e: React.FormEvent) {
+  async function handleStartGame(e: React.FormEvent, kind: GameKind) {
     e.preventDefault();
-    setCreating(true);
+    setCreatingKind(kind);
     setErrorMsg(null);
     const { data, error } = await createGameSession(
-      'buried_treasure',
-      rewardTitle,
-      rewardDesc
+      kind,
+      rewardTitles[kind] ?? '',
+      rewardDescs[kind] ?? ''
     );
-    setCreating(false);
+    setCreatingKind(null);
     if (error) {
       setErrorMsg(error);
       return;
     }
     if (data) {
-      setRewardTitle('');
-      setRewardDesc('');
+      setRewardTitles((prev) => ({ ...prev, [kind]: '' }));
+      setRewardDescs((prev) => ({ ...prev, [kind]: '' }));
       handleSessionUpdated(data);
       setSelectedId(data.id);
     }
@@ -102,6 +107,24 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
           void loadSessions();
         }}
       />
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'ransom_ludo') {
+    return (
+      <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+        <LazyRansomLudoGame
+          session={selectedSession}
+          me={me}
+          partner={partner}
+          refreshTick={refreshTick}
+          onSessionUpdated={handleSessionUpdated}
+          onBack={() => {
+            setSelectedId(null);
+            void loadSessions();
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -145,6 +168,9 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       <div className="space-y-3">
         {GAME_REGISTRY.map((entry) => {
           const isPlayable = entry.availability === 'playable';
+          const titleVal = rewardTitles[entry.kind] ?? '';
+          const descVal = rewardDescs[entry.kind] ?? '';
+          const isCreatingThis = creatingKind === entry.kind;
           return (
             <div key={entry.kind} className="surface-card rounded-2xl p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -160,33 +186,42 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
               </div>
 
               {isPlayable ? (
-                <form onSubmit={handleStartBuriedFind} className="space-y-2.5 pt-1 border-t border-line">
+                <form
+                  onSubmit={(e) => void handleStartGame(e, entry.kind)}
+                  className="space-y-2.5 pt-1 border-t border-line"
+                >
                   <p className="text-xs text-accent break-words pt-2">{t('games.rewardOptionalLabel')}</p>
                   <input
                     type="text"
                     maxLength={GAME_MAX_REWARD_TITLE}
-                    value={rewardTitle}
-                    onChange={(e) => setRewardTitle(e.target.value)}
+                    value={titleVal}
+                    onChange={(e) =>
+                      setRewardTitles((prev) => ({ ...prev, [entry.kind]: e.target.value }))
+                    }
                     placeholder={t('games.rewardTitlePlaceholder')}
                     className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                   />
-                  {rewardTitle.trim().length > 0 && (
+                  {titleVal.trim().length > 0 && (
                     <input
                       type="text"
                       maxLength={GAME_MAX_REWARD_DESC}
-                      value={rewardDesc}
-                      onChange={(e) => setRewardDesc(e.target.value)}
+                      value={descVal}
+                      onChange={(e) =>
+                        setRewardDescs((prev) => ({ ...prev, [entry.kind]: e.target.value }))
+                      }
                       placeholder={t('games.rewardDescPlaceholder')}
                       className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                     />
                   )}
                   <button
                     type="submit"
-                    disabled={creating}
+                    disabled={creatingKind !== null}
                     className="w-full min-h-[44px] btn-primary rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <Plus className="w-4 h-4" />
-                    <span className="break-words">{t('games.startMatch')}</span>
+                    <span className="break-words">
+                      {isCreatingThis ? t('common.loading') : t('games.startMatch')}
+                    </span>
                   </button>
                 </form>
               ) : (

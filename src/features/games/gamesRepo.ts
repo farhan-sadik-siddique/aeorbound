@@ -142,3 +142,63 @@ export async function claimGameReward(sessionId: string): Promise<{
   if (error) return { data: null, error: error.message };
   return { data: (data as unknown as ClaimRewardRpcResponse | null) ?? null, error: null };
 }
+
+export async function rollLudoDie(sessionId: string): Promise<{
+  data: import('./ludoLogic').LudoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('roll_ludo_die', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./ludoLogic').LudoRpcResponse | null) ?? null, error: null };
+}
+
+export async function moveLudoToken(
+  sessionId: string,
+  tokenIndex: number
+): Promise<{
+  data: import('./ludoLogic').LudoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('move_ludo_token', {
+    p_session_id: sessionId,
+    p_token_index: tokenIndex,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./ludoLogic').LudoRpcResponse | null) ?? null, error: null };
+}
+
+export async function setLudoRansom(
+  sessionId: string,
+  prompt: string
+): Promise<{
+  data: import('./ludoLogic').LudoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('set_ludo_ransom', {
+    p_session_id: sessionId,
+    p_prompt: prompt.trim(),
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./ludoLogic').LudoRpcResponse | null) ?? null, error: null };
+}
+
+export async function releaseLudoRansom(
+  sessionId: string,
+  tokenIndex: number
+): Promise<{
+  data: import('./ludoLogic').LudoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('release_ludo_ransom', {
+    p_session_id: sessionId,
+    p_token_index: tokenIndex,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as import('./ludoLogic').LudoRpcResponse | null) ?? null, error: null };
+}

@@ -148,6 +148,15 @@ const STAGES = [
       'supabase/tests/v3_4_stage5_games_test.sql',
     ],
   },
+  {
+    name: 'v3_5_stage6',
+    applyFiles: [
+      'supabase/v3_5_stage6_ransom_ludo.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_5_stage6_ransom_ludo_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {
