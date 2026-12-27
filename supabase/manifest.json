@@ -28,7 +28,8 @@
     "supabase/v3_0_stage1_rls_hardening.sql",
     "supabase/v3_1_stage2_chat.sql",
     "supabase/v3_2_stage3_media_push.sql",
-    "supabase/v3_3_stage4_calls.sql"
+    "supabase/v3_3_stage4_calls.sql",
+    "supabase/v3_4_stage5_games.sql"
   ],
   "tests": [
     "supabase/tests/v2_0_foundation_test.sql",
@@ -52,6 +53,7 @@
     "supabase/tests/v3_0_stage1_isolation_test.sql",
     "supabase/tests/v3_1_stage2_chat_test.sql",
     "supabase/tests/v3_2_stage3_media_push_test.sql",
-    "supabase/tests/v3_3_stage4_calls_test.sql"
+    "supabase/tests/v3_3_stage4_calls_test.sql",
+    "supabase/tests/v3_4_stage5_games_test.sql"
   ]
 }

@@ -154,6 +154,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [showGames, setShowGames] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
   );
@@ -176,6 +177,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       setShowLibrary(false);
       setLibraryGuideId(null);
       setShowChat(false);
+      setShowGames(false);
     },
     confirmUnsyncedSignOut: (count) =>
       window.confirm(t('app.signOutUnsyncedConfirm', { count })),
@@ -280,6 +282,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   function handleOpenGuide(guideId: string | null = null) {
     setShowSearch(false);
     setShowChat(false);
+    setShowGames(false);
     setShowInsights(false);
     setLibraryGuideId(guideId);
     setShowLibrary(true);
@@ -324,6 +327,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       onChangeShowSearch={setShowSearch}
       showChat={showChat}
       onChangeShowChat={setShowChat}
+      showGames={showGames}
+      onChangeShowGames={setShowGames}
       onStartCall={(kind) => void calls.startCall(kind)}
       callLogVersion={calls.callLogVersion}
       onLeaveSpace={() => void session.handleLeaveSpace()}

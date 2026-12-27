@@ -1,0 +1,144 @@
+import { supabase } from '../../lib/supabase';
+import type { Json } from '../../types/database';
+import {
+  parseBoardSecret,
+  type BuriedBoardSecret,
+  type ClaimRewardRpcResponse,
+  type DigRpcResponse,
+  type GameKind,
+  type GameMoveRow,
+  type GameSessionRow,
+  type GridSpot,
+} from './gameTypes';
+
+/**
+ * Client repository for shared Games Hub and Buried Find.
+ * Reads use RLS-filtered public.game_sessions and public.game_moves.
+ * All mutations and secret reads go strictly through SECURITY DEFINER RPCs.
+ * This module never queries game_secrets directly.
+ */
+
+export async function listGameSessions(coupleId: string): Promise<{
+  data: GameSessionRow[];
+  error: string | null;
+}> {
+  const { data, error } = await supabase
+    .from('game_sessions')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('updated_at', { ascending: false })
+    .limit(30);
+
+  if (error) return { data: [], error: error.message };
+  return { data: (data ?? []) as GameSessionRow[], error: null };
+}
+
+export async function getGameSession(sessionId: string): Promise<{
+  data: GameSessionRow | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase
+    .from('game_sessions')
+    .select('*')
+    .eq('id', sessionId)
+    .maybeSingle();
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as GameSessionRow | null) ?? null, error: null };
+}
+
+export async function listGameMoves(sessionId: string): Promise<{
+  data: GameMoveRow[];
+  error: string | null;
+}> {
+  const { data, error } = await supabase
+    .from('game_moves')
+    .select('*')
+    .eq('session_id', sessionId)
+    .order('turn_number', { ascending: true });
+
+  if (error) return { data: [], error: error.message };
+  return { data: (data ?? []) as GameMoveRow[], error: null };
+}
+
+export async function createGameSession(
+  kind: GameKind,
+  rewardTitle?: string,
+  rewardDescription?: string
+): Promise<{ data: GameSessionRow | null; error: string | null }> {
+  const { data, error } = await supabase.rpc('create_game_session', {
+    p_kind: kind,
+    p_reward_title: rewardTitle?.trim() || null,
+    p_reward_description: rewardDescription?.trim() || null,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as GameSessionRow | null) ?? null, error: null };
+}
+
+export async function lockBuriedBoard(
+  sessionId: string,
+  spots: GridSpot[],
+  clue?: string
+): Promise<{ data: GameSessionRow | null; error: string | null }> {
+  const payload = spots.map((s) => ({ x: s.x, y: s.y })) as unknown as Json;
+  const { data, error } = await supabase.rpc('lock_buried_treasure_board', {
+    p_session_id: sessionId,
+    p_spots: payload,
+    p_clue: clue?.trim() || null,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as GameSessionRow | null) ?? null, error: null };
+}
+
+export async function getMyBuriedBoard(sessionId: string): Promise<{
+  data: BuriedBoardSecret | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('get_my_buried_treasure_board', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: parseBoardSecret(data), error: null };
+}
+
+export async function submitBuriedDig(
+  sessionId: string,
+  x: number,
+  y: number
+): Promise<{ data: DigRpcResponse | null; error: string | null }> {
+  const { data, error } = await supabase.rpc('submit_buried_treasure_dig', {
+    p_session_id: sessionId,
+    p_x: x,
+    p_y: y,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as DigRpcResponse | null) ?? null, error: null };
+}
+
+export async function cancelGameSession(sessionId: string): Promise<{
+  data: GameSessionRow | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('cancel_game_session', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as GameSessionRow | null) ?? null, error: null };
+}
+
+export async function claimGameReward(sessionId: string): Promise<{
+  data: ClaimRewardRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('claim_game_reward', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as ClaimRewardRpcResponse | null) ?? null, error: null };
+}

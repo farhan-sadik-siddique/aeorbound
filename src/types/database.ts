@@ -1059,6 +1059,189 @@ export type Database = {
           },
         ]
       }
+      game_moves: {
+        Row: {
+          actor_id: string
+          couple_id: string
+          created_at: string
+          id: string
+          move_type: string
+          payload: Json
+          result: Json
+          session_id: string
+          turn_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          couple_id: string
+          created_at?: string
+          id?: string
+          move_type: string
+          payload?: Json
+          result?: Json
+          session_id: string
+          turn_number: number
+        }
+        Update: {
+          actor_id?: string
+          couple_id?: string
+          created_at?: string
+          id?: string
+          move_type?: string
+          payload?: Json
+          result?: Json
+          session_id?: string
+          turn_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_moves_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_moves_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "game_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_secrets: {
+        Row: {
+          couple_id: string
+          created_at: string
+          id: string
+          locked_at: string
+          owner_id: string
+          secret_data: Json
+          secret_kind: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          created_at?: string
+          id?: string
+          locked_at?: string
+          owner_id: string
+          secret_data?: Json
+          secret_kind: string
+          session_id: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          id?: string
+          locked_at?: string
+          owner_id?: string
+          secret_data?: Json
+          secret_kind?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_secrets_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_secrets_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "game_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_sessions: {
+        Row: {
+          completed_at: string | null
+          config: Json
+          couple_id: string
+          created_at: string
+          created_by: string
+          current_turn_user_id: string | null
+          id: string
+          kind: string
+          player_a: string
+          player_b: string
+          public_state: Json
+          reward_coupon_id: string | null
+          reward_description: string | null
+          reward_title: string | null
+          started_at: string | null
+          status: string
+          turn_number: number
+          updated_at: string
+          winner_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          config?: Json
+          couple_id: string
+          created_at?: string
+          created_by: string
+          current_turn_user_id?: string | null
+          id?: string
+          kind: string
+          player_a: string
+          player_b: string
+          public_state?: Json
+          reward_coupon_id?: string | null
+          reward_description?: string | null
+          reward_title?: string | null
+          started_at?: string | null
+          status?: string
+          turn_number?: number
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          config?: Json
+          couple_id?: string
+          created_at?: string
+          created_by?: string
+          current_turn_user_id?: string | null
+          id?: string
+          kind?: string
+          player_a?: string
+          player_b?: string
+          public_state?: Json
+          reward_coupon_id?: string | null
+          reward_description?: string | null
+          reward_title?: string | null
+          started_at?: string | null
+          status?: string
+          turn_number?: number
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_sessions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_sessions_reward_coupon_id_fkey"
+            columns: ["reward_coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       goodnight_notes: {
         Row: {
           couple_id: string
@@ -2436,6 +2619,14 @@ export type Database = {
         Args: { p_couple: string; p_week_start: string }
         Returns: boolean
       }
+      cancel_game_session: {
+        Args: { p_session_id: string }
+        Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
+      }
+      claim_game_reward: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       bucket_merge: {
         Args: { p_ops: Json }
         Returns: {
@@ -2558,8 +2749,20 @@ export type Database = {
         }
       }
       create_couple_invite: { Args: Record<PropertyKey, never>; Returns: Json }
+      create_game_session: {
+        Args: {
+          p_kind: string
+          p_reward_description?: string | null
+          p_reward_title?: string | null
+        }
+        Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
+      }
       data_quality_report: { Args: { p_days?: number }; Returns: Json }
       get_monthly_review_pair: { Args: { p_month: string }; Returns: Json }
+      get_my_buried_treasure_board: {
+        Args: { p_session_id: string }
+        Returns: Json | null
+      }
       get_partner_cycle_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -2612,6 +2815,14 @@ export type Database = {
       leave_couple_space: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      lock_buried_treasure_board: {
+        Args: {
+          p_clue?: string | null
+          p_session_id: string
+          p_spots: Json
+        }
+        Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
       }
       mark_reason_drawn: {
         Args: { p_note_id: string }
@@ -2766,6 +2977,10 @@ export type Database = {
       }
       submit_attunement_guess: {
         Args: { p_guess: number; p_question: string; p_subject: string }
+        Returns: Json
+      }
+      submit_buried_treasure_dig: {
+        Args: { p_session_id: string; p_x: number; p_y: number }
         Returns: Json
       }
       submit_repair_entry: {

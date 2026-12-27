@@ -137,6 +137,9 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'message_reactions', reason: 'Disappearing chat reactions, never indexed or embedded.' },
   { table: 'attachments', reason: 'Disappearing encrypted chat attachment metadata, never indexed or embedded.' },
   { table: 'calls', reason: 'Disappearing call log metadata, never indexed or embedded.' },
+  { table: 'game_sessions', reason: 'Shared games state metadata, excluded from archive search.' },
+  { table: 'game_moves', reason: 'Append-only games move log, excluded from archive search.' },
+  { table: 'game_secrets', reason: 'Strictly server-only hidden game state, never exposed or indexed.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ReactNode } from 'react';
 import {
   Compass,
+  Gamepad2,
   Home,
   Mail,
   MessageCircle,
@@ -43,6 +44,9 @@ const LazyAskArchiveView = lazy(() =>
 );
 const LazyChatScreen = lazy(() =>
   import('../features/chat/ChatScreen').then((m) => ({ default: m.ChatScreen }))
+);
+const LazyGamesHubScreen = lazy(() =>
+  import('../features/games/GamesHubScreen').then((m) => ({ default: m.GamesHubScreen }))
 );
 
 interface WorkspaceShellProps {
@@ -89,6 +93,8 @@ interface WorkspaceShellProps {
   onChangeShowSearch: (show: boolean) => void;
   showChat: boolean;
   onChangeShowChat: (show: boolean) => void;
+  showGames: boolean;
+  onChangeShowGames: (show: boolean) => void;
   onStartCall?: (kind: 'voice' | 'video') => void;
   callLogVersion?: number;
   onLeaveSpace: () => void;
@@ -132,6 +138,8 @@ export function WorkspaceShell({
   onChangeShowSearch,
   showChat,
   onChangeShowChat,
+  showGames,
+  onChangeShowGames,
   onStartCall,
   callLogVersion,
   onLeaveSpace,
@@ -181,7 +189,7 @@ export function WorkspaceShell({
   return (
     <div className="min-h-screen flex flex-col items-center bg-page text-fg">
       <main className="w-full max-w-lg px-4 pt-4 pb-28 flex-1">
-        {!showSearch && !showChat && (
+        {!showSearch && !showChat && !showGames && (
           <div className="flex items-center justify-between gap-2 mb-2">
             {!isOnline || pendingOutbox > 0 ? (
               <p role="status" className="text-xs text-muted px-2 py-1">
@@ -192,11 +200,24 @@ export function WorkspaceShell({
             ) : (
               <span />
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   onChangeShowSearch(false);
+                  onChangeShowChat(false);
+                  onChangeShowGames(true);
+                }}
+                aria-label={t('app.gamesAria')}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <Gamepad2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeShowSearch(false);
+                  onChangeShowGames(false);
                   onChangeShowChat(true);
                 }}
                 aria-label={t('app.chatAria')}
@@ -208,6 +229,7 @@ export function WorkspaceShell({
                 type="button"
                 onClick={() => {
                   onChangeShowChat(false);
+                  onChangeShowGames(false);
                   onChangeShowSearch(true);
                 }}
                 aria-label={t('app.searchAria')}
@@ -219,7 +241,16 @@ export function WorkspaceShell({
           </div>
         )}
 
-        {showChat ? (
+        {showGames ? (
+          <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+            <LazyGamesHubScreen
+              coupleId={coupleId}
+              me={me}
+              partner={partner}
+              onBack={() => onChangeShowGames(false)}
+            />
+          </Suspense>
+        ) : showChat ? (
           <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
             <LazyChatScreen
               coupleId={coupleId}
@@ -359,7 +390,7 @@ export function WorkspaceShell({
         <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.key && !showSearch && !showChat;
+            const active = activeTab === item.key && !showSearch && !showChat && !showGames;
             return (
               <button
                 key={item.key}
@@ -370,6 +401,7 @@ export function WorkspaceShell({
                   onCloseLibrary();
                   onChangeShowSearch(false);
                   onChangeShowChat(false);
+                  onChangeShowGames(false);
                 }}
                 className={`min-h-[44px] py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition duration-[var(--duration-fast)] ease-slow cursor-pointer ${
                   active
