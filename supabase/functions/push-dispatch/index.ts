@@ -1,6 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@4.0.0';
 import {
+  constantTimeEquals,
   dispatchToSubscriptions,
   isValidPushKind,
   type DispatchSubscription,
@@ -44,7 +45,7 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: 'Server configuration missing' }, 500);
   }
-  if (authHeader !== `Bearer ${serviceRoleKey}`) {
+  if (!(await constantTimeEquals(authHeader, `Bearer ${serviceRoleKey}`))) {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
   if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {

@@ -24,7 +24,8 @@
     "supabase/v2_6_crdt.sql",
     "supabase/v2_6_encryption.sql",
     "supabase/v2_7_i18n.sql",
-    "supabase/v2_8_push.sql"
+    "supabase/v2_8_push.sql",
+    "supabase/v3_0_stage1_rls_hardening.sql"
   ],
   "tests": [
     "supabase/tests/v2_0_foundation_test.sql",
@@ -44,6 +45,7 @@
     "supabase/tests/v2_6_crdt_test.sql",
     "supabase/tests/v2_6_encryption_test.sql",
     "supabase/tests/v2_7_i18n_test.sql",
-    "supabase/tests/v2_8_push_test.sql"
+    "supabase/tests/v2_8_push_test.sql",
+    "supabase/tests/v3_0_stage1_isolation_test.sql"
   ]
 }

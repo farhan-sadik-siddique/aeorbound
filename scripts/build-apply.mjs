@@ -103,6 +103,15 @@ const STAGES = [
       'supabase/tests/v2_8_push_test.sql',
     ],
   },
+  {
+    name: 'v3_0_stage1',
+    applyFiles: [
+      'supabase/v3_0_stage1_rls_hardening.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_0_stage1_isolation_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

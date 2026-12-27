@@ -2,6 +2,7 @@ import {
   DEFAULT_PRIVATE_PUSH_BODY,
   DEFAULT_PUSH_TITLE,
   buildPushPayload,
+  constantTimeEquals,
   dispatchToSubscriptions,
   isAllowedPushEndpoint,
   isValidPushKind,
@@ -66,4 +67,11 @@ Deno.test('dispatchToSubscriptions sends private payload and prunes 404/410', as
     JSON.stringify({ title: 'Aeorbound', body: 'You have something new', tag: 'letter_unlock' }),
     'payload must match private default'
   );
+});
+
+Deno.test('constantTimeEquals matches identical strings and rejects mismatches or length differences', async () => {
+  assertEquals(await constantTimeEquals('Bearer secret-token', 'Bearer secret-token'), true, 'equal strings match');
+  assertEquals(await constantTimeEquals('Bearer secret-token', 'Bearer secret-tokeN'), false, 'single-char mismatch rejected');
+  assertEquals(await constantTimeEquals('Bearer short', 'Bearer much-longer-token'), false, 'different lengths rejected');
+  assertEquals(await constantTimeEquals('', 'Bearer secret-token'), false, 'empty string rejected');
 });

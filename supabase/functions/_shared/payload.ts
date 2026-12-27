@@ -43,6 +43,25 @@ export function shouldPrunePushStatus(httpStatus: number): boolean {
 }
 
 /**
+ * Constant-time string comparison using SHA-256 digests so neither content
+ * nor length leaks through comparison timing.
+ */
+export async function constantTimeEquals(a: string, b: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [digestA, digestB] = await Promise.all([
+    globalThis.crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    globalThis.crypto.subtle.digest('SHA-256', encoder.encode(b)),
+  ]);
+  const bytesA = new Uint8Array(digestA);
+  const bytesB = new Uint8Array(digestB);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i += 1) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
+/**
  * Builds a strictly private lock-screen payload.
  * Never embeds partner names, message text, letter titles/bodies, or Repair text.
  */
