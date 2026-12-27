@@ -1,24 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
   CheckCheck,
   Clock,
   Lock,
+  Mic,
+  Paperclip,
   RefreshCw,
   Reply,
   Send,
   SmilePlus,
+  Square,
   X,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
+import { ChatMediaView } from './ChatMediaView';
 import {
   CHAT_MAX_TEXT_LENGTH,
   CHAT_REACTION_EMOJIS,
   formatRemainingParts,
   type DecryptedChatMessage,
 } from './chatTypes';
+import {
+  fileExtensionForAudioMime,
+  pickSupportedAudioRecorderMime,
+  validateMediaFileSize,
+} from './mediaUtils';
 import { useDisappearingChat } from './useDisappearingChat';
 
 interface ChatScreenProps {
@@ -46,6 +55,43 @@ export function ChatScreen({
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<DecryptedChatMessage | null>(null);
   const [pickerForId, setPickerForId] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordSec, setRecordSec] = useState(0);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordStartRef = useRef<number>(0);
+  const sendRecordedRef = useRef(true);
+
+  function cleanupRecorder() {
+    if (recordTimerRef.current !== null) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    recorderRef.current = null;
+    chunksRef.current = [];
+    setRecording(false);
+    setRecordSec(0);
+  }
+
+  useEffect(() => {
+    return () => {
+      sendRecordedRef.current = false;
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop();
+      }
+      cleanupRecorder();
+    };
+  }, []);
 
   function formatExpiry(expiresAtMs: number): string {
     const parts = formatRemainingParts(expiresAtMs, chat.nowMs);
@@ -61,6 +107,102 @@ export function ChatScreen({
     if (ok) {
       setDraft('');
       setReplyTo(null);
+    }
+  }
+
+  async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || chat.sending) return;
+
+    const check = validateMediaFileSize(file.size);
+    if (!check.ok) {
+      chat.setError(
+        check.reason === 'too_large' ? t('chat.fileTooLarge') : 'Selected file is empty.'
+      );
+      return;
+    }
+
+    const ok = await chat.sendMedia(file, draft, replyTo?.id ?? null);
+    if (ok) {
+      setDraft('');
+      setReplyTo(null);
+    }
+  }
+
+  async function startVoiceRecording() {
+    if (recording || !canSend) return;
+    if (
+      typeof MediaRecorder === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
+    ) {
+      chat.setError(t('chat.mediaUnsupportedVoice'));
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = pickSupportedAudioRecorderMime((m) => MediaRecorder.isTypeSupported(m));
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      streamRef.current = stream;
+      recorderRef.current = recorder;
+      chunksRef.current = [];
+      sendRecordedRef.current = true;
+      recordStartRef.current = Date.now();
+      setRecording(true);
+      setRecordSec(0);
+      chat.setError(null);
+
+      recordTimerRef.current = setInterval(() => {
+        setRecordSec(Math.floor((Date.now() - recordStartRef.current) / 1000));
+      }, 500);
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          chunksRef.current.push(ev.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const shouldSend = sendRecordedRef.current;
+        const chosenMime = recorder.mimeType || mimeType || 'audio/webm';
+        const durationSec = Math.max(1, Math.round((Date.now() - recordStartRef.current) / 1000));
+        const blob = new Blob(chunksRef.current, { type: chosenMime });
+        cleanupRecorder();
+
+        if (!shouldSend || blob.size === 0) return;
+
+        const sizeCheck = validateMediaFileSize(blob.size);
+        if (!sizeCheck.ok) {
+          chat.setError(t('chat.fileTooLarge'));
+          return;
+        }
+
+        const ext = fileExtensionForAudioMime(chosenMime);
+        const file = new File([blob], `voice-note-${Date.now()}.${ext}`, { type: chosenMime });
+        void chat.sendMedia(file, '', replyTo?.id ?? null, durationSec).then((ok) => {
+          if (ok) setReplyTo(null);
+        });
+      };
+
+      recorder.start();
+    } catch {
+      cleanupRecorder();
+      chat.setError(t('chat.mediaMicDenied'));
+    }
+  }
+
+  function stopVoiceRecording(shouldSend: boolean) {
+    sendRecordedRef.current = shouldSend;
+    const rec = recorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      rec.stop();
+    } else {
+      cleanupRecorder();
     }
   }
 
@@ -144,6 +286,11 @@ export function ChatScreen({
                 const parent = msg.replyTo ? messagesById.get(msg.replyTo) : null;
                 const msgReactions = chat.reactionsByMessage.get(msg.id) ?? [];
                 const pickerOpen = pickerForId === msg.id;
+                const isMediaMessage =
+                  msg.kind === 'image' ||
+                  msg.kind === 'video' ||
+                  msg.kind === 'audio' ||
+                  msg.kind === 'file';
 
                 return (
                   <article
@@ -159,13 +306,35 @@ export function ChatScreen({
                     >
                       {msg.replyTo && (
                         <div className="rounded-lg bg-surface border border-line px-2.5 py-1.5 text-[11px] text-muted break-words">
-                          {parent?.text ?? t('chat.replyMissing')}
+                          {parent?.text || parent?.attachmentMeta?.filename || t('chat.replyMissing')}
                         </div>
                       )}
 
-                      <p className="text-sm leading-relaxed break-words">
-                        {msg.decryptFailed ? t('chat.decryptError') : msg.text}
-                      </p>
+                      {msg.decryptFailed ? (
+                        <p className="text-sm leading-relaxed break-words">
+                          {t('chat.decryptError')}
+                        </p>
+                      ) : (
+                        <>
+                          {isMediaMessage && msg.attachmentMeta && (
+                            <ChatMediaView
+                              kind={msg.kind}
+                              attachmentMeta={msg.attachmentMeta}
+                              attachmentRow={msg.attachmentRow}
+                              expiresAtMs={msg.expiresAtMs}
+                              nowMs={chat.nowMs}
+                            />
+                          )}
+                          {isMediaMessage && !msg.attachmentMeta && (
+                            <div className="rounded-xl bg-surface border border-line px-3 py-2 text-xs text-muted">
+                              {t('chat.mediaExpired')}
+                            </div>
+                          )}
+                          {msg.text && (
+                            <p className="text-sm leading-relaxed break-words">{msg.text}</p>
+                          )}
+                        </>
+                      )}
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                         <span>{formatExpiry(msg.expiresAtMs)}</span>
@@ -267,7 +436,7 @@ export function ChatScreen({
                 <div className="min-w-0">
                   <p className="text-[11px] text-accent">{t('chat.replyingTo')}</p>
                   <p className="text-xs text-muted truncate">
-                    {replyTo.text ?? t('chat.replyMissing')}
+                    {replyTo.text || replyTo.attachmentMeta?.filename || t('chat.replyMissing')}
                   </p>
                 </div>
                 <button
@@ -281,7 +450,70 @@ export function ChatScreen({
               </div>
             )}
 
+            {recording && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-raised border border-accent px-3 py-2 text-xs text-fg">
+                <span className="flex items-center gap-2">
+                  <Mic className="w-3.5 h-3.5 text-accent shrink-0" />
+                  <span>{t('chat.recordingVoice', { sec: recordSec })}</span>
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={t('chat.cancelVoiceAria')}
+                    onClick={() => stopVoiceRecording(false)}
+                    className="min-w-[36px] min-h-[36px] rounded-lg bg-surface border border-line text-muted hover:text-fg flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('chat.stopVoiceAria')}
+                    onClick={() => stopVoiceRecording(true)}
+                    className="min-w-[36px] min-h-[36px] rounded-lg btn-primary flex items-center justify-center cursor-pointer"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {chat.uploadingMedia && (
+              <p role="status" className="text-[11px] text-accent px-1">
+                {t('chat.uploadingMedia')}
+              </p>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,video/*,audio/*,*/*"
+              onChange={(e) => void handleFileSelected(e)}
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+
             <div className="flex items-end gap-2">
+              <button
+                type="button"
+                disabled={!canSend || recording}
+                aria-label={t('chat.attachAria')}
+                onClick={() => fileInputRef.current?.click()}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-page border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <Paperclip className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                disabled={!canSend || recording}
+                aria-label={t('chat.recordVoiceAria')}
+                onClick={() => void startVoiceRecording()}
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-page border border-line text-muted hover:text-accent hover:border-accent flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <Mic className="w-4 h-4" />
+              </button>
+
               <textarea
                 rows={2}
                 maxLength={CHAT_MAX_TEXT_LENGTH}
@@ -310,6 +542,8 @@ export function ChatScreen({
                 <Send className="w-4 h-4" />
               </button>
             </div>
+
+            <p className="text-[11px] text-muted px-1 break-words">{t('chat.mediaNotice')}</p>
           </form>
         </>
       )}

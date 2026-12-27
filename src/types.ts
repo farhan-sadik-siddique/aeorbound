@@ -207,3 +207,4 @@ export type AgreementConfirmationRow =
   Database['public']['Tables']['agreement_confirmations']['Row'];
 export type ChatMessageRow = Database['public']['Tables']['messages']['Row'];
 export type MessageReactionRow = Database['public']['Tables']['message_reactions']['Row'];
+export type ChatAttachmentRow = Database['public']['Tables']['attachments']['Row'];

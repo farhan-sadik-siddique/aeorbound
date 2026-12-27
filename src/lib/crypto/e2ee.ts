@@ -308,8 +308,19 @@ export type ChatMessageKind =
   | 'ransom'
   | 'call_event';
 
+export interface ChatAttachmentMeta {
+  attachmentId: string;
+  fileKey: string; // base64 raw 32-byte AES-256-GCM key
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  encryptedSizeBytes: number;
+  durationSec?: number | null;
+}
+
 export interface ChatMessagePlaintext {
   text: string;
+  attachment?: ChatAttachmentMeta;
 }
 
 export interface EncryptedChatMessagePayload {
@@ -423,4 +434,104 @@ export async function decryptChatMessage(
   );
   return JSON.parse(utf8Decode(pt)) as ChatMessagePlaintext;
 }
+
+export interface EncryptedAttachmentResult {
+  ciphertextBytes: Uint8Array<ArrayBuffer>;
+  iv: string; // base64, 12 bytes
+  fileKey: string; // base64, 32 bytes
+  keyVersion: number;
+}
+
+export function buildAttachmentAad(params: {
+  attachmentId: string;
+  messageId: string;
+  coupleId: string;
+  keyVersion?: number;
+}): Uint8Array<ArrayBuffer> {
+  const keyVersion = params.keyVersion ?? ENC_VERSION;
+  return utf8Encode(
+    `aeorbound:attachments:v${keyVersion}:${params.attachmentId}:${params.messageId}:${params.coupleId}`
+  );
+}
+
+/**
+ * Encrypts raw file bytes directly with a fresh random 256-bit AES-GCM key and
+ * fresh 12-byte IV. Outputs raw Uint8Array ciphertext (never base64-encoded).
+ * Domain-separated AAD binds attachmentId, messageId, coupleId, and keyVersion.
+ */
+export async function encryptAttachmentBytes(
+  plaintextBytes: Uint8Array<ArrayBuffer>,
+  meta: {
+    attachmentId: string;
+    messageId: string;
+    coupleId: string;
+    keyVersion?: number;
+  }
+): Promise<EncryptedAttachmentResult> {
+  const keyVersion = meta.keyVersion ?? ENC_VERSION;
+  if (keyVersion !== ENC_VERSION) {
+    throw new Error(`Unsupported attachment encryption version: ${keyVersion}`);
+  }
+  const fileKeyObj = await globalThis.crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt']
+  );
+  const rawKey = new Uint8Array(await globalThis.crypto.subtle.exportKey('raw', fileKeyObj));
+  const iv = randomBytes(12);
+  const aad = buildAttachmentAad({ ...meta, keyVersion });
+  const ciphertext = await globalThis.crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: aad },
+    fileKeyObj,
+    plaintextBytes
+  );
+  return {
+    ciphertextBytes: new Uint8Array(ciphertext),
+    iv: bytesToBase64(iv),
+    fileKey: bytesToBase64(rawKey),
+    keyVersion,
+  };
+}
+
+/**
+ * Decrypts raw AES-256-GCM encrypted attachment bytes using the per-file key
+ * unwrapped from the parent message's E2EE payload and verifies AAD binding.
+ */
+export async function decryptAttachmentBytes(
+  ciphertextBytes: Uint8Array<ArrayBuffer>,
+  params: {
+    fileKey: string;
+    iv: string;
+    attachmentId: string;
+    messageId: string;
+    coupleId: string;
+    keyVersion?: number;
+  }
+): Promise<Uint8Array<ArrayBuffer>> {
+  const keyVersion = params.keyVersion ?? ENC_VERSION;
+  if (keyVersion !== ENC_VERSION) {
+    throw new Error(`Unsupported attachment encryption version: ${keyVersion}`);
+  }
+  const rawKey = base64ToBytes(params.fileKey);
+  const fileKeyObj = await globalThis.crypto.subtle.importKey(
+    'raw',
+    rawKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  );
+  const aad = buildAttachmentAad({
+    attachmentId: params.attachmentId,
+    messageId: params.messageId,
+    coupleId: params.coupleId,
+    keyVersion,
+  });
+  const pt = await globalThis.crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(params.iv), additionalData: aad },
+    fileKeyObj,
+    ciphertextBytes
+  );
+  return new Uint8Array(pt);
+}
+
 

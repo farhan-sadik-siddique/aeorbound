@@ -202,6 +202,8 @@ export const en = {
   'us.pushKindLetter': 'A letter unlocking',
   'us.pushKindAnswer': 'Partner answered the daily question',
   'us.pushKindRepair': 'A repair revisit day',
+  'us.pushKindMessage': 'New encrypted messages',
+  'us.pushKindCall': 'Incoming calls (ready for Stage 4)',
   'us.pushShowDetails': 'Show details on lock screen',
   'us.pushShowDetailsHint': 'Off by default. Even when enabled, no names or entry text are sent.',
   'us.pushQuietHours': 'Quiet hours (couple timezone)',
@@ -210,10 +212,11 @@ export const en = {
   'us.pushSaved': 'Saved.',
   'us.pushSaveError': 'Could not update notification settings.',
 
-  // Disappearing E2EE chat (Stage 2)
+  // Disappearing E2EE chat (Stage 2 + Stage 3 media)
   'app.chatAria': 'Open encrypted chat',
   'chat.title': 'Chat',
-  'chat.ruleNotice': 'Messages disappear after 3 hours and are end-to-end encrypted.',
+  'chat.ruleNotice': 'Messages and media disappear after 3 hours and are end-to-end encrypted.',
+  'chat.mediaNotice': 'Sent media expires on the server after 3 hours. Deleting it here cannot remove screenshots or copies saved on a device.',
   'chat.typing': '{partner} is typing...',
   'chat.empty': 'No active messages right now. Anything you send disappears automatically.',
   'chat.lockedTitle': 'Encryption keys are locked',
@@ -233,6 +236,19 @@ export const en = {
   'chat.expiresInMin': '{min}m left',
   'chat.expiresInHrMin': '{hr}h {min}m left',
   'chat.purgeNow': 'Refresh',
+  'chat.attachAria': 'Attach photo, video, or file',
+  'chat.recordVoiceAria': 'Record voice note',
+  'chat.stopVoiceAria': 'Stop and send voice note',
+  'chat.cancelVoiceAria': 'Cancel voice note',
+  'chat.recordingVoice': 'Recording voice note ({sec}s)...',
+  'chat.fileTooLarge': 'This file exceeds the 20 MB limit and was not encrypted or uploaded.',
+  'chat.mediaExpired': 'Media expired',
+  'chat.mediaSave': 'Save',
+  'chat.mediaLoading': 'Decrypting media...',
+  'chat.mediaLoadError': 'Could not load encrypted media.',
+  'chat.mediaUnsupportedVoice': 'Voice recording is not supported in this browser.',
+  'chat.mediaMicDenied': 'Microphone permission was denied.',
+  'chat.uploadingMedia': 'Encrypting and uploading...',
 } as const;
 
 export type EnDictionary = typeof en;

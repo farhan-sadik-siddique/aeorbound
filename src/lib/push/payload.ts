@@ -2,7 +2,9 @@ export type PushNotificationKind =
   | 'signal'
   | 'letter_unlock'
   | 'daily_answer'
-  | 'repair_revisit';
+  | 'repair_revisit'
+  | 'message'
+  | 'call';
 
 export interface PushLockScreenPayload {
   title: 'Aeorbound';
@@ -18,6 +20,8 @@ const GENERIC_DETAIL_BODY: Record<PushNotificationKind, string> = {
   letter_unlock: 'A letter is ready to open.',
   daily_answer: 'Your partner answered the question.',
   repair_revisit: 'A revisit day is here.',
+  message: 'New message',
+  call: 'Incoming call',
 };
 
 /**

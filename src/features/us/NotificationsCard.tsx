@@ -127,6 +127,8 @@ export function NotificationsCard({ userId }: NotificationsCardProps) {
             ['letter_unlock_enabled', 'us.pushKindLetter'],
             ['daily_answer_enabled', 'us.pushKindAnswer'],
             ['repair_revisit_enabled', 'us.pushKindRepair'],
+            ['message_enabled', 'us.pushKindMessage'],
+            ['call_enabled', 'us.pushKindCall'],
           ] as const
         ).map(([field, labelKey]) => (
           <label

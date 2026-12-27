@@ -5,6 +5,7 @@ import {
   constantTimeEquals,
   dispatchToSubscriptions,
   isAllowedPushEndpoint,
+  isPushPrefEnabled,
   isValidPushKind,
 } from './_shared/payload.ts';
 
@@ -15,7 +16,14 @@ function assertEquals<T>(actual: T, expected: T, message: string): void {
 }
 
 Deno.test('default lock-screen payload hides names and content', () => {
-  const kinds = ['signal', 'letter_unlock', 'daily_answer', 'repair_revisit'] as const;
+  const kinds = [
+    'signal',
+    'letter_unlock',
+    'daily_answer',
+    'repair_revisit',
+    'message',
+    'call',
+  ] as const;
   for (const kind of kinds) {
     assertEquals(isValidPushKind(kind), true, 'kind should be valid');
     const payload = buildPushPayload(kind, false);
@@ -31,6 +39,19 @@ Deno.test('showDetails payload uses generic kind labels only', () => {
 
   const repairPayload = buildPushPayload('repair_revisit', true);
   assertEquals(repairPayload.body, 'A revisit day is here.', 'repair label is generic');
+
+  const messagePayload = buildPushPayload('message', true);
+  assertEquals(messagePayload.body, 'New message', 'message label is strictly generic');
+
+  const callPayload = buildPushPayload('call', true);
+  assertEquals(callPayload.body, 'Incoming call', 'call label is strictly generic');
+});
+
+Deno.test('isPushPrefEnabled defaults message and call to true', () => {
+  assertEquals(isPushPrefEnabled('message', null), true, 'message default true');
+  assertEquals(isPushPrefEnabled('call', null), true, 'call default true');
+  assertEquals(isPushPrefEnabled('message', { message_enabled: false }), false, 'message opt-out');
+  assertEquals(isPushPrefEnabled('call', { call_enabled: false }), false, 'call opt-out');
 });
 
 Deno.test('endpoint validator enforces https scheme', () => {

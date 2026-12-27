@@ -190,6 +190,58 @@ export type Database = {
           },
         ]
       }
+      attachments: {
+        Row: {
+          couple_id: string
+          created_at: string
+          deleted_at: string | null
+          expires_at: string
+          id: string
+          iv: string
+          message_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          created_at?: string
+          deleted_at?: string | null
+          expires_at?: string
+          id?: string
+          iv: string
+          message_id: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          expires_at?: string
+          id?: string
+          iv?: string
+          message_id?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachments_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agreements: {
         Row: {
           agreed_on: string | null
@@ -1367,8 +1419,10 @@ export type Database = {
       }
       notification_preferences: {
         Row: {
+          call_enabled: boolean
           daily_answer_enabled: boolean
           letter_unlock_enabled: boolean
+          message_enabled: boolean
           quiet_end: string | null
           quiet_start: string | null
           repair_revisit_enabled: boolean
@@ -1379,8 +1433,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          call_enabled?: boolean
           daily_answer_enabled?: boolean
           letter_unlock_enabled?: boolean
+          message_enabled?: boolean
           quiet_end?: string | null
           quiet_start?: string | null
           repair_revisit_enabled?: boolean
@@ -1390,8 +1446,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          call_enabled?: boolean
           daily_answer_enabled?: boolean
           letter_unlock_enabled?: boolean
+          message_enabled?: boolean
           quiet_end?: string | null
           quiet_start?: string | null
           repair_revisit_enabled?: boolean

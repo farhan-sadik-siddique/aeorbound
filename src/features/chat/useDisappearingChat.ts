@@ -3,16 +3,18 @@ import {
   activeKeySession,
   decryptChatMessage,
   fetchPartnerPublicKey,
+  type ChatAttachmentMeta,
   type ChatMessageKind,
   type LetterKeyEnvelope,
 } from '../../lib/crypto';
 import {
   getChatMessagesForCouple,
+  purgeExpiredChatMedia,
   purgeExpiredChatMessages,
   putChatMessages,
   type CachedCiphertextMessage,
 } from '../../lib/offline';
-import type { MessageReactionRow } from '../../types';
+import type { ChatAttachmentRow, MessageReactionRow } from '../../types';
 import {
   CHAT_PURGE_INTERVAL_MS,
   filterUnexpiredCachedRows,
@@ -23,9 +25,11 @@ import {
   type DecryptedChatMessage,
 } from './chatTypes';
 import {
+  fetchActiveAttachments,
   fetchActiveMessages,
   fetchActiveReactions,
   markMessagesRead,
+  sendEncryptedMediaMessage,
   sendEncryptedTextMessage,
   toggleMessageReaction,
 } from './chatRepo';
@@ -40,7 +44,8 @@ interface UseDisappearingChatOptions {
 async function decryptRows(
   rows: ReadonlyArray<CachedCiphertextMessage>,
   userId: string,
-  partnerId: string
+  partnerId: string,
+  attachmentsByMessage: ReadonlyMap<string, ChatAttachmentRow>
 ): Promise<DecryptedChatMessage[]> {
   const keys = activeKeySession.getKeys();
   if (!keys) return [];
@@ -55,6 +60,7 @@ async function decryptRows(
     const recipientId = isSender ? partnerId : userId;
 
     let text: string | null = null;
+    let attachmentMeta: ChatAttachmentMeta | null = null;
     let decryptFailed = false;
 
     try {
@@ -77,6 +83,7 @@ async function decryptRows(
         }
       );
       text = pt.text;
+      attachmentMeta = pt.attachment ?? null;
     } catch {
       decryptFailed = true;
     }
@@ -87,6 +94,8 @@ async function decryptRows(
       senderId: row.sender_id,
       kind: row.kind,
       text,
+      attachmentMeta,
+      attachmentRow: attachmentsByMessage.get(row.id) ?? null,
       decryptFailed,
       replyTo: row.reply_to,
       createdAt: row.created_at,
@@ -105,6 +114,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
   const [partnerPublicJwk, setPartnerPublicJwk] = useState<JsonWebKey | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -118,7 +128,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     };
   }, []);
 
-  // Layer 3 purge: wipe expired rows from React state, memory, and IndexedDB.
+  // Layer 3 purge: wipe expired rows and encrypted media from React state, memory, and IndexedDB.
   const purgeExpired = useCallback(async () => {
     const cutoff = Date.now();
     if (mountedRef.current) {
@@ -129,7 +139,10 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
       });
     }
     try {
-      await purgeExpiredChatMessages(cutoff);
+      await Promise.allSettled([
+        purgeExpiredChatMessages(cutoff),
+        purgeExpiredChatMedia(cutoff),
+      ]);
     } catch {
       // Never throw during background expiry purge.
     }
@@ -147,11 +160,17 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     }
 
     try {
-      const [partnerKeyInfo, serverMessages, serverReactions] = await Promise.all([
+      const [partnerKeyInfo, serverMessages, serverReactions, serverAttachments] = await Promise.all([
         fetchPartnerPublicKey().catch(() => null),
         fetchActiveMessages(coupleId),
         fetchActiveReactions(coupleId),
+        fetchActiveAttachments(coupleId).catch(() => [] as ChatAttachmentRow[]),
       ]);
+
+      const attachmentsByMessage = new Map<string, ChatAttachmentRow>();
+      for (const att of serverAttachments) {
+        attachmentsByMessage.set(att.message_id, att);
+      }
 
       const cachedRows = filterUnexpiredCachedRows(
         serverMessages.map(toCachedCiphertextMessage),
@@ -159,7 +178,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
       );
       await putChatMessages(cachedRows, Date.now()).catch(() => undefined);
 
-      const decrypted = await decryptRows(cachedRows, userId, partnerId);
+      const decrypted = await decryptRows(cachedRows, userId, partnerId, attachmentsByMessage);
 
       // Mark partner's unread unexpired messages as read on open/refresh.
       const unreadIds = decrypted
@@ -182,7 +201,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
             Date.now()
           );
           await putChatMessages(updatedRows, Date.now()).catch(() => undefined);
-          setMessages(await decryptRows(updatedRows, userId, partnerId));
+          setMessages(await decryptRows(updatedRows, userId, partnerId, attachmentsByMessage));
         }
         notifyEventRef.current('read_receipt');
       }
@@ -191,7 +210,7 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
       try {
         const offlineRows = await getChatMessagesForCouple(coupleId, Date.now());
         if (mountedRef.current) {
-          setMessages(await decryptRows(offlineRows, userId, partnerId));
+          setMessages(await decryptRows(offlineRows, userId, partnerId, new Map()));
         }
       } catch {
         // Ignore IDB fallback errors.
@@ -286,6 +305,51 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     [coupleId, notifyEvent, partnerId, partnerPublicJwk, refresh, setTyping, userId]
   );
 
+  const sendMedia = useCallback(
+    async (
+      file: File,
+      caption: string,
+      replyTo: string | null,
+      durationSec?: number | null
+    ): Promise<boolean> => {
+      const keys = activeKeySession.getKeys();
+      if (!keys || !partnerPublicJwk) {
+        setError('Encryption keys must be unlocked for both partners.');
+        return false;
+      }
+
+      setUploadingMedia(true);
+      setSending(true);
+      setError(null);
+      try {
+        await sendEncryptedMediaMessage({
+          coupleId,
+          senderId: userId,
+          recipientId: partnerId,
+          file,
+          caption,
+          durationSec: durationSec ?? null,
+          replyTo,
+          keys,
+          recipientPublicJwk: partnerPublicJwk,
+        });
+        setTyping(false);
+        notifyEvent('message_created');
+        await refresh();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not send encrypted media.');
+        return false;
+      } finally {
+        if (mountedRef.current) {
+          setUploadingMedia(false);
+          setSending(false);
+        }
+      }
+    },
+    [coupleId, notifyEvent, partnerId, partnerPublicJwk, refresh, setTyping, userId]
+  );
+
   const toggleReaction = useCallback(
     async (messageId: string, emoji: ChatReactionEmoji, currentlyReacted: boolean) => {
       setError(null);
@@ -324,10 +388,13 @@ export function useDisappearingChat({ coupleId, userId, partnerId }: UseDisappea
     partnerTyping,
     loading,
     sending,
+    uploadingMedia,
     error,
+    setError,
     nowMs,
     refresh,
     sendText,
+    sendMedia,
     toggleReaction,
     setTyping,
   };

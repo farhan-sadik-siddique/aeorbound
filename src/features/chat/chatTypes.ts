@@ -1,5 +1,6 @@
+import type { ChatAttachmentMeta } from '../../lib/crypto';
 import type { CachedCiphertextMessage } from '../../lib/offline';
-import type { ChatMessageRow, MessageReactionRow } from '../../types';
+import type { ChatAttachmentRow, ChatMessageRow, MessageReactionRow } from '../../types';
 
 export const CHAT_REACTION_EMOJIS = ['❤️', '😂', '😮', '😢', '🙏', '👍'] as const;
 export type ChatReactionEmoji = (typeof CHAT_REACTION_EMOJIS)[number];
@@ -14,6 +15,8 @@ export interface DecryptedChatMessage {
   senderId: string;
   kind: string;
   text: string | null;
+  attachmentMeta?: ChatAttachmentMeta | null;
+  attachmentRow?: ChatAttachmentRow | null;
   decryptFailed: boolean;
   replyTo: string | null;
   createdAt: string;
