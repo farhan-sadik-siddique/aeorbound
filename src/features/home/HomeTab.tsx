@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   Battery,
@@ -45,6 +45,10 @@ import type {
   Profile,
   SparkEvent,
 } from '../../types';
+
+const LazySealedDailyQuestionCard = lazy(() =>
+  import('./SealedDailyQuestionCard').then((m) => ({ default: m.SealedDailyQuestionCard }))
+);
 
 interface HomeTabProps {
   coupleId: string;
@@ -594,6 +598,15 @@ export function HomeTab({
           </div>
         )}
       </section>
+
+      <Suspense fallback={<p className="text-xs text-muted px-1">{t('home.sealedDailyLoading')}</p>}>
+        <LazySealedDailyQuestionCard
+          coupleId={coupleId}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
+      </Suspense>
 
       {/* 4. PULSE */}
       <section className="surface-card rounded-2xl p-4 sm:p-5">

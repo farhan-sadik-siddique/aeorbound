@@ -567,3 +567,27 @@
   --wheel-shadow: #4D4232;
   --wheel-highlight: #FFFFFF;
 }
+
+/* Lazy-loaded Shared Doodle Canvas palette tokens */
+:root .doodle-theme {
+  --doodle-paper: #161A20;
+  --doodle-grid: #252B35;
+  --doodle-ink: #ECE6DA;
+  --doodle-accent: #C7A05C;
+  --doodle-rose: #D96B7C;
+  --doodle-teal: #5E9E89;
+  --doodle-amber: #E3A74A;
+  --doodle-violet: #9B87D9;
+}
+
+:root[data-theme='vellum'] .doodle-theme {
+  --doodle-paper: #FAF6EE;
+  --doodle-grid: #E4DAC8;
+  --doodle-ink: #24201B;
+  --doodle-accent: #825D24;
+  --doodle-rose: #A64256;
+  --doodle-teal: #356E5C;
+  --doodle-amber: #B3781D;
+  --doodle-violet: #6652A8;
+}
+

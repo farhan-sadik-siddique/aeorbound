@@ -429,6 +429,10 @@ export const en = {
   'games.spinnerCardDesc': 'Spin preset packs or custom slices to break ties together.',
   'games.spinnerOpen': 'Open wheel',
   'together.openDateSpinner': 'Open date-night wheel',
+  'games.mindSyncTitle': 'Mind-Sync Spectrum',
+  'games.mindSyncDesc': 'Give a short clue on a spectrum card while your partner dials in the hidden spot.',
+  'together.tab.doodle': 'Doodle',
+  'home.sealedDailyLoading': 'Loading daily prompt...',
 } as const;
 
 export type EnDictionary = typeof en;

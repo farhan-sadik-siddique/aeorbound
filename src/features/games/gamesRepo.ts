@@ -250,3 +250,57 @@ export async function skipEmpireAction(sessionId: string): Promise<{
   if (error) return { data: null, error: error.message };
   return { data: (data as unknown as import('./empireLogic').EmpireRpcResponse | null) ?? null, error: null };
 }
+
+export async function getMindSyncTarget(sessionId: string): Promise<{
+  data: import('./mindSyncLogic').MindSyncTargetPayload | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('get_mind_sync_target', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./mindSyncLogic').MindSyncTargetPayload | null) ?? null,
+    error: null,
+  };
+}
+
+export async function submitMindSyncClue(
+  sessionId: string,
+  clue: string
+): Promise<{
+  data: import('./mindSyncLogic').MindSyncRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('submit_mind_sync_clue', {
+    p_session_id: sessionId,
+    p_clue: clue.trim(),
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./mindSyncLogic').MindSyncRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function submitMindSyncGuess(
+  sessionId: string,
+  guess: number
+): Promise<{
+  data: import('./mindSyncLogic').MindSyncRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('submit_mind_sync_guess', {
+    p_session_id: sessionId,
+    p_guess: guess,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./mindSyncLogic').MindSyncRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+

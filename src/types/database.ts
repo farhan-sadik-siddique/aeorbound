@@ -628,6 +628,55 @@ export type Database = {
           },
         ]
       }
+      couple_doodles: {
+        Row: {
+          couple_id: string
+          created_at: string
+          id: string
+          revision: number
+          stroke_count: number
+          strokes: Json
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          created_at?: string
+          id?: string
+          revision?: number
+          stroke_count?: number
+          strokes?: Json
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          couple_id?: string
+          created_at?: string
+          id?: string
+          revision?: number
+          stroke_count?: number
+          strokes?: Json
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "couple_doodles_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: true
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "couple_doodles_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       couple_members: {
         Row: {
           couple_id: string
@@ -2067,6 +2116,55 @@ export type Database = {
           },
         ]
       }
+      sealed_daily_answers: {
+        Row: {
+          answer: string
+          author_id: string
+          couple_id: string
+          created_at: string
+          id: string
+          prompt_id: string
+          question_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          author_id: string
+          couple_id: string
+          created_at?: string
+          id?: string
+          prompt_id: string
+          question_date: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string
+          author_id?: string
+          couple_id?: string
+          created_at?: string
+          id?: string
+          prompt_id?: string
+          question_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sealed_daily_answers_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sealed_daily_answers_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sealed_letters: {
         Row: {
           body: string | null
@@ -2631,6 +2729,10 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: Json
       }
+      clear_couple_doodle: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["couple_doodles"]["Row"]
+      }
       bucket_merge: {
         Args: { p_ops: Json }
         Returns: {
@@ -2762,6 +2864,10 @@ export type Database = {
         Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
       }
       data_quality_report: { Args: { p_days?: number }; Returns: Json }
+      get_mind_sync_target: {
+        Args: { p_session_id: string }
+        Returns: Json
+      }
       get_monthly_review_pair: { Args: { p_month: string }; Returns: Json }
       get_my_buried_treasure_board: {
         Args: { p_session_id: string }
@@ -2781,6 +2887,10 @@ export type Database = {
         }[]
       }
       get_repair_thread_state: { Args: { p_thread: string }; Returns: Json }
+      get_sealed_daily_question: {
+        Args: { p_question_date?: string | null }
+        Returns: Json
+      }
       get_sealed_letter_envelopes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2958,6 +3068,10 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: Json
       }
+      save_couple_doodle: {
+        Args: { p_strokes: Json }
+        Returns: Database["public"]["Tables"]["couple_doodles"]["Row"]
+      }
       search_similar: {
         Args: { p_embedding: string; p_k?: number; p_model_key?: string }
         Returns: {
@@ -3011,11 +3125,27 @@ export type Database = {
         Args: { p_session_id: string; p_x: number; p_y: number }
         Returns: Json
       }
+      submit_mind_sync_clue: {
+        Args: { p_clue: string; p_session_id: string }
+        Returns: Json
+      }
+      submit_mind_sync_guess: {
+        Args: { p_guess: number; p_session_id: string }
+        Returns: Json
+      }
       submit_repair_entry: {
         Args: {
           p_thread: string
           p_what_happened: string
           p_what_needed: string
+        }
+        Returns: Json
+      }
+      submit_sealed_daily_answer: {
+        Args: {
+          p_answer: string
+          p_prompt_id: string
+          p_question_date: string
         }
         Returns: Json
       }

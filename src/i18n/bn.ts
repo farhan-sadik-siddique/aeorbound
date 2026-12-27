@@ -432,4 +432,8 @@ export const bn: Record<keyof EnDictionary, string> = {
   'games.spinnerCardDesc': 'তৈরি প্যাক বা নিজেদের অপশন দিয়ে সিদ্ধান্তের চাকা ঘোরান।',
   'games.spinnerOpen': 'চাকা খুলুন',
   'together.openDateSpinner': 'ডেট-নাইট হুইল খুলুন',
+  'games.mindSyncTitle': 'মাইন্ড-সিঙ্ক স্পেকট্রাম',
+  'games.mindSyncDesc': 'স্পেকট্রাম কার্ডে একটি ছোট ইঙ্গিত দিন, আর সঙ্গী ডায়াল ঘুরিয়ে গোপন অবস্থানটি খুঁজে নিন।',
+  'together.tab.doodle': 'ডুডল',
+  'home.sealedDailyLoading': 'দৈনিক প্রশ্ন লোড হচ্ছে...',
 };

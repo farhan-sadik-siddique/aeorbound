@@ -57,17 +57,19 @@ import { DARE_MOOD_ORDER, LUDO_DARE_DECKS } from './ludoDareDecks';
 
 const ROOT = path.resolve(__dirname, '../../..');
 
-describe('Stage 7 shared Games Hub registry', () => {
-  it('exposes all three hub games as playable with zero coming_soon slots left', () => {
+describe('Stage 8 shared Games Hub registry', () => {
+  it('exposes all four hub games as playable with zero coming_soon slots left', () => {
     expect(GAME_REGISTRY.map((g) => g.kind)).toEqual([
       'buried_treasure',
       'ransom_ludo',
       'our_little_empire',
+      'mind_sync',
     ]);
     expect(GAME_REGISTRY.every((g) => g.availability === 'playable')).toBe(true);
     expect(getGameRegistryEntry('buried_treasure')?.stageNumber).toBe(5);
     expect(getGameRegistryEntry('ransom_ludo')?.stageNumber).toBe(6);
     expect(getGameRegistryEntry('our_little_empire')?.stageNumber).toBe(7);
+    expect(getGameRegistryEntry('mind_sync')?.stageNumber).toBe(8);
   });
 });
 
@@ -376,8 +378,11 @@ describe('Stage 7 security, layout, and lazy-loading hygiene', () => {
     const hubRaw = fs.readFileSync(path.join(ROOT, 'src/features/games/GamesHubScreen.tsx'), 'utf8');
     expect(hubRaw).toContain("import('./RansomLudoGame')");
     expect(hubRaw).toContain("import('./OurLittleEmpireGame')");
+    expect(hubRaw).toContain("import('./MindSyncGame')");
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireData['"]/);
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/mindSyncData['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/mindSyncLogic['"]/);
     const appRaw = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
     expect(appRaw).not.toMatch(/from\s+['"]\.\/features\/games\//);
   });

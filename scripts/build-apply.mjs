@@ -166,6 +166,15 @@ const STAGES = [
       'supabase/tests/v3_6_stage7_empire_test.sql',
     ],
   },
+  {
+    name: 'v3_7_stage8',
+    applyFiles: [
+      'supabase/v3_7_stage8_couple_extras.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_7_stage8_couple_extras_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

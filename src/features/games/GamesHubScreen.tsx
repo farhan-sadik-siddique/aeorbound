@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Lock,
   Plus,
+  Radio,
   RefreshCw,
   Store,
 } from 'lucide-react';
@@ -33,6 +34,10 @@ const LazyOurLittleEmpireGame = lazy(() =>
   import('./OurLittleEmpireGame').then((m) => ({ default: m.OurLittleEmpireGame }))
 );
 
+const LazyMindSyncGame = lazy(() =>
+  import('./MindSyncGame').then((m) => ({ default: m.MindSyncGame }))
+);
+
 const LazyDateSpinnerModal = lazy(() =>
   import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
@@ -52,6 +57,8 @@ function gameIcon(kind: GameKind) {
       return <Dices className="w-5 h-5 text-accent shrink-0" />;
     case 'our_little_empire':
       return <Store className="w-5 h-5 text-accent shrink-0" />;
+    case 'mind_sync':
+      return <Radio className="w-5 h-5 text-accent shrink-0" />;
   }
 }
 
@@ -169,6 +176,26 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       <div className="games-theme">
         <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
           <LazyOurLittleEmpireGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'mind_sync') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyMindSyncGame
             session={selectedSession}
             me={me}
             partner={partner}

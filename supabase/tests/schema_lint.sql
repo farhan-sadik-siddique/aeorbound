@@ -29,6 +29,7 @@ declare
     'buy_empire_property',
     'cancel_game_session',
     'claim_game_reward',
+    'clear_couple_doodle',
     'close_accord_session',
     'confirm_agreement',
     'confirm_repair_step',
@@ -37,10 +38,12 @@ declare
     'create_couple_invite',
     'create_game_session',
     'data_quality_report',
+    'get_mind_sync_target',
     'get_monthly_review_pair',
     'get_my_buried_treasure_board',
     'get_partner_public_key',
     'get_repair_thread_state',
+    'get_sealed_daily_question',
     'get_sealed_letter_envelopes',
     'get_weekly_reflection_pair',
     'goodnight_streak',
@@ -64,6 +67,7 @@ declare
     'retire_agreement',
     'roll_empire_turn',
     'roll_ludo_die',
+    'save_couple_doodle',
     'search_similar',
     'set_couple_timezone',
     'set_ludo_ransom',
@@ -72,7 +76,10 @@ declare
     'start_repair_thread',
     'submit_attunement_guess',
     'submit_buried_treasure_dig',
+    'submit_mind_sync_clue',
+    'submit_mind_sync_guess',
     'submit_repair_entry',
+    'submit_sealed_daily_answer',
     'timeline_feed',
     'upgrade_empire_property',
     'upsert_embedding'
@@ -152,7 +159,9 @@ begin
       'calls',
       'game_sessions',
       'game_moves',
-      'game_secrets'
+      'game_secrets',
+      'sealed_daily_answers',
+      'couple_doodles'
     );
   if v_list is not null then
     raise exception 'SCHEMA LINT FAIL: forbidden tables in supabase_realtime: %', v_list;

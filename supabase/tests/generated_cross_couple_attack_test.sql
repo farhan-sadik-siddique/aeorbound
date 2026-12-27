@@ -2,7 +2,7 @@
 -- GENERATED FILE: supabase/tests/generated_cross_couple_attack_test.sql
 -- Built by scripts/generate-cross-couple-test.mjs.
 -- Verifies Couple B cannot SELECT, INSERT, UPDATE, or DELETE
--- Couple A rows across every couple_id-scoped table (33 tables).
+-- Couple A rows across every couple_id-scoped table (35 tables).
 -- Always rolls back.
 -- ============================================================
 
@@ -26,6 +26,7 @@ declare
     'attunement_guesses',
     'bucket_items',
     'calls',
+    'couple_doodles',
     'couple_members',
     'couple_settings',
     'coupons',
@@ -45,6 +46,7 @@ declare
     'monthly_reviews',
     'push_subscriptions',
     'repair_threads',
+    'sealed_daily_answers',
     'sealed_letters',
     'search_embeddings',
     'sparks',

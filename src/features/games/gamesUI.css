@@ -911,3 +911,72 @@
   background: color-mix(in srgb, var(--game-shadow) 72%, transparent);
   backdrop-filter: blur(4px);
 }
+
+/* ==========================================================================
+   Mind-Sync Spectrum Dial (Stage 8)
+   ========================================================================== */
+
+.mind-sync-dial {
+  touch-action: none;
+}
+
+.mind-sync-dial.is-interactive {
+  cursor: pointer;
+}
+
+.mind-sync-track {
+  fill: var(--raised);
+  stroke: color-mix(in srgb, var(--accent) 36%, var(--line));
+  stroke-width: 1.5;
+}
+
+.mind-sync-band-1 {
+  fill: color-mix(in srgb, var(--game-cool) 65%, var(--surface));
+}
+
+.mind-sync-band-2 {
+  fill: color-mix(in srgb, var(--game-warm) 72%, var(--surface));
+}
+
+.mind-sync-band-3 {
+  fill: color-mix(in srgb, var(--game-hot) 82%, var(--surface));
+}
+
+.mind-sync-band-4 {
+  fill: var(--game-hit);
+}
+
+.mind-sync-tick {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mind-sync-needle {
+  stroke: var(--game-p2);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: x2 90ms linear, y2 90ms linear;
+}
+
+.mind-sync-knob {
+  fill: var(--game-p2);
+  stroke: var(--game-highlight);
+  stroke-width: 2;
+}
+
+.mind-sync-hub {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.mind-sync-hub-core {
+  fill: var(--accent);
+}
+
+.mind-sync-range {
+  accent-color: var(--accent);
+  min-height: 36px;
+}
+

@@ -140,6 +140,8 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'game_sessions', reason: 'Shared games state metadata, excluded from archive search.' },
   { table: 'game_moves', reason: 'Append-only games move log, excluded from archive search.' },
   { table: 'game_secrets', reason: 'Strictly server-only hidden game state, never exposed or indexed.' },
+  { table: 'sealed_daily_answers', reason: 'Mutual-reveal daily prompt answers: withheld until both submit and excluded from search.' },
+  { table: 'couple_doodles', reason: 'Vector stroke JSON for Shared Doodle Canvas, excluded from text search.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

@@ -18,6 +18,10 @@ import { AccordView } from './AccordView';
 const LazyDateSpinnerModal = lazy(() =>
   import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
+
+const LazyDoodleCanvasView = lazy(() =>
+  import('./DoodleCanvasView').then((m) => ({ default: m.DoodleCanvasView }))
+);
 import { AttunementView } from './AttunementView';
 import { HorizonsView } from './HorizonsView';
 import {
@@ -62,6 +66,7 @@ type TogetherSubTab =
   | 'accord'
   | 'attunement'
   | 'horizons'
+  | 'doodle'
   | 'reasons'
   | 'promises'
   | 'compass';
@@ -88,6 +93,7 @@ export function PlayTab({
     { key: 'accord', label: t('together.tab.accord') },
     { key: 'attunement', label: t('together.tab.attunement') },
     { key: 'horizons', label: t('together.tab.horizons') },
+    { key: 'doodle', label: t('together.tab.doodle') },
     { key: 'reasons', label: t('together.reasons') },
     { key: 'promises', label: t('together.promises') },
     { key: 'compass', label: t('together.compass') },
@@ -397,6 +403,13 @@ export function PlayTab({
       {/* 0d. HORIZONS */}
       {subTab === 'horizons' && (
         <HorizonsView coupleId={coupleId} todayIso={todayIso} me={me} />
+      )}
+
+      {/* 0e. DOODLE */}
+      {subTab === 'doodle' && (
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDoodleCanvasView coupleId={coupleId} me={me} partner={partner} />
+        </Suspense>
       )}
 
       {/* 1. REASONS */}
