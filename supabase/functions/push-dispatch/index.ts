@@ -1,5 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import webpush from 'npm:web-push@4.0.0';
+import * as webpush from 'npm:web-push@4.0.0';
 import { buildCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import {
   constantTimeEquals,
