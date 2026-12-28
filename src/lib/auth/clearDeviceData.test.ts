@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clearDeviceData } from './clearDeviceData';
+import { clearDeviceData, clearPrivateLocalStorage } from './clearDeviceData';
 
 describe('clearDeviceData', () => {
   it('clears search index, tone scores, offline store, ML worker, E2EE session, push subscription, and private storage keys', async () => {
@@ -89,5 +89,33 @@ describe('clearDeviceData', () => {
     expect(lockE2eeSession).toHaveBeenCalledTimes(2);
     expect(unsubscribePush).toHaveBeenCalledTimes(2);
     expect(clearPrivateStorage).toHaveBeenCalledTimes(2);
+  });
+
+  it('removes aeorbound_ml_optin_ and aeorbound_safety_num_ keys while keeping theme preferences', () => {
+    const store = new Map<string, string>([
+      ['aeorbound_ml_optin_cycle_forecast', 'true'],
+      ['aeorbound_safety_num_couple1_partner1', 'ABCD 1234 EF56 7890 1234'],
+      ['aeorbound_theme', 'nocturne'],
+    ]);
+    const mockStorage = {
+      get length() {
+        return store.size;
+      },
+      key(index: number) {
+        return Array.from(store.keys())[index] ?? null;
+      },
+      removeItem(key: string) {
+        store.delete(key);
+      },
+    };
+    vi.stubGlobal('localStorage', mockStorage);
+    try {
+      clearPrivateLocalStorage();
+      expect(store.has('aeorbound_ml_optin_cycle_forecast')).toBe(false);
+      expect(store.has('aeorbound_safety_num_couple1_partner1')).toBe(false);
+      expect(store.get('aeorbound_theme')).toBe('nocturne');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

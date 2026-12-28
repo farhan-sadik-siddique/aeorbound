@@ -127,6 +127,8 @@ export function NotificationsCard({ userId }: NotificationsCardProps) {
             ['letter_unlock_enabled', 'us.pushKindLetter'],
             ['daily_answer_enabled', 'us.pushKindAnswer'],
             ['repair_revisit_enabled', 'us.pushKindRepair'],
+            ['message_enabled', 'us.pushKindMessage'],
+            ['call_enabled', 'us.pushKindCall'],
           ] as const
         ).map(([field, labelKey]) => (
           <label
@@ -157,6 +159,10 @@ export function NotificationsCard({ userId }: NotificationsCardProps) {
             className="w-5 h-5 accent-accent cursor-pointer shrink-0"
           />
         </label>
+
+        <p className="text-[11px] text-muted leading-relaxed break-words pt-1">
+          {t('calls.pwaRingNote')}
+        </p>
       </div>
 
       <div className="space-y-1.5 pt-2 border-t border-line">

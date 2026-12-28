@@ -311,7 +311,7 @@ export function LettersTab({
       {/* Waiting to unlock */}
       {incomingLocked.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-xs text-muted">
+          <p className="text-xs font-medium text-muted">
             {t('letters.waitingForDate')}
           </p>
           {incomingLocked.map((env) => {
@@ -319,15 +319,15 @@ export function LettersTab({
             return (
               <div
                 key={env.id}
-                className="surface-card rounded-2xl p-4 flex items-center justify-between gap-3 border-dashed"
+                className="surface-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 border-dashed"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-full bg-accent-alt border border-line flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-full bg-accent-alt border border-line flex items-center justify-center shrink-0">
                     <Lock className="w-4 h-4 text-fg" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-display text-xl text-fg truncate">{env.title}</p>
-                    <p className="text-xs text-muted">
+                    <p className="font-display text-lg sm:text-xl text-fg truncate">{env.title}</p>
+                    <p className="text-xs text-muted break-words">
                       From {partner?.display_name || 'your partner'} &middot; unlocks {env.unlock_date}
                     </p>
                   </div>
@@ -350,13 +350,17 @@ export function LettersTab({
 
       {/* Unlocked letters for you */}
       <section className="space-y-2.5">
-        <p className="text-xs text-muted">
+        <p className="text-xs font-medium text-muted">
           {t('letters.unlockedForYou')}
         </p>
         {incomingUnlocked.length === 0 ? (
-          <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-            <Mail className="w-6 h-6 text-accent mx-auto mb-2" />
-            No unlocked letters from {partner?.display_name || 'your partner'} yet.
+          <div className="surface-card border-dashed rounded-2xl px-5 py-7 text-center text-xs text-muted space-y-2">
+            <div className="mx-auto w-11 h-11 rounded-full bg-raised border border-line flex items-center justify-center text-accent">
+              <Mail className="w-5 h-5" />
+            </div>
+            <p className="break-words">
+              No unlocked letters from {partner?.display_name || 'your partner'} yet.
+            </p>
           </div>
         ) : (
           incomingUnlocked.map((env) => {
@@ -369,15 +373,15 @@ export function LettersTab({
                   if (!full) return;
                   void handleOpenLetter(full, true);
                 }}
-                className="w-full text-left surface-card rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
+                className="w-full text-left surface-card rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:border-accent tactile-press cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-full emblem-ring flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-full emblem-ring flex items-center justify-center shrink-0">
                     <Unlock className="w-4 h-4 text-accent" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-display text-xl text-fg truncate">{env.title}</p>
-                    <p className="text-xs text-muted">
+                    <p className="font-display text-lg sm:text-xl text-fg truncate">{env.title}</p>
+                    <p className="text-xs text-muted break-words">
                       Unlocked {env.unlock_date} &middot; Tap to read
                     </p>
                   </div>
@@ -392,7 +396,7 @@ export function LettersTab({
       {/* Letters you wrote */}
       {mySent.length > 0 && (
         <section className="space-y-2.5">
-          <p className="text-xs text-muted">
+          <p className="text-xs font-medium text-muted">
             {t('letters.lettersYouWrote')}
           </p>
           {mySent.map((env) => {
@@ -402,15 +406,15 @@ export function LettersTab({
                 key={env.id}
                 type="button"
                 onClick={() => full && void handleOpenLetter(full, false)}
-                className="w-full min-h-[44px] text-left rounded-2xl bg-surface border border-line p-3.5 flex items-center justify-between gap-3 hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer"
+                className="w-full min-h-[44px] text-left rounded-2xl bg-surface border border-line p-3.5 flex items-center justify-between gap-3 hover:border-accent tactile-press cursor-pointer"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-fg truncate">{env.title}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted break-words">
                     {env.is_unlocked ? 'Unlocked' : t('letters.lockedUntil', { date: formatDate(env.unlock_date) })}
                   </p>
                 </div>
-                <span className="text-xs text-accent shrink-0">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-raised border border-line text-accent shrink-0">
                   {env.is_unlocked ? 'Opened' : 'Locked'}
                 </span>
               </button>

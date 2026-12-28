@@ -1,0 +1,520 @@
+/* Dedicated messenger layout, bubbles, and pure-CSS wallpaper patterns.
+ * Uses only --chat-* custom properties defined in src/index.css :root blocks
+ * so this lazy-loaded sheet stays 100% free of raw hex/rgb/hsl literals.
+ */
+
+.chat-shell {
+  background-color: var(--chat-canvas);
+  color: var(--chat-fg);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+/* Header */
+.chat-header {
+  background-color: color-mix(in srgb, var(--chat-header) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--chat-line) 85%, transparent);
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.chat-header-btn {
+  color: var(--chat-muted);
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.chat-header-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--chat-accent) 14%, transparent);
+  color: var(--chat-accent);
+}
+
+.chat-header-btn-active {
+  background-color: color-mix(in srgb, var(--chat-accent) 18%, transparent);
+  color: var(--chat-accent);
+  border-color: color-mix(in srgb, var(--chat-accent) 42%, transparent);
+}
+
+.chat-avatar {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--chat-accent) 32%, var(--chat-bubble-recv)),
+    color-mix(in srgb, var(--chat-bubble-sent) 75%, var(--chat-canvas))
+  );
+  color: var(--chat-fg);
+  border: 1px solid color-mix(in srgb, var(--chat-accent) 45%, transparent);
+}
+
+.chat-presence-dot {
+  background-color: var(--chat-online);
+  border: 2px solid var(--chat-header);
+}
+
+/* Wallpaper canvas layer */
+.chat-canvas-bg {
+  background-color: var(--chat-canvas);
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Shared swatch preview surface for Theme Picker */
+.chat-wallpaper-surface {
+  background-color: var(--chat-canvas);
+}
+
+/* 1. Midnight: radial warm glow + subtle dotted matrix */
+.chat-theme-midnight.chat-canvas-bg,
+.chat-theme-midnight .chat-wallpaper-surface,
+.chat-theme-midnight.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--chat-pattern) 11%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 86% 78%, color-mix(in srgb, var(--chat-pattern) 8%, transparent) 0%, transparent 45%),
+    radial-gradient(circle, color-mix(in srgb, var(--chat-pattern) 13%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+  background-position: 0 0, 0 0, 0 0;
+}
+
+/* 2. Rose Dusk: soft diagonal woven stripes + dusk halo */
+.chat-theme-rose.chat-canvas-bg,
+.chat-theme-rose .chat-wallpaper-surface,
+.chat-theme-rose.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(circle at 80% 14%, color-mix(in srgb, var(--chat-pattern) 12%, transparent) 0%, transparent 46%),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--chat-pattern) 5%, transparent) 0px,
+      color-mix(in srgb, var(--chat-pattern) 5%, transparent) 1px,
+      transparent 1px,
+      transparent 18px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 0px,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 1px,
+      transparent 1px,
+      transparent 18px
+    );
+  background-size: 100% 100%, 26px 26px, 26px 26px;
+}
+
+/* 3. Deep Emerald: subtle geometric lattice diamonds */
+.chat-theme-emerald.chat-canvas-bg,
+.chat-theme-emerald .chat-wallpaper-surface,
+.chat-theme-emerald.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(circle at 22% 84%, color-mix(in srgb, var(--chat-pattern) 11%, transparent) 0%, transparent 48%),
+    linear-gradient(
+      30deg,
+      color-mix(in srgb, var(--chat-pattern) 6%, transparent) 12%,
+      transparent 12.5%,
+      transparent 87%,
+      color-mix(in srgb, var(--chat-pattern) 6%, transparent) 87.5%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--chat-pattern) 6%, transparent) 12%,
+      transparent 12.5%,
+      transparent 87%,
+      color-mix(in srgb, var(--chat-pattern) 6%, transparent) 87.5%
+    );
+  background-size: 100% 100%, 40px 70px, 40px 70px;
+}
+
+/* 4. Ocean Slate: constellation dot grid + calm horizon glow */
+.chat-theme-ocean.chat-canvas-bg,
+.chat-theme-ocean .chat-wallpaper-surface,
+.chat-theme-ocean.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--chat-pattern) 12%, transparent) 0%, transparent 55%),
+    radial-gradient(circle, color-mix(in srgb, var(--chat-pattern) 14%, transparent) 1.2px, transparent 1.2px),
+    radial-gradient(circle, color-mix(in srgb, var(--chat-pattern) 9%, transparent) 0.9px, transparent 0.9px),
+    linear-gradient(to right, color-mix(in srgb, var(--chat-pattern) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--chat-pattern) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px, 56px 56px, 56px 56px;
+  background-position: 0 0, 0 0, 28px 28px, 0 0, 0 0;
+}
+
+/* 5. Velvet Plum: layered twilight radial glows + micro-dots */
+.chat-theme-plum.chat-canvas-bg,
+.chat-theme-plum .chat-wallpaper-surface,
+.chat-theme-plum.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(circle at 15% 25%, color-mix(in srgb, var(--chat-pattern) 14%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 85% 65%, color-mix(in srgb, var(--chat-pattern) 12%, transparent) 0%, transparent 44%),
+    radial-gradient(circle, color-mix(in srgb, var(--chat-pattern) 11%, transparent) 0.9px, transparent 0.9px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+/* 6. Warm Espresso: soft linen cross-hatch + cozy ambient glow */
+.chat-theme-espresso.chat-canvas-bg,
+.chat-theme-espresso .chat-wallpaper-surface,
+.chat-theme-espresso.chat-wallpaper-surface {
+  background-image:
+    radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--chat-pattern) 11%, transparent) 0%, transparent 50%),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 0px,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 1px,
+      transparent 1px,
+      transparent 20px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 0px,
+      color-mix(in srgb, var(--chat-pattern) 4%, transparent) 1px,
+      transparent 1px,
+      transparent 20px
+    );
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+}
+
+/* Slim centered lock pill, date pill, and inline call pills */
+.chat-system-pill {
+  background-color: color-mix(in srgb, var(--chat-header) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--chat-line) 90%, transparent);
+  color: var(--chat-muted);
+}
+
+.chat-system-pill:hover {
+  border-color: color-mix(in srgb, var(--chat-accent) 45%, transparent);
+  color: var(--chat-fg);
+}
+
+.chat-call-pill {
+  background-color: color-mix(in srgb, var(--chat-header) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chat-line) 95%, transparent);
+  color: var(--chat-fg);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.chat-call-pill:hover {
+  border-color: color-mix(in srgb, var(--chat-accent) 55%, transparent);
+  background-color: color-mix(in srgb, var(--chat-bubble-recv) 92%, transparent);
+}
+
+.chat-call-pill-missed {
+  border-color: color-mix(in srgb, var(--chat-danger) 42%, transparent);
+}
+
+.chat-call-icon-missed {
+  color: var(--chat-danger);
+}
+
+.chat-call-icon-normal {
+  color: var(--chat-accent);
+}
+
+/* Message bubbles */
+.chat-bubble-sent {
+  background-color: var(--chat-bubble-sent);
+  border: 1px solid color-mix(in srgb, var(--chat-bubble-sent-border) 75%, transparent);
+  color: var(--chat-fg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--chat-canvas) 55%, transparent);
+  position: relative;
+}
+
+.chat-bubble-recv {
+  background-color: var(--chat-bubble-recv);
+  border: 1px solid color-mix(in srgb, var(--chat-line) 90%, transparent);
+  color: var(--chat-fg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--chat-canvas) 45%, transparent);
+  position: relative;
+}
+
+.chat-bubble-sent-tail::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  right: -6px;
+  width: 10px;
+  height: 12px;
+  background-color: var(--chat-bubble-sent);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+  border-bottom-right-radius: 3px;
+}
+
+.chat-bubble-recv-tail::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: -6px;
+  width: 10px;
+  height: 12px;
+  background-color: var(--chat-bubble-recv);
+  clip-path: polygon(100% 0, 0 100%, 100% 100%);
+  border-bottom-left-radius: 3px;
+}
+
+.chat-bubble-meta-sent {
+  color: var(--chat-sent-meta);
+}
+
+.chat-bubble-meta-recv {
+  color: var(--chat-muted);
+}
+
+.chat-tick-read {
+  color: var(--chat-accent);
+}
+
+.chat-reply-quote {
+  background-color: color-mix(in srgb, var(--chat-canvas) 40%, transparent);
+  border-left: 3px solid var(--chat-accent);
+  color: var(--chat-muted);
+}
+
+/* Reaction badges tucked at bottom edge of bubble */
+.chat-rxn-chip {
+  background-color: var(--chat-header);
+  border: 1px solid var(--chat-line);
+  color: var(--chat-fg);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--chat-canvas) 60%, transparent);
+}
+
+.chat-rxn-chip-active {
+  background-color: color-mix(in srgb, var(--chat-accent) 20%, var(--chat-header));
+  border-color: var(--chat-accent);
+}
+
+/* Floating quick-reaction + reply strip */
+.chat-action-strip {
+  background-color: var(--chat-header);
+  border: 1px solid var(--chat-line);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--chat-canvas) 75%, transparent);
+}
+
+.chat-row-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.chat-row:hover .chat-row-actions,
+.chat-row:focus-within .chat-row-actions,
+.chat-row-actions-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Bottom composer bar */
+.chat-composer-bar {
+  background-color: color-mix(in srgb, var(--chat-composer) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid color-mix(in srgb, var(--chat-line) 85%, transparent);
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+.chat-composer-pill {
+  background-color: var(--chat-bubble-recv);
+  border: 1px solid var(--chat-line);
+  color: var(--chat-fg);
+  transition: border-color 160ms ease;
+}
+
+.chat-composer-pill:focus-within {
+  border-color: color-mix(in srgb, var(--chat-accent) 70%, transparent);
+}
+
+.chat-composer-btn {
+  background-color: var(--chat-bubble-recv);
+  border: 1px solid var(--chat-line);
+  color: var(--chat-muted);
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.chat-composer-btn:hover:not(:disabled) {
+  color: var(--chat-accent);
+  border-color: color-mix(in srgb, var(--chat-accent) 55%, transparent);
+}
+
+.chat-send-btn {
+  background-color: var(--chat-accent);
+  color: var(--chat-on-accent);
+  transition: opacity 160ms ease, transform 140ms ease;
+}
+
+.chat-send-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.chat-send-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.chat-danger-text {
+  color: var(--chat-danger);
+}
+
+.chat-danger-surface {
+  background-color: color-mix(in srgb, var(--chat-danger) 16%, var(--chat-header));
+  border: 1px solid color-mix(in srgb, var(--chat-danger) 45%, transparent);
+  color: var(--chat-fg);
+}
+
+.chat-accent-text {
+  color: var(--chat-accent);
+}
+
+.chat-muted-text {
+  color: var(--chat-muted);
+}
+
+.chat-fg-text {
+  color: var(--chat-fg);
+}
+
+.chat-divider-line {
+  border-color: var(--chat-line);
+}
+
+/* Voice note player inside bubbles */
+.chat-voice-player {
+  background-color: color-mix(in srgb, var(--chat-canvas) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chat-line) 75%, transparent);
+}
+
+.chat-voice-play-btn {
+  background-color: var(--chat-accent);
+  color: var(--chat-on-accent);
+}
+
+.chat-voice-track {
+  touch-action: manipulation;
+}
+
+.chat-voice-bar {
+  background-color: color-mix(in srgb, var(--chat-muted) 34%, transparent);
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-voice-bar-fill {
+  background-color: var(--chat-accent);
+  transition: width 90ms linear;
+}
+
+.chat-voice-bar-played {
+  background-color: var(--chat-accent);
+}
+
+/* Media save overlay chip */
+.chat-media-save-chip {
+  background-color: color-mix(in srgb, var(--chat-canvas) 78%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--chat-line) 90%, transparent);
+  color: var(--chat-fg);
+}
+
+.chat-media-save-chip:hover {
+  border-color: var(--chat-accent);
+  color: var(--chat-accent);
+}
+
+/* Sheets and drawers */
+.chat-sheet-backdrop {
+  background-color: color-mix(in srgb, var(--chat-canvas) 72%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.chat-sheet-surface {
+  background-color: var(--chat-header);
+  border: 1px solid var(--chat-line);
+  color: var(--chat-fg);
+  box-shadow: 0 -10px 40px color-mix(in srgb, var(--chat-canvas) 80%, transparent);
+}
+
+.chat-swatch-selected {
+  border-color: var(--chat-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chat-accent) 40%, transparent);
+}
+
+.chat-swatch-mini-recv {
+  background-color: var(--chat-bubble-recv);
+}
+
+.chat-swatch-mini-sent {
+  background-color: var(--chat-bubble-sent);
+  border: 1px solid var(--chat-bubble-sent-border);
+}
+
+/* Typing indicator dots */
+@keyframes chatTypingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.chat-typing-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--chat-accent);
+  display: inline-block;
+  animation: chatTypingBounce 1.2s infinite ease-in-out;
+}
+
+.chat-typing-dot:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.chat-typing-dot:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes chatRecordPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.88); }
+}
+
+.chat-record-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--chat-danger);
+  animation: chatRecordPulse 1.1s infinite ease-in-out;
+}
+
+/* Subtle custom scrollbar inside chat canvas */
+.chat-canvas-bg::-webkit-scrollbar {
+  width: 5px;
+}
+
+.chat-canvas-bg::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--chat-line) 90%, transparent);
+  border-radius: 999px;
+}
+
+/* Scroll-to-bottom floating button */
+.chat-scroll-fab {
+  background-color: color-mix(in srgb, var(--chat-header) 94%, transparent);
+  border: 1px solid var(--chat-line);
+  color: var(--chat-fg);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--chat-canvas) 68%, transparent);
+}
+
+.chat-scroll-fab:hover {
+  border-color: var(--chat-accent);
+  color: var(--chat-accent);
+}

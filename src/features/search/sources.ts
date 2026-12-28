@@ -133,6 +133,15 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'push_subscriptions', reason: 'Owner-only Web Push endpoints and keys, never indexed.' },
   { table: 'notification_preferences', reason: 'Owner-only notification toggles and quiet hours, never indexed.' },
   { table: 'push_log', reason: 'Owner-only delivery metadata log, never indexed.' },
+  { table: 'messages', reason: 'Disappearing E2EE chat ciphertext, never indexed or embedded.' },
+  { table: 'message_reactions', reason: 'Disappearing chat reactions, never indexed or embedded.' },
+  { table: 'attachments', reason: 'Disappearing encrypted chat attachment metadata, never indexed or embedded.' },
+  { table: 'calls', reason: 'Disappearing call log metadata, never indexed or embedded.' },
+  { table: 'game_sessions', reason: 'Shared games state metadata, excluded from archive search.' },
+  { table: 'game_moves', reason: 'Append-only games move log, excluded from archive search.' },
+  { table: 'game_secrets', reason: 'Strictly server-only hidden game state, never exposed or indexed.' },
+  { table: 'sealed_daily_answers', reason: 'Mutual-reveal daily prompt answers: withheld until both submit and excluded from search.' },
+  { table: 'couple_doodles', reason: 'Vector stroke JSON for Shared Doodle Canvas, excluded from text search.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

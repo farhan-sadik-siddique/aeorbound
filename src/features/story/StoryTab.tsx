@@ -49,10 +49,10 @@ export function StoryTab({
   ];
 
   return (
-    <div className="space-y-5 pb-8">
-      <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">{t('story.title')}</h2>
-        <p className="text-xs text-muted">
+    <div className="space-y-4 sm:space-y-5 pb-8">
+      <div className="space-y-0.5">
+        <h2 className="font-display text-3xl font-semibold text-fg break-words">{t('story.title')}</h2>
+        <p className="text-xs text-muted break-words">
           {t('story.subtitle')}
         </p>
       </div>

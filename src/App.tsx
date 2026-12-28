@@ -11,7 +11,7 @@ import {
   selectAdaptiveCard,
   type TargetRetentionOption,
 } from './features/insights/liveAdapters';
-import { CONVERSATION_CARDS } from './data/cards';
+import type { ConversationCard } from './data/cards';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
 import {
@@ -27,15 +27,18 @@ import { ScreenFallback } from './app/ScreenFallback';
 import { SignalTakeoverOverlay } from './app/SignalTakeoverOverlay';
 import { useRealtimeSignals } from './app/useRealtimeSignals';
 import { useWorkspaceSession } from './app/useWorkspaceSession';
+import { useCoupleCalls } from './features/calls/useCoupleCalls';
 import { WorkspaceShell, type TabKey } from './app/WorkspaceShell';
 
-const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
 const LazyDiagnosticsScreen = lazy(() =>
   import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
 );
 const LazyDemoScreen = lazy(() => import('./features/demo/DemoScreen'));
 const LazyEvaluationScreen = lazy(() => import('./features/evaluation/EvaluationScreen'));
+const LazyCallOverlay = lazy(() =>
+  import('./features/calls/CallOverlay').then((m) => ({ default: m.CallOverlay }))
+);
 
 export default function App() {
   const [hash, setHash] = useState<string>(() =>
@@ -149,6 +152,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [showLibrary, setShowLibrary] = useState(false);
   const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [showGames, setShowGames] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
   );
@@ -170,6 +175,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     onSignedOutReset: () => {
       setShowLibrary(false);
       setLibraryGuideId(null);
+      setShowChat(false);
+      setShowGames(false);
     },
     confirmUnsyncedSignOut: (count) =>
       window.confirm(t('app.signOutUnsyncedConfirm', { count })),
@@ -189,6 +196,11 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     session.addSpark
   );
 
+  const calls = useCoupleCalls({
+    coupleId: session.coupleId,
+    userId,
+  });
+
   const liveForecastRange = useMemo(
     () =>
       me
@@ -204,10 +216,13 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const cardBothConsent = session.myConsent.card_picker && session.partnerConsent.card_picker;
   const pickCardAdapter = useMemo(
     () =>
-      (pool: ReadonlyArray<(typeof CONVERSATION_CARDS)[number]>) =>
+      (
+        pool: ReadonlyArray<ConversationCard>,
+        allCardsById?: ReadonlyMap<string, ConversationCard>
+      ) =>
         selectAdaptiveCard(
           pool,
-          ALL_CARDS_BY_ID,
+          allCardsById ?? new Map(pool.map((card) => [card.id, card])),
           session.insightEvents,
           todayIso,
           cardBothConsent,
@@ -268,6 +283,8 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
 
   function handleOpenGuide(guideId: string | null = null) {
     setShowSearch(false);
+    setShowChat(false);
+    setShowGames(false);
     setShowInsights(false);
     setLibraryGuideId(guideId);
     setShowLibrary(true);
@@ -310,6 +327,12 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       }}
       showSearch={showSearch}
       onChangeShowSearch={setShowSearch}
+      showChat={showChat}
+      onChangeShowChat={setShowChat}
+      showGames={showGames}
+      onChangeShowGames={setShowGames}
+      onStartCall={(kind) => void calls.startCall(kind)}
+      callLogVersion={calls.callLogVersion}
       onLeaveSpace={() => void session.handleLeaveSpace()}
       onSignOut={() => void session.handleSignOut()}
       librarySlot={
@@ -348,6 +371,25 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
           careTips={takeoverCareTips}
           onDismiss={dismissTakeover}
         />
+      )}
+      {calls.callState.phase !== 'idle' && (
+        <Suspense fallback={null}>
+          <LazyCallOverlay
+            partnerName={partner.display_name}
+            callState={calls.callState}
+            localStream={calls.localStream}
+            remoteStream={calls.remoteStream}
+            muted={calls.muted}
+            cameraOff={calls.cameraOff}
+            onAccept={() => void calls.acceptCall()}
+            onDecline={() => void calls.declineCall()}
+            onHangUp={() => void calls.hangUp()}
+            onToggleMute={calls.toggleMute}
+            onToggleCamera={calls.toggleCamera}
+            onSwitchCamera={() => void calls.switchCamera()}
+            onDismiss={calls.dismissSummary}
+          />
+        </Suspense>
       )}
     </WorkspaceShell>
   );

@@ -6,6 +6,8 @@ export interface NotificationPrefs {
   letter_unlock_enabled: boolean;
   daily_answer_enabled: boolean;
   repair_revisit_enabled: boolean;
+  message_enabled: boolean;
+  call_enabled: boolean;
   quiet_start: string | null;
   quiet_end: string | null;
   show_details: boolean;
@@ -16,6 +18,8 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   letter_unlock_enabled: true,
   daily_answer_enabled: false,
   repair_revisit_enabled: false,
+  message_enabled: true,
+  call_enabled: true,
   quiet_start: null,
   quiet_end: null,
   show_details: false,
@@ -139,7 +143,7 @@ export async function fetchNotificationPreferences(userId: string): Promise<Noti
   const { data, error } = await supabase
     .from('notification_preferences')
     .select(
-      'signal_enabled, letter_unlock_enabled, daily_answer_enabled, repair_revisit_enabled, quiet_start, quiet_end, show_details'
+      'signal_enabled, letter_unlock_enabled, daily_answer_enabled, repair_revisit_enabled, message_enabled, call_enabled, quiet_start, quiet_end, show_details'
     )
     .eq('user_id', userId)
     .maybeSingle();
@@ -152,6 +156,8 @@ export async function fetchNotificationPreferences(userId: string): Promise<Noti
     letter_unlock_enabled: Boolean(data.letter_unlock_enabled),
     daily_answer_enabled: Boolean(data.daily_answer_enabled),
     repair_revisit_enabled: Boolean(data.repair_revisit_enabled),
+    message_enabled: data.message_enabled ?? true,
+    call_enabled: data.call_enabled ?? true,
     quiet_start: data.quiet_start ? data.quiet_start.slice(0, 5) : null,
     quiet_end: data.quiet_end ? data.quiet_end.slice(0, 5) : null,
     show_details: Boolean(data.show_details),
@@ -169,6 +175,8 @@ export async function saveNotificationPreferences(
       letter_unlock_enabled: prefs.letter_unlock_enabled,
       daily_answer_enabled: prefs.daily_answer_enabled,
       repair_revisit_enabled: prefs.repair_revisit_enabled,
+      message_enabled: prefs.message_enabled,
+      call_enabled: prefs.call_enabled,
       quiet_start: prefs.quiet_start || null,
       quiet_end: prefs.quiet_end || null,
       show_details: prefs.show_details,
@@ -177,4 +185,36 @@ export async function saveNotificationPreferences(
     { onConflict: 'user_id' }
   );
   return { error: error?.message ?? null };
+}
+
+/**
+ * Triggers the JWT-verified chat-push Edge Function with strictly { message_id }.
+ * Zero plaintext, filenames, or recipient IDs ever leave the client.
+ * Never throws so a push hiccup cannot block message sending.
+ */
+export async function triggerChatMessagePush(messageId: string): Promise<void> {
+  try {
+    await supabase.functions.invoke('chat-push', {
+      method: 'POST',
+      body: { message_id: messageId },
+    });
+  } catch {
+    // Best-effort notification trigger.
+  }
+}
+
+/**
+ * Triggers the JWT-verified call-push Edge Function with strictly { call_id }.
+ * Server enforces caller ownership, ringing/unexpired state, and deduplication.
+ * Never throws so a push hiccup cannot block WebRTC call setup.
+ */
+export async function triggerIncomingCallPush(callId: string): Promise<void> {
+  try {
+    await supabase.functions.invoke('call-push', {
+      method: 'POST',
+      body: { call_id: callId },
+    });
+  } catch {
+    // Best-effort notification trigger.
+  }
 }

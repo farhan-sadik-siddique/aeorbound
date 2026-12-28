@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   BookOpen,
   Compass,
+  Disc3,
   Plus,
   Check,
   Trash2,
@@ -13,6 +14,14 @@ import { DEFAULT_WHEEL_OPTIONS } from '../../data/prompts';
 import { Tabs } from '../../ui';
 import { CardsView } from './CardsView';
 import { AccordView } from './AccordView';
+
+const LazyDateSpinnerModal = lazy(() =>
+  import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
+);
+
+const LazyDoodleCanvasView = lazy(() =>
+  import('./DoodleCanvasView').then((m) => ({ default: m.DoodleCanvasView }))
+);
 import { AttunementView } from './AttunementView';
 import { HorizonsView } from './HorizonsView';
 import {
@@ -38,7 +47,10 @@ interface PlayTabProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
-  pickCard?: (pool: ReadonlyArray<ConversationCard>) => {
+  pickCard?: (
+    pool: ReadonlyArray<ConversationCard>,
+    allCardsById?: ReadonlyMap<string, ConversationCard>
+  ) => {
     card: ConversationCard;
     policy: 'thompson_v1' | 'random';
     reasons: string[];
@@ -57,6 +69,7 @@ type TogetherSubTab =
   | 'accord'
   | 'attunement'
   | 'horizons'
+  | 'doodle'
   | 'reasons'
   | 'promises'
   | 'compass';
@@ -83,6 +96,7 @@ export function PlayTab({
     { key: 'accord', label: t('together.tab.accord') },
     { key: 'attunement', label: t('together.tab.attunement') },
     { key: 'horizons', label: t('together.tab.horizons') },
+    { key: 'doodle', label: t('together.tab.doodle') },
     { key: 'reasons', label: t('together.reasons') },
     { key: 'promises', label: t('together.promises') },
     { key: 'compass', label: t('together.compass') },
@@ -108,6 +122,7 @@ export function PlayTab({
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [spinnerOpen, setSpinnerOpen] = useState(false);
 
   useEffect(() => {
     void loadPlayData();
@@ -340,12 +355,22 @@ export function PlayTab({
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">{t('together.title')}</h2>
-        <p className="text-xs text-muted">
-          Notes, promises, and simple ways to decide together.
-        </p>
+    <div className="space-y-4 sm:space-y-5 pb-8">
+      <div className="flex flex-wrap items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h2 className="font-display text-3xl font-semibold text-fg break-words">{t('together.title')}</h2>
+          <p className="text-xs text-muted break-words">
+            Notes, promises, and simple ways to decide together.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSpinnerOpen(true)}
+          className="min-h-[42px] px-3 py-2 rounded-xl btn-secondary text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
+          <Disc3 className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+          <span className="break-words">{t('together.openDateSpinner')}</span>
+        </button>
       </div>
 
       {/* Sub-navigation */}
@@ -381,6 +406,13 @@ export function PlayTab({
       {/* 0d. HORIZONS */}
       {subTab === 'horizons' && (
         <HorizonsView coupleId={coupleId} todayIso={todayIso} me={me} />
+      )}
+
+      {/* 0e. DOODLE */}
+      {subTab === 'doodle' && (
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDoodleCanvasView coupleId={coupleId} me={me} partner={partner} />
+        </Suspense>
       )}
 
       {/* 1. REASONS */}
@@ -498,10 +530,15 @@ export function PlayTab({
 
             <div className="space-y-2.5">
               {visiblePromises.length === 0 ? (
-                <div className="surface-card rounded-2xl p-6 text-center text-xs text-muted">
-                  {promiseTab === 'active'
-                    ? 'No active promises right now.'
-                    : 'No redeemed promises yet.'}
+                <div className="surface-card border-dashed rounded-2xl px-5 py-7 text-center text-xs text-muted space-y-2">
+                  <div className="mx-auto w-11 h-11 rounded-full bg-raised border border-line flex items-center justify-center text-accent">
+                    <Check className="w-5 h-5" />
+                  </div>
+                  <p className="break-words">
+                    {promiseTab === 'active'
+                      ? 'No active promises right now.'
+                      : 'No redeemed promises yet.'}
+                  </p>
                 </div>
               ) : (
                 visiblePromises.map((c) => {
@@ -522,23 +559,23 @@ export function PlayTab({
                   return (
                     <div
                       key={c.id}
-                      className={`rounded-2xl p-4 border flex items-center justify-between gap-3 ${
+                      className={`rounded-2xl p-3.5 sm:p-4 border flex flex-wrap items-center justify-between gap-3 ${
                         redeemed
                           ? 'bg-surface border-line opacity-80'
                           : 'surface-card border-accent'
                       }`}
                     >
-                      <div className="min-w-0 space-y-0.5">
-                        <p className="text-xs text-accent">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="text-xs font-medium text-accent">
                           {isMine
                             ? 'From you'
                             : `From ${partner?.display_name || 'your partner'}`}
                         </p>
-                        <p className="font-display text-xl text-fg font-semibold">
+                        <p className="font-display text-lg sm:text-xl text-fg font-semibold break-words">
                           {c.title}
                         </p>
                         {c.description && (
-                          <p className="text-xs text-muted">{c.description}</p>
+                          <p className="text-xs text-muted break-words">{c.description}</p>
                         )}
                         <p className="text-xs text-muted tabular-nums">
                           {redeemed && redeemedDate
@@ -560,7 +597,7 @@ export function PlayTab({
                           Redeem
                         </button>
                       ) : (
-                        <span className="text-xs text-muted shrink-0">Open</span>
+                        <span className="text-[11px] px-2.5 py-1 rounded-full bg-raised border border-line text-muted shrink-0">Open</span>
                       )}
                     </div>
                   );
@@ -574,33 +611,43 @@ export function PlayTab({
       {/* 3. COMPASS */}
       {subTab === 'compass' && (
         <div className="space-y-4">
-          <div className="surface-card rounded-2xl p-6 flex flex-col items-center">
+          <div className="surface-card rounded-2xl p-4 sm:p-6 flex flex-col items-center">
             {/* Pointer */}
             <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[16px] border-t-accent mb-1" />
             {renderCompassSvg()}
 
-            <button
-              type="button"
-              onClick={handlePick}
-              disabled={spinning}
-              className="mt-5 min-h-[44px] btn-primary px-8 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <Compass className="w-4 h-4" />
-              {spinning ? 'Picking...' : t('together.pickOne')}
-            </button>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handlePick}
+                disabled={spinning}
+                className="min-h-[44px] btn-primary px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Compass className="w-4 h-4" />
+                {spinning ? 'Picking...' : t('together.pickOne')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSpinnerOpen(true)}
+                className="min-h-[44px] btn-secondary px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Disc3 className="w-4 h-4 text-accent" />
+                <span>{t('together.openDateSpinner')}</span>
+              </button>
+            </div>
 
             {winner && (
               <div className="mt-4 rounded-xl bg-raised border border-accent px-5 py-3 text-center animate-fade-in">
                 <p className="text-xs text-accent">
                   Selected option
                 </p>
-                <p className="font-display text-2xl text-fg font-semibold">{winner}</p>
+                <p className="font-display text-2xl text-fg font-semibold break-words">{winner}</p>
               </div>
             )}
           </div>
 
           <div className="surface-card rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-accent">
+            <p className="text-xs font-medium text-accent">
               Customize options
             </p>
             <form onSubmit={handleAddCompassOption} className="flex gap-2">
@@ -636,7 +683,7 @@ export function PlayTab({
                     type="button"
                     onClick={() => void handleDeleteCompassOption(opt.id)}
                     aria-label={`Remove ${opt.label}`}
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-muted hover:text-fg cursor-pointer tactile-press"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -646,7 +693,7 @@ export function PlayTab({
           </div>
 
           <div className="surface-card rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-accent">Recent picks</p>
+            <p className="text-xs font-medium text-accent">Recent picks</p>
             {compassHistory.length === 0 ? (
               <p className="text-xs text-muted">No Compass picks recorded yet.</p>
             ) : (
@@ -654,9 +701,9 @@ export function PlayTab({
                 {compassHistory.slice(0, 15).map((entry) => (
                   <li
                     key={entry.id}
-                    className="rounded-xl bg-raised border border-line px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    className="surface-raised rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="text-fg font-medium capitalize">
+                    <span className="text-fg font-medium capitalize break-words">
                       {resolveCompassDisplayLabel(entry.chosen_id, activeLabels)}
                     </span>
                     <span className="text-muted tabular-nums shrink-0">
@@ -668,6 +715,12 @@ export function PlayTab({
             )}
           </div>
         </div>
+      )}
+
+      {spinnerOpen && (
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDateSpinnerModal onClose={() => setSpinnerOpen(false)} initialPack="dinner" />
+        </Suspense>
       )}
     </div>
   );

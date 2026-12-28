@@ -61,20 +61,20 @@ export function CycleStatusBanner({
   }
 
   return (
-    <div className="surface-card rounded-2xl p-5">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <p className="text-xs text-accent">
+    <div className="surface-card rounded-2xl p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-xs font-medium text-accent">
             Current rhythm
           </p>
           {status ? (
             <>
-              <h3 className="font-display text-3xl text-fg font-semibold mt-0.5">
+              <h3 className="font-display text-2xl sm:text-3xl text-fg font-semibold break-words">
                 {isIrregular
                   ? `Day ${status.cycleDay}`
                   : DEFAULT_PHASE_PLAYBOOKS[status.activePhase].label}
               </h3>
-              <p className="text-xs text-muted mt-0.5 tabular-nums">
+              <p className="text-xs text-muted mt-0.5 tabular-nums break-words">
                 {isIrregular
                   ? 'Irregular-cycle mode on: relying on logged signals instead of fixed dates.'
                   : `Cycle day ${status.cycleDay} · Rolling average ${status.avgLength} days${
@@ -85,7 +85,7 @@ export function CycleStatusBanner({
               </p>
             </>
           ) : (
-            <p className="text-sm text-muted mt-1">
+            <p className="text-sm text-muted mt-1 break-words">
               Log a period start date to start adaptive 4-phase tracking.
             </p>
           )}

@@ -15,6 +15,8 @@ const ALL_KINDS: ReadonlyArray<PushNotificationKind> = [
   'letter_unlock',
   'daily_answer',
   'repair_revisit',
+  'message',
+  'call',
 ];
 
 describe('Web Push payload privacy and client helpers', () => {
@@ -25,7 +27,7 @@ describe('Web Push payload privacy and client helpers', () => {
       expect(payload.body).toBe(DEFAULT_PRIVATE_PUSH_BODY);
       expect(payload.tag).toBe(kind);
       expect(() =>
-        assertNoPrivateContentInPayload(payload, ['Mina', 'secret letter', 'strained talk'])
+        assertNoPrivateContentInPayload(payload, ['Mina', 'secret letter', 'strained talk', 'photo.webp'])
       ).not.toThrow();
     }
   });
@@ -36,9 +38,11 @@ describe('Web Push payload privacy and client helpers', () => {
       expect(payload.title).toBe('Aeorbound');
       expect(payload.body.length).toBeGreaterThan(5);
       expect(() =>
-        assertNoPrivateContentInPayload(payload, ['Mina', 'Tariq', 'private note', 'repair note'])
+        assertNoPrivateContentInPayload(payload, ['Mina', 'Tariq', 'private note', 'repair note', 'secret.png'])
       ).not.toThrow();
     }
+    expect(buildPushPayload('message', true).body).toBe('New message');
+    expect(buildPushPayload('call', true).body).toBe('Incoming call');
   });
 
   it('validates HTTPS push endpoints and prunes only 404 or 410 responses', () => {

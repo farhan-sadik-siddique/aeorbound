@@ -103,6 +103,78 @@ const STAGES = [
       'supabase/tests/v2_8_push_test.sql',
     ],
   },
+  {
+    name: 'v3_0_stage1',
+    applyFiles: [
+      'supabase/v3_0_stage1_rls_hardening.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_0_stage1_isolation_test.sql',
+    ],
+  },
+  {
+    name: 'v3_1_stage2',
+    applyFiles: [
+      'supabase/v3_1_stage2_chat.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_1_stage2_chat_test.sql',
+    ],
+  },
+  {
+    name: 'v3_2_stage3',
+    applyFiles: [
+      'supabase/v3_2_stage3_media_push.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_2_stage3_media_push_test.sql',
+    ],
+  },
+  {
+    name: 'v3_3_stage4',
+    applyFiles: [
+      'supabase/v3_3_stage4_calls.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_3_stage4_calls_test.sql',
+    ],
+  },
+  {
+    name: 'v3_4_stage5',
+    applyFiles: [
+      'supabase/v3_4_stage5_games.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_4_stage5_games_test.sql',
+    ],
+  },
+  {
+    name: 'v3_5_stage6',
+    applyFiles: [
+      'supabase/v3_5_stage6_ransom_ludo.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_5_stage6_ransom_ludo_test.sql',
+    ],
+  },
+  {
+    name: 'v3_6_stage7',
+    applyFiles: [
+      'supabase/v3_6_stage7_empire.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_6_stage7_empire_test.sql',
+    ],
+  },
+  {
+    name: 'v3_7_stage8',
+    applyFiles: [
+      'supabase/v3_7_stage8_couple_extras.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_7_stage8_couple_extras_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

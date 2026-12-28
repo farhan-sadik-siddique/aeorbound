@@ -37,16 +37,25 @@ export function OnThisDayCard({ todayIso }: OnThisDayCardProps) {
   if (items.length === 0) return null;
 
   return (
-    <Card className="space-y-2.5 border-line">
-      <p className="text-xs text-accent flex items-center gap-1.5">
-        <Calendar className="w-3.5 h-3.5" /> On this day
+    <Card className="space-y-3 border-line p-4 sm:p-5">
+      <p className="text-xs font-medium text-accent flex items-center gap-1.5">
+        <Calendar className="w-3.5 h-3.5 shrink-0" /> On this day
       </p>
       <ul className="space-y-2">
         {items.map((item) => (
-          <li key={`${item.kind}-${item.ref_id}`} className="text-xs">
-            <span className="text-muted tabular-nums">{item.item_date.slice(0, 4)}</span>
-            <span className="text-muted"> · {KIND_LABELS[item.kind] ?? item.kind} · </span>
-            <span className="text-fg font-medium">{item.title}</span>
+          <li
+            key={`${item.kind}-${item.ref_id}`}
+            className="surface-raised rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-fg font-medium break-words">{item.title}</p>
+              <p className="text-[11px] text-muted break-words">
+                {KIND_LABELS[item.kind] ?? item.kind}
+              </p>
+            </div>
+            <span className="text-[11px] text-accent tabular-nums px-2 py-0.5 rounded-full bg-surface border border-line shrink-0">
+              {item.item_date.slice(0, 4)}
+            </span>
           </li>
         ))}
       </ul>

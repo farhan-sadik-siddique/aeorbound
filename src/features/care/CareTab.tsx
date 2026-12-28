@@ -140,17 +140,17 @@ export function CareTab({
   }
 
   return (
-    <div className="space-y-5 pb-8">
-      <div>
-        <h2 className="font-display text-3xl font-semibold text-fg">{t('care.title')}</h2>
-        <p className="text-xs text-muted">
+    <div className="space-y-4 sm:space-y-5 pb-8">
+      <div className="space-y-0.5">
+        <h2 className="font-display text-3xl font-semibold text-fg break-words">{t('care.title')}</h2>
+        <p className="text-xs text-muted break-words">
           Tracking rhythms, symptoms, and practical care notes.
         </p>
         {onOpenGuide && (
           <button
             type="button"
             onClick={() => onOpenGuide('menstrual-cycle')}
-            className="mt-1 min-h-[44px] text-xs text-accent hover:underline cursor-pointer"
+            className="mt-1 min-h-[44px] text-xs text-accent hover:underline cursor-pointer tactile-press"
           >
             {t('care.readCycleGuides')}
           </button>

@@ -1,7 +1,9 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@4.0.0';
 import {
+  constantTimeEquals,
   dispatchToSubscriptions,
+  isPushPrefEnabled,
   isValidPushKind,
   type DispatchSubscription,
 } from '../_shared/payload.ts';
@@ -11,22 +13,6 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
     status,
     headers: { 'content-type': 'application/json' },
   });
-}
-
-function isPrefEnabled(
-  kind: 'signal' | 'letter_unlock' | 'daily_answer' | 'repair_revisit',
-  prefs: Record<string, unknown> | null
-): boolean {
-  if (!prefs) {
-    return kind === 'signal' || kind === 'letter_unlock';
-  }
-  const map = {
-    signal: 'signal_enabled',
-    letter_unlock: 'letter_unlock_enabled',
-    daily_answer: 'daily_answer_enabled',
-    repair_revisit: 'repair_revisit_enabled',
-  } as const;
-  return Boolean(prefs[map[kind]]);
 }
 
 Deno.serve(async (req: Request) => {
@@ -44,7 +30,7 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: 'Server configuration missing' }, 500);
   }
-  if (authHeader !== `Bearer ${serviceRoleKey}`) {
+  if (!(await constantTimeEquals(authHeader, `Bearer ${serviceRoleKey}`))) {
     return jsonResponse({ error: 'Unauthorized' }, 401);
   }
   if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
@@ -69,12 +55,12 @@ Deno.serve(async (req: Request) => {
   const { data: prefs } = await adminClient
     .from('notification_preferences')
     .select(
-      'signal_enabled, letter_unlock_enabled, daily_answer_enabled, repair_revisit_enabled, show_details'
+      'signal_enabled, letter_unlock_enabled, daily_answer_enabled, repair_revisit_enabled, message_enabled, call_enabled, show_details'
     )
     .eq('user_id', recipientUserId)
     .maybeSingle();
 
-  if (!isPrefEnabled(kind, (prefs as Record<string, unknown> | null) ?? null)) {
+  if (!isPushPrefEnabled(kind, (prefs as Record<string, unknown> | null) ?? null)) {
     await adminClient.from('push_log').insert({
       user_id: recipientUserId,
       kind,

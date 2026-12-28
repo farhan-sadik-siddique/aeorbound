@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   Battery,
@@ -45,6 +45,10 @@ import type {
   Profile,
   SparkEvent,
 } from '../../types';
+
+const LazySealedDailyQuestionCard = lazy(() =>
+  import('./SealedDailyQuestionCard').then((m) => ({ default: m.SealedDailyQuestionCard }))
+);
 
 interface HomeTabProps {
   coupleId: string;
@@ -274,59 +278,59 @@ export function HomeTab({
   const partnerSubmitted = answers.find((a) => a.author_id !== me.id);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4 sm:space-y-5 pb-8">
       {/* 1. DAYS OF US */}
-      <section className="surface-card rounded-2xl p-6 text-center relative overflow-hidden">
+      <section className="surface-card rounded-2xl p-4 sm:p-6 text-center relative overflow-hidden">
         <button
           type="button"
           onClick={() => setEditingDates((v) => !v)}
-          className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line hover:border-accent flex items-center justify-center text-accent cursor-pointer"
+          className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line hover:border-accent flex items-center justify-center text-accent cursor-pointer tactile-press"
           title="Edit our dates"
           aria-label="Edit our dates"
         >
           <Edit3 className="w-4 h-4" />
         </button>
 
-        <p className="text-xs uppercase tracking-[0.22em] text-muted mb-3">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-muted mb-3 px-10 break-words">
           {displayCoupleTitle(settings?.couple_title)}
         </p>
 
-        <div className="flex flex-col items-center justify-center mb-3">
+        <div className="flex flex-col items-center justify-center mb-3.5">
           <div className="w-12 h-12 rounded-full emblem-ring flex items-center justify-center mb-3">
             <AeorboundEmblem className="w-7 h-7" />
           </div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-accent mb-2">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-accent mb-2.5">
             {t('home.daysOfUs')}
           </p>
           {elapsed ? (
-            <div role="timer" aria-live="off" className="space-y-2">
-              <div className="flex items-baseline justify-center gap-4 tabular-nums">
-                <div className="text-center">
-                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+            <div role="timer" aria-live="off" className="w-full space-y-2.5">
+              <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto tabular-nums">
+                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
+                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
                     {elapsed.years}
                   </span>
-                  <span className="block text-[11px] text-muted mt-1">
+                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
                     {elapsed.years === 1 ? 'year' : 'years'}
                   </span>
                 </div>
-                <div className="text-center">
-                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
+                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
                     {elapsed.months}
                   </span>
-                  <span className="block text-[11px] text-muted mt-1">
+                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
                     {elapsed.months === 1 ? 'month' : 'months'}
                   </span>
                 </div>
-                <div className="text-center">
-                  <span className="font-display text-4xl sm:text-5xl font-semibold text-fg leading-none">
+                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
+                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
                     {elapsed.days}
                   </span>
-                  <span className="block text-[11px] text-muted mt-1">
+                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
                     {elapsed.days === 1 ? 'day' : 'days'}
                   </span>
                 </div>
               </div>
-              <p className="text-sm text-muted tabular-nums">
+              <p className="text-xs text-muted tabular-nums">
                 {padTwo(elapsed.hours)}h {padTwo(elapsed.minutes)}m {padTwo(elapsed.seconds)}s
               </p>
             </div>
@@ -334,14 +338,14 @@ export function HomeTab({
             <button
               type="button"
               onClick={() => setEditingDates(true)}
-              className="min-h-[44px] text-xs text-accent underline underline-offset-4 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl btn-secondary text-xs text-accent cursor-pointer"
             >
               Set anniversary date
             </button>
           )}
         </div>
 
-        <p className="font-display text-xl text-fg">
+        <p className="font-display text-xl text-fg break-words">
           {me.display_name} <span className="text-accent mx-1">&amp;</span>{' '}
           {partner ? partner.display_name : 'Waiting for your partner'}
         </p>
@@ -401,13 +405,13 @@ export function HomeTab({
       </section>
 
       {/* 2. SIGNALS */}
-      <section className="surface-card rounded-2xl p-5">
+      <section className="surface-card rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3.5">
           <div>
             <h2 className="font-display text-2xl font-semibold text-fg flex items-center gap-2">
-              <Radio className="w-5 h-5 text-accent" /> {t('home.signals')}
+              <Radio className="w-5 h-5 text-accent shrink-0" /> {t('home.signals')}
             </h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted mt-0.5 break-words">
               Tap one. If {partner?.display_name || 'your partner'} has Aeorbound open, it appears right away.
             </p>
           </div>
@@ -419,18 +423,18 @@ export function HomeTab({
               key={preset.key}
               type="button"
               onClick={() => setSelectedSignal(preset)}
-              className={`min-h-[44px] text-left rounded-xl p-3.5 border ${preset.accent} hover:border-accent transition duration-[var(--duration-fast)] ease-slow cursor-pointer`}
+              className={`min-h-[44px] text-left rounded-xl p-3 sm:p-3.5 border ${preset.accent} hover:border-accent tactile-press cursor-pointer`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <SignalIcon name={preset.icon} className="w-5 h-5 text-accent" />
+              <div className="flex items-center justify-between gap-1.5 mb-2">
+                <SignalIcon name={preset.icon} className="w-5 h-5 text-accent shrink-0" />
                 {preset.showCareManual && (
                   <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface border border-line text-accent">
                     Care notes
                   </span>
                 )}
               </div>
-              <p className="text-sm font-semibold text-fg">{preset.title}</p>
-              <p className="text-xs text-muted line-clamp-2 mt-0.5">
+              <p className="text-sm font-semibold text-fg break-words">{preset.title}</p>
+              <p className="text-xs text-muted line-clamp-2 mt-0.5 break-words">
                 {preset.subtitle}
               </p>
             </button>
@@ -448,7 +452,7 @@ export function HomeTab({
                 type="button"
                 onClick={() => setSelectedSignal(null)}
                 aria-label="Close"
-                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-muted hover:text-fg cursor-pointer"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl text-muted hover:text-fg cursor-pointer tactile-press"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -486,15 +490,15 @@ export function HomeTab({
               return (
                 <div
                   key={sp.id}
-                  className="flex items-start justify-between gap-2 text-xs bg-raised border border-line rounded-xl px-3 py-2"
+                  className="flex items-start justify-between gap-2 text-xs surface-raised rounded-xl px-3 py-2"
                 >
                   <div className="min-w-0">
                     <span className="font-semibold text-accent">
                       {isMine ? 'You' : partner?.display_name || 'Partner'}:
                     </span>{' '}
-                    <span className="text-fg">{sp.title}</span>
+                    <span className="text-fg break-words">{sp.title}</span>
                     {sp.message && (
-                      <p className="text-muted italic mt-0.5">&ldquo;{sp.message}&rdquo;</p>
+                      <p className="text-muted italic mt-0.5 break-words">&ldquo;{sp.message}&rdquo;</p>
                     )}
                   </div>
                   <span className="text-[11px] text-muted shrink-0 tabular-nums">
@@ -512,25 +516,25 @@ export function HomeTab({
       </section>
 
       {/* 3. TONIGHT'S QUESTION */}
-      <section className="surface-card rounded-2xl p-5">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-xs text-accent">
+      <section className="surface-card rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <p className="text-xs font-medium text-accent">
             Tonight&apos;s Question
           </p>
-          <span className="text-xs flex items-center gap-1 text-muted">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-raised border border-line flex items-center gap-1 text-muted">
             {mySubmitted && partnerSubmitted ? (
               <>
-                <Unlock className="w-3.5 h-3.5 text-accent" /> Revealed
+                <Unlock className="w-3 h-3 text-accent" /> Revealed
               </>
             ) : (
               <>
-                <Lock className="w-3.5 h-3.5 text-accent" /> Blind reveal
+                <Lock className="w-3 h-3 text-accent" /> Blind reveal
               </>
             )}
           </span>
         </div>
 
-        <p className="font-display text-2xl leading-snug text-fg mb-4">
+        <p className="font-display text-xl sm:text-2xl leading-snug text-fg mb-4 break-words">
           &ldquo;{todayPrompt}&rdquo;
         </p>
 
@@ -594,6 +598,15 @@ export function HomeTab({
           </div>
         )}
       </section>
+
+      <Suspense fallback={<p className="text-xs text-muted px-1">{t('home.sealedDailyLoading')}</p>}>
+        <LazySealedDailyQuestionCard
+          coupleId={coupleId}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
+      </Suspense>
 
       {/* 4. PULSE */}
       <section className="surface-card rounded-2xl p-4 sm:p-5">

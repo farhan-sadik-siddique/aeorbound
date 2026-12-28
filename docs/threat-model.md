@@ -13,7 +13,7 @@ This document describes the security model for Aeorbound through Stage 2.6, incl
 | Public identity key | `public.user_keys.public_key` | Low | Exposed only to the paired partner via `public.get_partner_public_key()` |
 | Repair records | `public.repair_*` | High | Quarantined from events, search, analytics, ML, and JSON backup |
 | Blind-reveal submissions | `daily_answers`, `weekly_reflections`, `monthly_reviews`, `accord_votes`, `attunement_answers` | Medium-High | Hidden until both submit; post-reveal edit/delete locks where enforced in SQL |
-| Cycle and symptom logs | `public.cycle_events`, `public.symptom_logs` | High | Owner-only RLS; excluded from partner views and backups |
+| Cycle and symptom logs | `public.cycle_events`, `public.symptom_logs` | High | Couple-readable `SELECT` via `is_same_couple(owner_id)`, owner-only writes (isolated from 3rd accounts) |
 | Local device caches and outbox | IndexedDB (`aeorbound_offline_v1`, search index, local tone scores) | Medium-High | Ciphertext-only for encrypted items; wiped on sign-out and `SIGNED_OUT` |
 | Shared archive records | `timeline_entries`, `goodnight_notes`, `agreements`, `bucket_items`, `love_jar_notes`, `coupons`, `milestones`, `checkins` | Medium | Couple-only RLS; readable in plaintext by Supabase operators |
 

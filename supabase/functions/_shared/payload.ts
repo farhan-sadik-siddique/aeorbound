@@ -2,7 +2,9 @@ export type PushNotificationKind =
   | 'signal'
   | 'letter_unlock'
   | 'daily_answer'
-  | 'repair_revisit';
+  | 'repair_revisit'
+  | 'message'
+  | 'call';
 
 export interface PushLockScreenPayload {
   title: 'Aeorbound';
@@ -18,6 +20,17 @@ const GENERIC_DETAIL_BODY: Record<PushNotificationKind, string> = {
   letter_unlock: 'A letter is ready to open.',
   daily_answer: 'Your partner answered the question.',
   repair_revisit: 'A revisit day is here.',
+  message: 'New message',
+  call: 'Incoming call',
+};
+
+const PREF_COLUMN_BY_KIND: Record<PushNotificationKind, string> = {
+  signal: 'signal_enabled',
+  letter_unlock: 'letter_unlock_enabled',
+  daily_answer: 'daily_answer_enabled',
+  repair_revisit: 'repair_revisit_enabled',
+  message: 'message_enabled',
+  call: 'call_enabled',
 };
 
 export function isValidPushKind(value: unknown): value is PushNotificationKind {
@@ -25,8 +38,29 @@ export function isValidPushKind(value: unknown): value is PushNotificationKind {
     value === 'signal' ||
     value === 'letter_unlock' ||
     value === 'daily_answer' ||
-    value === 'repair_revisit'
+    value === 'repair_revisit' ||
+    value === 'message' ||
+    value === 'call'
   );
+}
+
+export function isPushPrefEnabled(
+  kind: PushNotificationKind,
+  prefs: Record<string, unknown> | null
+): boolean {
+  if (!prefs) {
+    return (
+      kind === 'signal' ||
+      kind === 'letter_unlock' ||
+      kind === 'message' ||
+      kind === 'call'
+    );
+  }
+  const value = prefs[PREF_COLUMN_BY_KIND[kind]];
+  if (value === undefined && (kind === 'message' || kind === 'call')) {
+    return true;
+  }
+  return Boolean(value);
 }
 
 export function isAllowedPushEndpoint(rawUrl: string): boolean {
@@ -43,8 +77,27 @@ export function shouldPrunePushStatus(httpStatus: number): boolean {
 }
 
 /**
+ * Constant-time string comparison using SHA-256 digests so neither content
+ * nor length leaks through comparison timing.
+ */
+export async function constantTimeEquals(a: string, b: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const [digestA, digestB] = await Promise.all([
+    globalThis.crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    globalThis.crypto.subtle.digest('SHA-256', encoder.encode(b)),
+  ]);
+  const bytesA = new Uint8Array(digestA);
+  const bytesB = new Uint8Array(digestB);
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i += 1) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
+}
+
+/**
  * Builds a strictly private lock-screen payload.
- * Never embeds partner names, message text, letter titles/bodies, or Repair text.
+ * Never embeds partner names, message text, filenames, letter titles/bodies, or Repair text.
  */
 export function buildPushPayload(
   kind: PushNotificationKind,

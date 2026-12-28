@@ -149,15 +149,19 @@
   background-color: var(--surface);
   background-image: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--fg) 4%, var(--surface)) 0%,
-    var(--surface) 44%
+    color-mix(in srgb, var(--fg) 4.5%, var(--surface)) 0%,
+    var(--surface) 48%
   );
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--line) 92%, var(--accent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--fg) 5%, transparent),
+    0 10px 24px -20px color-mix(in srgb, var(--page) 85%, transparent);
 }
 
 .surface-raised {
   background-color: var(--raised);
   border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--fg) 4%, transparent);
 }
 
 .emblem-ring {
@@ -168,18 +172,70 @@
     var(--raised) 60%
   );
   border: 1px solid var(--accent);
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.tactile-press {
+  transition: transform 140ms var(--motion-ease-slow),
+    border-color var(--duration-fast) var(--motion-ease-slow),
+    background-color var(--duration-fast) var(--motion-ease-slow);
+}
+
+.tactile-press:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.timeline-rail {
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.timeline-rail::before {
+  content: '';
+  position: absolute;
+  left: 0.375rem;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  width: 1.5px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 55%, var(--line)) 0%,
+    var(--line) 100%
+  );
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -1.125rem;
+  top: 1.25rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background-color: var(--raised);
+  border: 2px solid color-mix(in srgb, var(--accent) 65%, var(--line));
+}
+
+.timeline-dot-milestone {
+  background-color: var(--accent);
+  border-color: var(--page);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .btn-primary {
   background-color: var(--accent);
   color: var(--on-accent);
   border: 1px solid var(--accent);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--accent) 60%, transparent);
   transition: opacity var(--duration-fast) var(--motion-ease-slow),
-    transform var(--duration-fast) var(--motion-ease-slow);
+    transform 140ms var(--motion-ease-slow);
 }
 
 .btn-primary:hover:not(:disabled) {
   opacity: 0.92;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn-secondary {
@@ -187,11 +243,16 @@
   color: var(--fg);
   border: 1px solid var(--line);
   transition: border-color var(--duration-fast) var(--motion-ease-slow),
-    background-color var(--duration-fast) var(--motion-ease-slow);
+    background-color var(--duration-fast) var(--motion-ease-slow),
+    transform 140ms var(--motion-ease-slow);
 }
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 @keyframes signalPulse {
@@ -261,3 +322,272 @@
     );
   background-size: 5px 5px, 7px 7px;
 }
+
+/* Curated cozy dark-friendly chat theme tokens (scoped per .chat-theme-* subtree) */
+:root .chat-theme-midnight {
+  color-scheme: dark;
+  --chat-canvas: #0B0E14;
+  --chat-header: #12161F;
+  --chat-composer: #11151E;
+  --chat-bubble-recv: #181E29;
+  --chat-bubble-sent: #3A2F1C;
+  --chat-bubble-sent-border: #6A5430;
+  --chat-fg: #F1EBE1;
+  --chat-muted: #A8A298;
+  --chat-sent-meta: #DDD0B7;
+  --chat-accent: #D2AA67;
+  --chat-on-accent: #0B0E14;
+  --chat-line: #262C38;
+  --chat-pattern: #D2AA67;
+  --chat-danger: #E5898F;
+  --chat-online: #6BC99A;
+}
+
+:root .chat-theme-rose {
+  color-scheme: dark;
+  --chat-canvas: #140D11;
+  --chat-header: #1C1318;
+  --chat-composer: #1A1116;
+  --chat-bubble-recv: #241820;
+  --chat-bubble-sent: #47222F;
+  --chat-bubble-sent-border: #7A3B50;
+  --chat-fg: #F4EAEF;
+  --chat-muted: #B8A2AC;
+  --chat-sent-meta: #E4CCD5;
+  --chat-accent: #E495AD;
+  --chat-on-accent: #140D11;
+  --chat-line: #35252E;
+  --chat-pattern: #E495AD;
+  --chat-danger: #F08E98;
+  --chat-online: #72CFA4;
+}
+
+:root .chat-theme-emerald {
+  color-scheme: dark;
+  --chat-canvas: #0A1311;
+  --chat-header: #101D1A;
+  --chat-composer: #0E1A17;
+  --chat-bubble-recv: #162723;
+  --chat-bubble-sent: #1A4037;
+  --chat-bubble-sent-border: #2D6B5C;
+  --chat-fg: #E8F0ED;
+  --chat-muted: #9CB2AC;
+  --chat-sent-meta: #C2DFD6;
+  --chat-accent: #6CC7AE;
+  --chat-on-accent: #0A1311;
+  --chat-line: #233833;
+  --chat-pattern: #6CC7AE;
+  --chat-danger: #E89191;
+  --chat-online: #7AE0B5;
+}
+
+:root .chat-theme-ocean {
+  color-scheme: dark;
+  --chat-canvas: #0B1118;
+  --chat-header: #111A24;
+  --chat-composer: #0F1821;
+  --chat-bubble-recv: #172433;
+  --chat-bubble-sent: #1B3550;
+  --chat-bubble-sent-border: #315B82;
+  --chat-fg: #E8EFF6;
+  --chat-muted: #9DAFC0;
+  --chat-sent-meta: #C4D9EC;
+  --chat-accent: #7EB8E8;
+  --chat-on-accent: #0B1118;
+  --chat-line: #243446;
+  --chat-pattern: #7EB8E8;
+  --chat-danger: #EC9298;
+  --chat-online: #6ED4B3;
+}
+
+:root .chat-theme-plum {
+  color-scheme: dark;
+  --chat-canvas: #110D17;
+  --chat-header: #181322;
+  --chat-composer: #16111F;
+  --chat-bubble-recv: #211A2E;
+  --chat-bubble-sent: #382652;
+  --chat-bubble-sent-border: #60428A;
+  --chat-fg: #EFEAF6;
+  --chat-muted: #B0A5C2;
+  --chat-sent-meta: #D9CBEA;
+  --chat-accent: #C4A2F0;
+  --chat-on-accent: #110D17;
+  --chat-line: #302642;
+  --chat-pattern: #C4A2F0;
+  --chat-danger: #EC90A2;
+  --chat-online: #75D1AE;
+}
+
+:root .chat-theme-espresso {
+  color-scheme: dark;
+  --chat-canvas: #130E0B;
+  --chat-header: #1B1410;
+  --chat-composer: #19120E;
+  --chat-bubble-recv: #251C16;
+  --chat-bubble-sent: #452E1F;
+  --chat-bubble-sent-border: #734C32;
+  --chat-fg: #F3EAE1;
+  --chat-muted: #BAA899;
+  --chat-sent-meta: #E5D0BE;
+  --chat-accent: #DFAA78;
+  --chat-on-accent: #130E0B;
+  --chat-line: #362920;
+  --chat-pattern: #DFAA78;
+  --chat-danger: #E8948C;
+  --chat-online: #76CCA0;
+}
+
+/* Tactile Games Hub theme tokens (referenced by lazy-loaded gamesUI.css) */
+:root .games-theme {
+  --game-p1: #D9A441;
+  --game-p1-deep: #8C631C;
+  --game-p1-glow: #F4C96B;
+  --game-p1-ink: #120E06;
+
+  --game-p2: #D96B7C;
+  --game-p2-deep: #8A3242;
+  --game-p2-glow: #F29BA8;
+  --game-p2-ink: #16090C;
+
+  --game-hot: #E86A4F;
+  --game-warm: #E3A74A;
+  --game-cool: #5BA3B8;
+  --game-cold: #4F6887;
+  --game-hit: #F0C35E;
+
+  --game-tile-top: #262B34;
+  --game-tile-face: #1B1F27;
+  --game-tile-edge: #0E1015;
+  --game-crater: #101319;
+
+  --game-dist-1: #C87B55;
+  --game-dist-2: #5E9E89;
+  --game-dist-3: #D4A14B;
+  --game-dist-4: #A6759E;
+  --game-dist-5: #5E8EB8;
+  --game-tile-start: #D9A441;
+  --game-tile-match: #D96B7C;
+  --game-tile-surprise: #8F7BD4;
+  --game-tile-rest: #6CA882;
+
+  --game-die-face: #F4EFE4;
+  --game-die-edge: #D5C8AE;
+  --game-die-pip: #1F1B16;
+  --game-die-pip-hi: #A8323E;
+
+  --game-foil-a: #E3BF68;
+  --game-foil-b: #B88B38;
+  --game-foil-c: #F2DC9B;
+  --game-foil-ink: #3B2A0C;
+
+  --game-confetti-1: #E3BF68;
+  --game-confetti-2: #D96B7C;
+  --game-confetti-3: #5E9E89;
+  --game-confetti-4: #F4EFE4;
+  --game-confetti-5: #8F7BD4;
+
+  --game-shadow: #050608;
+  --game-highlight: #FFFFFF;
+}
+
+:root[data-theme='vellum'] .games-theme {
+  --game-p1: #9F6F1F;
+  --game-p1-deep: #6E4910;
+  --game-p1-glow: #D49E3D;
+  --game-p1-ink: #FFF9EE;
+
+  --game-p2: #A64256;
+  --game-p2-deep: #782A3B;
+  --game-p2-glow: #D46C80;
+  --game-p2-ink: #FFF5F7;
+
+  --game-hot: #C74B30;
+  --game-warm: #B87B1E;
+  --game-cool: #2F758A;
+  --game-cold: #4F637D;
+  --game-hit: #B8841F;
+
+  --game-tile-top: #F2EBE0;
+  --game-tile-face: #E6DCCB;
+  --game-tile-edge: #C2B59F;
+  --game-crater: #CFC4B2;
+
+  --game-dist-1: #B3613B;
+  --game-dist-2: #3F7D68;
+  --game-dist-3: #B58228;
+  --game-dist-4: #87547F;
+  --game-dist-5: #3E6D96;
+  --game-tile-start: #B58228;
+  --game-tile-match: #A64256;
+  --game-tile-surprise: #6F5AB3;
+  --game-tile-rest: #4B8560;
+
+  --game-die-face: #FFFDF8;
+  --game-die-edge: #CFC3AD;
+  --game-die-pip: #262019;
+  --game-die-pip-hi: #9A2B36;
+
+  --game-foil-a: #D4AF55;
+  --game-foil-b: #A87C2A;
+  --game-foil-c: #EED48A;
+  --game-foil-ink: #38270A;
+
+  --game-shadow: #4D4232;
+  --game-highlight: #FFFFFF;
+}
+
+/* Lazy-loaded SVG Date-Night / Tie-Breaker wheel tokens */
+:root .spinner-theme {
+  --wheel-s1: #2C251B;
+  --wheel-s2: #1D252C;
+  --wheel-s3: #2C1E24;
+  --wheel-s4: #1C2722;
+  --wheel-s5: #262030;
+  --wheel-s6: #2A231E;
+  --wheel-rim: #B89352;
+  --wheel-spoke: #4A3D28;
+  --wheel-ink: #F1EBE1;
+  --wheel-pointer: #E5B96B;
+  --wheel-shadow: #050608;
+  --wheel-highlight: #FFFFFF;
+}
+
+:root[data-theme='vellum'] .spinner-theme {
+  --wheel-s1: #EDE1CC;
+  --wheel-s2: #DDE6E9;
+  --wheel-s3: #EEDBDB;
+  --wheel-s4: #DCE7DF;
+  --wheel-s5: #E5DFEE;
+  --wheel-s6: #EFE5D3;
+  --wheel-rim: #8A6126;
+  --wheel-spoke: #BFA882;
+  --wheel-ink: #231E18;
+  --wheel-pointer: #9A661F;
+  --wheel-shadow: #4D4232;
+  --wheel-highlight: #FFFFFF;
+}
+
+/* Lazy-loaded Shared Doodle Canvas palette tokens */
+:root .doodle-theme {
+  --doodle-paper: #161A20;
+  --doodle-grid: #252B35;
+  --doodle-ink: #ECE6DA;
+  --doodle-accent: #C7A05C;
+  --doodle-rose: #D96B7C;
+  --doodle-teal: #5E9E89;
+  --doodle-amber: #E3A74A;
+  --doodle-violet: #9B87D9;
+}
+
+:root[data-theme='vellum'] .doodle-theme {
+  --doodle-paper: #FAF6EE;
+  --doodle-grid: #E4DAC8;
+  --doodle-ink: #24201B;
+  --doodle-accent: #825D24;
+  --doodle-rose: #A64256;
+  --doodle-teal: #356E5C;
+  --doodle-amber: #B3781D;
+  --doodle-violet: #6652A8;
+}
+

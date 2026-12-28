@@ -5,7 +5,10 @@ import { sharedOnDeviceModels } from '../ml/workerManager';
 import { clearOfflineDb } from '../offline/offlineDb';
 import { unsubscribeCurrentDevice } from '../push/pushClient';
 
-const PRIVATE_LOCAL_STORAGE_PREFIXES = ['aeorbound_ml_optin_'] as const;
+const PRIVATE_LOCAL_STORAGE_PREFIXES = [
+  'aeorbound_ml_optin_',
+  'aeorbound_safety_num_',
+] as const;
 
 export interface ClearDeviceDataDeps {
   clearSearchIndex: () => Promise<void>;
@@ -17,7 +20,7 @@ export interface ClearDeviceDataDeps {
   clearPrivateStorage: () => Promise<void> | void;
 }
 
-function clearPrivateLocalStorage(): void {
+export function clearPrivateLocalStorage(): void {
   try {
     const storage = globalThis.localStorage;
     if (!storage) return;

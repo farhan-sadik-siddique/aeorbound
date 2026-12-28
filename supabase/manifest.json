@@ -24,7 +24,15 @@
     "supabase/v2_6_crdt.sql",
     "supabase/v2_6_encryption.sql",
     "supabase/v2_7_i18n.sql",
-    "supabase/v2_8_push.sql"
+    "supabase/v2_8_push.sql",
+    "supabase/v3_0_stage1_rls_hardening.sql",
+    "supabase/v3_1_stage2_chat.sql",
+    "supabase/v3_2_stage3_media_push.sql",
+    "supabase/v3_3_stage4_calls.sql",
+    "supabase/v3_4_stage5_games.sql",
+    "supabase/v3_5_stage6_ransom_ludo.sql",
+    "supabase/v3_6_stage7_empire.sql",
+    "supabase/v3_7_stage8_couple_extras.sql"
   ],
   "tests": [
     "supabase/tests/v2_0_foundation_test.sql",
@@ -44,6 +52,14 @@
     "supabase/tests/v2_6_crdt_test.sql",
     "supabase/tests/v2_6_encryption_test.sql",
     "supabase/tests/v2_7_i18n_test.sql",
-    "supabase/tests/v2_8_push_test.sql"
+    "supabase/tests/v2_8_push_test.sql",
+    "supabase/tests/v3_0_stage1_isolation_test.sql",
+    "supabase/tests/v3_1_stage2_chat_test.sql",
+    "supabase/tests/v3_2_stage3_media_push_test.sql",
+    "supabase/tests/v3_3_stage4_calls_test.sql",
+    "supabase/tests/v3_4_stage5_games_test.sql",
+    "supabase/tests/v3_5_stage6_ransom_ludo_test.sql",
+    "supabase/tests/v3_6_stage7_empire_test.sql",
+    "supabase/tests/v3_7_stage8_couple_extras_test.sql"
   ]
 }

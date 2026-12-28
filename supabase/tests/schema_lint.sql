@@ -26,16 +26,24 @@ declare
     'both_submitted_monthly_review',
     'both_submitted_weekly_reflection',
     'bucket_merge',
+    'buy_empire_property',
+    'cancel_game_session',
+    'claim_game_reward',
+    'clear_couple_doodle',
     'close_accord_session',
     'confirm_agreement',
     'confirm_repair_step',
     'couple_today',
     'create_agreement',
     'create_couple_invite',
+    'create_game_session',
     'data_quality_report',
+    'get_mind_sync_target',
     'get_monthly_review_pair',
+    'get_my_buried_treasure_board',
     'get_partner_public_key',
     'get_repair_thread_state',
+    'get_sealed_daily_question',
     'get_sealed_letter_envelopes',
     'get_weekly_reflection_pair',
     'goodnight_streak',
@@ -46,21 +54,34 @@ declare
     'join_couple_with_code',
     'keep_alive_ping',
     'leave_couple_space',
+    'lock_buried_treasure_board',
     'mark_reason_drawn',
+    'move_ludo_token',
     'my_couple_id',
     'on_this_day',
     'partner_answered_today',
     'propose_repair_step',
     'record_event',
     'record_repair_outcome',
+    'release_ludo_ransom',
     'retire_agreement',
+    'roll_empire_turn',
+    'roll_ludo_die',
+    'save_couple_doodle',
     'search_similar',
     'set_couple_timezone',
+    'set_ludo_ransom',
     'set_model_consent',
+    'skip_empire_action',
     'start_repair_thread',
     'submit_attunement_guess',
+    'submit_buried_treasure_dig',
+    'submit_mind_sync_clue',
+    'submit_mind_sync_guess',
     'submit_repair_entry',
+    'submit_sealed_daily_answer',
     'timeline_feed',
+    'upgrade_empire_property',
     'upsert_embedding'
   ];
 begin
@@ -130,7 +151,17 @@ begin
       'guide_bookmarks',
       'push_subscriptions',
       'notification_preferences',
-      'push_log'
+      'push_log',
+      'chat_config',
+      'messages',
+      'message_reactions',
+      'attachments',
+      'calls',
+      'game_sessions',
+      'game_moves',
+      'game_secrets',
+      'sealed_daily_answers',
+      'couple_doodles'
     );
   if v_list is not null then
     raise exception 'SCHEMA LINT FAIL: forbidden tables in supabase_realtime: %', v_list;
@@ -154,6 +185,26 @@ begin
     and not (p.proname = any(v_allowed));
   if v_unexpected is not null then
     raise exception 'SCHEMA LINT FAIL: unexpected authenticated functions: %', v_unexpected;
+  end if;
+
+  -- 8. Strictly server-only game_secrets: zero client policies, zero client privileges
+  if to_regclass('public.game_secrets') is not null then
+    select count(*) into v_cnt
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = 'game_secrets';
+    if v_cnt <> 0 then
+      raise exception 'SCHEMA LINT FAIL: game_secrets must have zero RLS policies (found %)', v_cnt;
+    end if;
+
+    select count(*) into v_cnt
+    from information_schema.role_table_grants
+    where table_schema = 'public'
+      and table_name = 'game_secrets'
+      and grantee in ('anon', 'authenticated');
+    if v_cnt <> 0 then
+      raise exception 'SCHEMA LINT FAIL: game_secrets grants privileges to client role (%)', v_cnt;
+    end if;
   end if;
 
   raise notice 'schema_lint passed cleanly';
