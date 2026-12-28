@@ -4,7 +4,7 @@ export interface IceServerEntry {
   credential?: string;
 }
 
-export type TurnProviderName = 'metered' | 'cloudflare' | 'stun_fallback';
+export type TurnProviderName = 'metered' | 'cloudflare' | 'static' | 'stun_fallback';
 
 export interface TurnCredentialsResult {
   iceServers: IceServerEntry[];
@@ -20,6 +20,9 @@ export interface TurnEnvConfig {
   meteredApiKey?: string;
   cloudflareKeyId?: string;
   cloudflareApiToken?: string;
+  staticUrls?: string;
+  staticUsername?: string;
+  staticCredential?: string;
 }
 
 export const DEFAULT_TURN_TTL_SECONDS = 3600;
@@ -98,21 +101,30 @@ export function stunFallbackResult(warning: string): TurnCredentialsResult {
   };
 }
 
-function selectProvider(env: TurnEnvConfig): 'metered' | 'cloudflare' | null {
+function selectProvider(env: TurnEnvConfig): 'metered' | 'cloudflare' | 'static' | null {
   const explicit = (env.provider ?? '').trim().toLowerCase();
   if (explicit === 'metered') return 'metered';
   if (explicit === 'cloudflare') return 'cloudflare';
+  if (explicit === 'static' || explicit === 'expressturn') return 'static';
   if (explicit === 'none' || explicit === 'stun') return null;
 
   // Auto-detect if TURN_PROVIDER is omitted but provider env vars are present.
   if (env.meteredDomain?.trim() && env.meteredApiKey?.trim()) return 'metered';
   if (env.cloudflareKeyId?.trim() && env.cloudflareApiToken?.trim()) return 'cloudflare';
+  if (
+    env.staticUrls?.trim() &&
+    env.staticUsername?.trim() &&
+    env.staticCredential?.trim()
+  ) {
+    return 'static';
+  }
   return null;
 }
 
 /**
- * Fetches short-lived ICE/TURN credentials server-side from Metered or Cloudflare,
- * falling back cleanly to public STUN when TURN env vars are absent or unreachable.
+ * Fetches short-lived ICE/TURN credentials server-side from Metered, Cloudflare,
+ * or static TURN server env vars (such as ExpressTURN), falling back cleanly to
+ * public STUN when TURN env vars are absent, invalid, or unreachable.
  * Never returns API keys, tokens, or account domains to the caller.
  */
 export async function resolveTurnCredentials(
@@ -124,6 +136,40 @@ export async function resolveTurnCredentials(
     return stunFallbackResult(
       'TURN relay is not configured yet. Calls use STUN only and may fail across strict NATs or mobile networks.'
     );
+  }
+
+  if (provider === 'static') {
+    const urls = (env.staticUrls ?? '')
+      .split(',')
+      .map((u) => u.trim())
+      .filter((u) => u.length > 0);
+    const username = env.staticUsername?.trim() ?? '';
+    const credential = env.staticCredential?.trim() ?? '';
+
+    if (urls.length === 0 || !username || !credential) {
+      return stunFallbackResult(
+        'Static TURN environment variables are incomplete. Falling back to STUN only.'
+      );
+    }
+
+    const relayServers = sanitizeIceServers([{ urls, username, credential }]);
+    if (!hasTurnRelay(relayServers)) {
+      return stunFallbackResult(
+        'Static TURN URLs contained no valid turn: or turns: relay. Falling back to STUN only.'
+      );
+    }
+
+    const stunServers: IceServerEntry[] = PUBLIC_STUN_ICE_SERVERS.map((s) => ({
+      urls: Array.isArray(s.urls) ? [...s.urls] : s.urls,
+    }));
+
+    return {
+      iceServers: [...stunServers, ...relayServers],
+      provider: 'static',
+      relayAvailable: true,
+      ttlSeconds: DEFAULT_TURN_TTL_SECONDS,
+      warning: null,
+    };
   }
 
   if (provider === 'metered') {
