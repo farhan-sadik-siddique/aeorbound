@@ -14,7 +14,6 @@ import { OFFLINE_SAVED_STATUS } from '../lib/offline';
 import type { ConsentMap } from '../lib/events';
 import { HomeTab } from '../features/home/HomeTab';
 import type { StorySubTab } from '../features/story/StoryTab';
-import { UsTab } from '../features/us/UsTab';
 import { ModelConsentCard } from '../features/events';
 import type { TargetRetentionOption } from '../features/insights/liveAdapters';
 import type { UpdateTimezoneResult } from '../features/couple/useCoupleTimezone';
@@ -32,6 +31,9 @@ const LazyPlayTab = lazy(() =>
 );
 const LazyCareTab = lazy(() =>
   import('../features/care/CareTab').then((m) => ({ default: m.CareTab }))
+);
+const LazyUsTab = lazy(() =>
+  import('../features/us/UsTab').then((m) => ({ default: m.UsTab }))
 );
 const LazyInsightsScreen = lazy(() =>
   import('../features/insights/InsightsScreen').then((m) => ({ default: m.InsightsScreen }))
@@ -368,19 +370,21 @@ export function WorkspaceShell({
             {activeTab === 'us' && !showInsights && showLibrary && librarySlot}
 
             {activeTab === 'us' && !showInsights && !showLibrary && (
-              <UsTab
-                coupleId={coupleId}
-                coupleTimezone={coupleTimezone}
-                todayIso={todayIso}
-                onUpdateTimezone={onUpdateTimezone}
-                me={me}
-                partner={partner}
-                onProfileUpdated={onProfileUpdated}
-                onOpenInsights={() => onChangeShowInsights(true)}
-                onOpenLibrary={() => onOpenGuide(null)}
-                onLeaveSpace={onLeaveSpace}
-                onSignOut={onSignOut}
-              />
+              <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+                <LazyUsTab
+                  coupleId={coupleId}
+                  coupleTimezone={coupleTimezone}
+                  todayIso={todayIso}
+                  onUpdateTimezone={onUpdateTimezone}
+                  me={me}
+                  partner={partner}
+                  onProfileUpdated={onProfileUpdated}
+                  onOpenInsights={() => onChangeShowInsights(true)}
+                  onOpenLibrary={() => onOpenGuide(null)}
+                  onLeaveSpace={onLeaveSpace}
+                  onSignOut={onSignOut}
+                />
+              </Suspense>
             )}
           </>
         )}

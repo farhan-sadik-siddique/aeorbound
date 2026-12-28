@@ -1,6 +1,13 @@
-import { AuthScreen, PairingScreen } from '../features/auth/AuthPair';
+import { Suspense, lazy } from 'react';
 import type { Profile } from '../types';
 import { MissingConfigScreen, OpeningScreen } from './ScreenFallback';
+
+const LazyAuthScreen = lazy(() =>
+  import('../features/auth/AuthPair').then((m) => ({ default: m.AuthScreen }))
+);
+const LazyPairingScreen = lazy(() =>
+  import('../features/auth/AuthPair').then((m) => ({ default: m.PairingScreen }))
+);
 
 interface AuthGateProps {
   hasConfig: boolean;
@@ -38,16 +45,22 @@ export function AuthGate({
   }
 
   if (!userId || !me) {
-    return <AuthScreen onAuthed={onAuthed} />;
+    return (
+      <Suspense fallback={<OpeningScreen label={openingLabel} />}>
+        <LazyAuthScreen onAuthed={onAuthed} />
+      </Suspense>
+    );
   }
 
   if (!coupleId || !partner) {
     return (
-      <PairingScreen
-        profile={me}
-        onPaired={onPaired}
-        onSignOut={onSignOut}
-      />
+      <Suspense fallback={<OpeningScreen label={openingLabel} />}>
+        <LazyPairingScreen
+          profile={me}
+          onPaired={onPaired}
+          onSignOut={onSignOut}
+        />
+      </Suspense>
     );
   }
 
