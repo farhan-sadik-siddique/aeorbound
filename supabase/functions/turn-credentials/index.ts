@@ -69,6 +69,9 @@ Deno.serve(async (req: Request) => {
     meteredApiKey: Deno.env.get('METERED_API_KEY'),
     cloudflareKeyId: Deno.env.get('CLOUDFLARE_TURN_KEY_ID'),
     cloudflareApiToken: Deno.env.get('CLOUDFLARE_TURN_API_TOKEN'),
+    staticUrls: Deno.env.get('TURN_STATIC_URLS'),
+    staticUsername: Deno.env.get('TURN_STATIC_USERNAME'),
+    staticCredential: Deno.env.get('TURN_STATIC_CREDENTIAL'),
   });
 
   return jsonResponse({
