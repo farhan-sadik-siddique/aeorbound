@@ -1,15 +1,20 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@4.0.0';
+import { buildCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import {
   dispatchToSubscriptions,
   isPushPrefEnabled,
   type DispatchSubscription,
 } from '../_shared/payload.ts';
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  corsHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...corsHeaders },
   });
 }
 
@@ -24,8 +29,16 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * public.couple_members.
  */
 Deno.serve(async (req: Request) => {
+  const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS');
+  const preflight = handleCorsPreflight(req, allowedOrigins);
+  if (preflight) return preflight;
+
+  const corsHeaders = buildCorsHeaders(req.headers.get('Origin'), allowedOrigins);
+  const respond = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(body, status, corsHeaders);
+
   if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
+    return respond({ error: 'Method not allowed' }, 405);
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -37,13 +50,13 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return jsonResponse({ error: 'Server configuration missing' }, 500);
+    return respond({ error: 'Server configuration missing' }, 500);
   }
   if (!authHeader.startsWith('Bearer ')) {
-    return jsonResponse({ error: 'Missing authorization' }, 401);
+    return respond({ error: 'Missing authorization' }, 401);
   }
   if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
-    return jsonResponse({ error: 'VAPID secrets not configured' }, 500);
+    return respond({ error: 'VAPID secrets not configured' }, 500);
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -51,7 +64,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData?.user) {
-    return jsonResponse({ error: 'Invalid session' }, 401);
+    return respond({ error: 'Invalid session' }, 401);
   }
   const callerId = userData.user.id;
 
@@ -59,12 +72,12 @@ Deno.serve(async (req: Request) => {
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    return respond({ error: 'Invalid JSON body' }, 400);
   }
 
   const callId = typeof body.call_id === 'string' ? body.call_id.trim() : '';
   if (!UUID_RE.test(callId)) {
-    return jsonResponse({ error: 'Invalid call_id' }, 400);
+    return respond({ error: 'Invalid call_id' }, 400);
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
@@ -76,19 +89,19 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (callError || !callRow) {
-    return jsonResponse({ error: 'Call not found' }, 404);
+    return respond({ error: 'Call not found' }, 404);
   }
   if (callRow.caller_id !== callerId) {
-    return jsonResponse({ error: 'Forbidden' }, 403);
+    return respond({ error: 'Forbidden' }, 403);
   }
   if (Date.parse(String(callRow.expires_at)) <= Date.now()) {
-    return jsonResponse({ ok: true, status: 'expired' });
+    return respond({ ok: true, status: 'expired' });
   }
   if (callRow.status !== 'ringing') {
-    return jsonResponse({ ok: true, status: 'not_ringing' });
+    return respond({ ok: true, status: 'not_ringing' });
   }
   if (callRow.push_sent_at) {
-    return jsonResponse({ ok: true, status: 'already_sent' });
+    return respond({ ok: true, status: 'already_sent' });
   }
 
   // Verify caller belongs to couple and derive partner recipient server-side.
@@ -99,11 +112,11 @@ Deno.serve(async (req: Request) => {
 
   const memberIds = (members ?? []).map((m) => String(m.user_id));
   if (!memberIds.includes(callerId)) {
-    return jsonResponse({ error: 'Forbidden' }, 403);
+    return respond({ error: 'Forbidden' }, 403);
   }
   const recipientUserId = memberIds.find((id) => id !== callerId);
   if (!recipientUserId) {
-    return jsonResponse({ ok: true, status: 'no_partner' });
+    return respond({ ok: true, status: 'no_partner' });
   }
 
   // Atomic per-call_id deduplication claim.
@@ -119,10 +132,10 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (claimError) {
-    return jsonResponse({ error: 'Could not claim call notification' }, 500);
+    return respond({ error: 'Could not claim call notification' }, 500);
   }
   if (!claimed) {
-    return jsonResponse({ ok: true, status: 'already_sent' });
+    return respond({ ok: true, status: 'already_sent' });
   }
 
   const { data: prefs } = await adminClient
@@ -138,7 +151,7 @@ Deno.serve(async (req: Request) => {
       status: 'skipped_pref',
       http_status: null,
     });
-    return jsonResponse({ ok: true, status: 'skipped_pref' });
+    return respond({ ok: true, status: 'skipped_pref' });
   }
 
   const { data: isQuiet } = await adminClient.rpc('is_in_quiet_hours', {
@@ -152,7 +165,7 @@ Deno.serve(async (req: Request) => {
       status: 'skipped_quiet',
       http_status: null,
     });
-    return jsonResponse({ ok: true, status: 'skipped_quiet' });
+    return respond({ ok: true, status: 'skipped_quiet' });
   }
 
   const { data: subs } = await adminClient
@@ -163,7 +176,7 @@ Deno.serve(async (req: Request) => {
 
   const rows = (subs ?? []) as DispatchSubscription[];
   if (rows.length === 0) {
-    return jsonResponse({ ok: true, status: 'no_subscriptions' });
+    return respond({ ok: true, status: 'no_subscriptions' });
   }
 
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
@@ -200,7 +213,7 @@ Deno.serve(async (req: Request) => {
 
   await adminClient.rpc('prune_old_push_logs');
 
-  return jsonResponse({
+  return respond({
     ok: true,
     sent: outcomes.filter((o) => o.status === 'sent').length,
     pruned: prunedIds.length,
