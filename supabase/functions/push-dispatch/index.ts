@@ -1,5 +1,6 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@4.0.0';
+import { buildCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import {
   constantTimeEquals,
   dispatchToSubscriptions,
@@ -8,16 +9,28 @@ import {
   type DispatchSubscription,
 } from '../_shared/payload.ts';
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  corsHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...corsHeaders },
   });
 }
 
 Deno.serve(async (req: Request) => {
+  const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS');
+  const preflight = handleCorsPreflight(req, allowedOrigins);
+  if (preflight) return preflight;
+
+  const corsHeaders = buildCorsHeaders(req.headers.get('Origin'), allowedOrigins);
+  const respond = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(body, status, corsHeaders);
+
   if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
+    return respond({ error: 'Method not allowed' }, 405);
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -28,26 +41,26 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
 
   if (!supabaseUrl || !serviceRoleKey) {
-    return jsonResponse({ error: 'Server configuration missing' }, 500);
+    return respond({ error: 'Server configuration missing' }, 500);
   }
   if (!(await constantTimeEquals(authHeader, `Bearer ${serviceRoleKey}`))) {
-    return jsonResponse({ error: 'Unauthorized' }, 401);
+    return respond({ error: 'Unauthorized' }, 401);
   }
   if (!vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
-    return jsonResponse({ error: 'VAPID secrets not configured' }, 500);
+    return respond({ error: 'VAPID secrets not configured' }, 500);
   }
 
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    return respond({ error: 'Invalid JSON body' }, 400);
   }
 
   const recipientUserId = typeof body.user_id === 'string' ? body.user_id.trim() : '';
   const kind = body.kind;
   if (!recipientUserId || !isValidPushKind(kind)) {
-    return jsonResponse({ error: 'Invalid dispatch parameters' }, 400);
+    return respond({ error: 'Invalid dispatch parameters' }, 400);
   }
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
@@ -67,7 +80,7 @@ Deno.serve(async (req: Request) => {
       status: 'skipped_pref',
       http_status: null,
     });
-    return jsonResponse({ ok: true, status: 'skipped_pref' });
+    return respond({ ok: true, status: 'skipped_pref' });
   }
 
   const { data: isQuiet } = await adminClient.rpc('is_in_quiet_hours', {
@@ -81,7 +94,7 @@ Deno.serve(async (req: Request) => {
       status: 'skipped_quiet',
       http_status: null,
     });
-    return jsonResponse({ ok: true, status: 'skipped_quiet' });
+    return respond({ ok: true, status: 'skipped_quiet' });
   }
 
   const { data: subs } = await adminClient
@@ -92,7 +105,7 @@ Deno.serve(async (req: Request) => {
 
   const rows = (subs ?? []) as DispatchSubscription[];
   if (rows.length === 0) {
-    return jsonResponse({ ok: true, status: 'no_subscriptions' });
+    return respond({ ok: true, status: 'no_subscriptions' });
   }
 
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
@@ -128,7 +141,7 @@ Deno.serve(async (req: Request) => {
 
   await adminClient.rpc('prune_old_push_logs');
 
-  return jsonResponse({
+  return respond({
     ok: true,
     sent: outcomes.filter((o) => o.status === 'sent').length,
     pruned: prunedIds.length,

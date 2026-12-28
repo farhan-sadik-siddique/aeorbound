@@ -1,10 +1,15 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { buildCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { resolveTurnCredentials } from '../_shared/turnCredentials.ts';
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  corsHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...corsHeaders },
   });
 }
 
@@ -16,8 +21,16 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
  * vars are not configured yet.
  */
 Deno.serve(async (req: Request) => {
+  const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS');
+  const preflight = handleCorsPreflight(req, allowedOrigins);
+  if (preflight) return preflight;
+
+  const corsHeaders = buildCorsHeaders(req.headers.get('Origin'), allowedOrigins);
+  const respond = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(body, status, corsHeaders);
+
   if (req.method !== 'POST') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
+    return respond({ error: 'Method not allowed' }, 405);
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -26,10 +39,10 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
 
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return jsonResponse({ error: 'Server configuration missing' }, 500);
+    return respond({ error: 'Server configuration missing' }, 500);
   }
   if (!authHeader.startsWith('Bearer ')) {
-    return jsonResponse({ error: 'Missing authorization' }, 401);
+    return respond({ error: 'Missing authorization' }, 401);
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -37,7 +50,7 @@ Deno.serve(async (req: Request) => {
   });
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData?.user) {
-    return jsonResponse({ error: 'Invalid session' }, 401);
+    return respond({ error: 'Invalid session' }, 401);
   }
   const userId = userData.user.id;
 
@@ -51,7 +64,7 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
 
   if (memberError || !membership?.couple_id) {
-    return jsonResponse({ error: 'Forbidden: paired couple membership required' }, 403);
+    return respond({ error: 'Forbidden: paired couple membership required' }, 403);
   }
 
   const { count, error: countError } = await adminClient
@@ -60,7 +73,7 @@ Deno.serve(async (req: Request) => {
     .eq('couple_id', membership.couple_id);
 
   if (countError || (count ?? 0) < 2) {
-    return jsonResponse({ error: 'Forbidden: partner has not joined yet' }, 403);
+    return respond({ error: 'Forbidden: partner has not joined yet' }, 403);
   }
 
   const result = await resolveTurnCredentials({
@@ -74,7 +87,7 @@ Deno.serve(async (req: Request) => {
     staticCredential: Deno.env.get('TURN_STATIC_CREDENTIAL'),
   });
 
-  return jsonResponse({
+  return respond({
     iceServers: result.iceServers,
     provider: result.provider,
     relayAvailable: result.relayAvailable,

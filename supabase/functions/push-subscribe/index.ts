@@ -1,16 +1,29 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { buildCorsHeaders, handleCorsPreflight } from '../_shared/cors.ts';
 import { isAllowedPushEndpoint } from '../_shared/payload.ts';
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  corsHeaders: Record<string, string> = {}
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...corsHeaders },
   });
 }
 
 Deno.serve(async (req: Request) => {
+  const allowedOrigins = Deno.env.get('ALLOWED_ORIGINS');
+  const preflight = handleCorsPreflight(req, allowedOrigins);
+  if (preflight) return preflight;
+
+  const corsHeaders = buildCorsHeaders(req.headers.get('Origin'), allowedOrigins);
+  const respond = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(body, status, corsHeaders);
+
   if (req.method !== 'POST' && req.method !== 'DELETE') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
+    return respond({ error: 'Method not allowed' }, 405);
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
@@ -18,7 +31,7 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization') ?? '';
 
   if (!supabaseUrl || !anonKey || !authHeader.startsWith('Bearer ')) {
-    return jsonResponse({ error: 'Missing authorization' }, 401);
+    return respond({ error: 'Missing authorization' }, 401);
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -27,7 +40,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData?.user) {
-    return jsonResponse({ error: 'Invalid session' }, 401);
+    return respond({ error: 'Invalid session' }, 401);
   }
   const userId = userData.user.id;
 
@@ -35,12 +48,12 @@ Deno.serve(async (req: Request) => {
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
-    return jsonResponse({ error: 'Invalid JSON body' }, 400);
+    return respond({ error: 'Invalid JSON body' }, 400);
   }
 
   const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : '';
   if (!endpoint || endpoint.length > 2048 || !isAllowedPushEndpoint(endpoint)) {
-    return jsonResponse({ error: 'Invalid push endpoint' }, 400);
+    return respond({ error: 'Invalid push endpoint' }, 400);
   }
 
   if (req.method === 'DELETE') {
@@ -50,15 +63,15 @@ Deno.serve(async (req: Request) => {
       .eq('user_id', userId)
       .eq('endpoint', endpoint);
     if (error) {
-      return jsonResponse({ error: 'Could not remove subscription' }, 500);
+      return respond({ error: 'Could not remove subscription' }, 500);
     }
-    return jsonResponse({ ok: true });
+    return respond({ ok: true });
   }
 
   const p256dh = typeof body.p256dh === 'string' ? body.p256dh.trim() : '';
   const auth = typeof body.auth === 'string' ? body.auth.trim() : '';
   if (!p256dh || p256dh.length > 512 || !auth || auth.length > 512) {
-    return jsonResponse({ error: 'Invalid subscription keys' }, 400);
+    return respond({ error: 'Invalid subscription keys' }, 400);
   }
 
   // Derive couple_id strictly from the authenticated user's membership.
@@ -82,8 +95,8 @@ Deno.serve(async (req: Request) => {
   );
 
   if (upsertError) {
-    return jsonResponse({ error: 'Could not save subscription' }, 500);
+    return respond({ error: 'Could not save subscription' }, 500);
   }
 
-  return jsonResponse({ ok: true }, 201);
+  return respond({ ok: true }, 201);
 });
