@@ -11,7 +11,7 @@ import {
   selectAdaptiveCard,
   type TargetRetentionOption,
 } from './features/insights/liveAdapters';
-import { CONVERSATION_CARDS } from './data/cards';
+import type { ConversationCard } from './data/cards';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
 import {
@@ -30,7 +30,6 @@ import { useWorkspaceSession } from './app/useWorkspaceSession';
 import { useCoupleCalls } from './features/calls/useCoupleCalls';
 import { WorkspaceShell, type TabKey } from './app/WorkspaceShell';
 
-const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
 const LazyDiagnosticsScreen = lazy(() =>
   import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
@@ -217,10 +216,13 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const cardBothConsent = session.myConsent.card_picker && session.partnerConsent.card_picker;
   const pickCardAdapter = useMemo(
     () =>
-      (pool: ReadonlyArray<(typeof CONVERSATION_CARDS)[number]>) =>
+      (
+        pool: ReadonlyArray<ConversationCard>,
+        allCardsById?: ReadonlyMap<string, ConversationCard>
+      ) =>
         selectAdaptiveCard(
           pool,
-          ALL_CARDS_BY_ID,
+          allCardsById ?? new Map(pool.map((card) => [card.id, card])),
           session.insightEvents,
           todayIso,
           cardBothConsent,

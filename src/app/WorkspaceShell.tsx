@@ -12,17 +12,19 @@ import {
 import { useI18n } from '../i18n';
 import { OFFLINE_SAVED_STATUS } from '../lib/offline';
 import type { ConsentMap } from '../lib/events';
-import { HomeTab } from '../features/home/HomeTab';
 import type { StorySubTab } from '../features/story/StoryTab';
 import { ModelConsentCard } from '../features/events';
 import type { TargetRetentionOption } from '../features/insights/liveAdapters';
 import type { UpdateTimezoneResult } from '../features/couple/useCoupleTimezone';
 import type { CoupleSettings, Profile, SparkEvent } from '../types';
-import { CONVERSATION_CARDS } from '../data/cards';
+import type { ConversationCard } from '../data/cards';
 import { ScreenFallback } from './ScreenFallback';
 
 export type TabKey = 'home' | 'story' | 'together' | 'care' | 'us';
 
+const LazyHomeTab = lazy(() =>
+  import('../features/home/HomeTab').then((m) => ({ default: m.HomeTab }))
+);
 const LazyStoryTab = lazy(() =>
   import('../features/story/StoryTab').then((m) => ({ default: m.StoryTab }))
 );
@@ -69,7 +71,8 @@ interface WorkspaceShellProps {
   myConsent: ConsentMap;
   liveForecastRange: { startIso: string; endIso: string; observedCycles: number } | null;
   pickCardAdapter: (
-    pool: ReadonlyArray<(typeof CONVERSATION_CARDS)[number]>
+    pool: ReadonlyArray<ConversationCard>,
+    allCardsById?: ReadonlyMap<string, ConversationCard>
   ) => ReturnType<typeof import('../features/insights/liveAdapters').selectAdaptiveCard>;
   isQuestionDueAdapter:
     | ((
@@ -295,19 +298,21 @@ export function WorkspaceShell({
         ) : (
           <>
             {activeTab === 'home' && (
-              <HomeTab
-                coupleId={coupleId}
-                coupleTimezone={coupleTimezone}
-                todayIso={todayIso}
-                onDateRefresh={onDateRefresh}
-                me={me}
-                partner={partner}
-                settings={settings}
-                onSettingsUpdated={onSettingsUpdated}
-                recentSparks={recentSparks}
-                onSparkSent={onSparkSent}
-                repairRevisitSlot={repairRevisitSlot}
-              />
+              <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+                <LazyHomeTab
+                  coupleId={coupleId}
+                  coupleTimezone={coupleTimezone}
+                  todayIso={todayIso}
+                  onDateRefresh={onDateRefresh}
+                  me={me}
+                  partner={partner}
+                  settings={settings}
+                  onSettingsUpdated={onSettingsUpdated}
+                  recentSparks={recentSparks}
+                  onSparkSent={onSparkSent}
+                  repairRevisitSlot={repairRevisitSlot}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'story' && (
