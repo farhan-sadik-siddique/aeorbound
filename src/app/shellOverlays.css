@@ -1,0 +1,197 @@
+/* Shell overlay tokens and transitions (Nocturne CSS custom properties only). */
+
+/* React 19 native ViewTransition fade/shift for tab switches. */
+@keyframes shell-view-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shell-view-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(shell-tab) {
+  animation: shell-view-fade-out 140ms var(--motion-ease-slow) both;
+}
+
+::view-transition-new(shell-tab) {
+  animation: shell-view-fade-in 220ms var(--motion-ease-slow) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(shell-tab),
+  ::view-transition-new(shell-tab) {
+    animation: none !important;
+  }
+}
+
+/* Base UI Drawer (Quick-Action bottom sheet) */
+.qa-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: color-mix(in srgb, var(--page) 74%, transparent);
+  backdrop-filter: blur(4px);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity 220ms var(--motion-ease-slow);
+}
+
+.qa-drawer-backdrop[data-starting-style],
+.qa-drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.qa-drawer-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0.75rem calc(0.75rem + var(--vv-keyboard-inset, 0px));
+  pointer-events: none;
+}
+
+.qa-drawer-popup {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 32rem;
+  border-radius: 1.5rem 1.5rem 1.25rem 1.25rem;
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, var(--accent));
+  box-shadow: 0 -10px 36px -18px color-mix(in srgb, var(--page) 92%, transparent);
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 280ms var(--motion-ease-slow);
+  outline: none;
+  max-height: 82dvh;
+  overflow-y: auto;
+}
+
+.qa-drawer-popup[data-starting-style],
+.qa-drawer-popup[data-ending-style] {
+  transform: translateY(105%);
+}
+
+.qa-drawer-popup[data-swiping] {
+  transition: none;
+}
+
+.qa-drawer-handle {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+  margin: 0.625rem auto 0.25rem;
+}
+
+.qa-drawer-swipe-area {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.25rem;
+  z-index: 39;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qa-drawer-backdrop,
+  .qa-drawer-popup {
+    transition: none;
+  }
+}
+
+/* cmdk Search Palette dialog */
+.cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: color-mix(in srgb, var(--page) 78%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.cmdk-dialog {
+  position: fixed;
+  top: max(10vh, 1.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 71;
+  width: calc(100% - 1.5rem);
+  max-width: 32rem;
+  max-height: calc(100dvh - max(10vh, 1.5rem) - var(--vv-keyboard-inset, 0px) - 1.5rem);
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.25rem;
+  background-color: var(--surface);
+  color: var(--fg);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, var(--accent));
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--page) 92%, transparent);
+  overflow: hidden;
+  outline: none;
+}
+
+.cmdk-dialog [cmdk-input] {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--fg);
+  font-size: 1rem;
+  padding: 0.875rem 0.75rem;
+  outline: none;
+}
+
+.cmdk-dialog [cmdk-input]::placeholder {
+  color: var(--muted);
+}
+
+.cmdk-dialog [cmdk-list] {
+  overflow-y: auto;
+  padding: 0.5rem;
+  max-height: 24rem;
+}
+
+.cmdk-dialog [cmdk-group-heading] {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0.5rem 0.625rem 0.25rem;
+}
+
+.cmdk-dialog [cmdk-item] {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  color: var(--fg);
+  font-size: 0.875rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.cmdk-dialog [cmdk-item][data-selected='true'] {
+  background-color: var(--raised);
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+  color: var(--fg);
+}
+
+.cmdk-dialog [cmdk-empty] {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

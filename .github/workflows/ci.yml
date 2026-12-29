@@ -87,10 +87,15 @@ jobs:
         run: |
           deno check push-subscribe/index.ts
           deno check push-dispatch/index.ts
+          deno check call-push/index.ts
+          deno check chat-push/index.ts
+          deno check turn-credentials/index.ts
 
       - name: Test Edge Function helpers
         working-directory: supabase/functions
-        run: deno test push_test.ts
+        run: |
+          deno test push_test.ts
+          deno test turn_credentials_test.ts
 
   db:
     runs-on: ubuntu-latest

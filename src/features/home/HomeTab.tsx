@@ -61,6 +61,9 @@ interface HomeTabProps {
   onSettingsUpdated: (s: CoupleSettings) => void;
   recentSparks: SparkEvent[];
   onSparkSent: (spark: SparkEvent) => void;
+  cycleSummarySlot?: ReactNode;
+  focusTarget?: 'check_in' | 'goodnight' | null;
+  onFocusConsumed?: () => void;
   repairRevisitSlot?: ReactNode;
 }
 
@@ -75,6 +78,9 @@ export function HomeTab({
   onSettingsUpdated,
   recentSparks,
   onSparkSent,
+  cycleSummarySlot,
+  focusTarget = null,
+  onFocusConsumed,
   repairRevisitSlot,
 }: HomeTabProps) {
   const { t } = useI18n();
@@ -123,6 +129,16 @@ export function HomeTab({
     void loadDailyState(todayIso);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupleId, todayIso, partner?.id]);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const targetId = focusTarget === 'check_in' ? 'home-pulse-section' : 'home-goodnight-section';
+    const el = document.getElementById(targetId);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    onFocusConsumed?.();
+  }, [focusTarget, onFocusConsumed]);
 
   async function loadDailyState(dateIso: string) {
     const [ansRes, partnerFlagRes, checkinsRes] = await Promise.all([
@@ -609,7 +625,7 @@ export function HomeTab({
       </Suspense>
 
       {/* 4. PULSE */}
-      <section className="surface-card rounded-2xl p-4 sm:p-5">
+      <section id="home-pulse-section" className="surface-card rounded-2xl p-4 sm:p-5">
         <h2 className="font-display text-2xl font-semibold text-fg mb-4">
           {t('home.pulse')}
         </h2>
@@ -667,14 +683,18 @@ export function HomeTab({
         </button>
       </section>
 
+      {cycleSummarySlot}
+
       <OnThisDayCard todayIso={todayIso} />
-      <GoodnightCard
-        coupleId={coupleId}
-        coupleTimezone={coupleTimezone}
-        todayIso={todayIso}
-        me={me}
-        partner={partner}
-      />
+      <div id="home-goodnight-section">
+        <GoodnightCard
+          coupleId={coupleId}
+          coupleTimezone={coupleTimezone}
+          todayIso={todayIso}
+          me={me}
+          partner={partner}
+        />
+      </div>
       {repairRevisitSlot}
     </div>
   );

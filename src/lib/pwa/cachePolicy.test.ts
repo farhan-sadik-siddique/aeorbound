@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   canAutoReloadForUpdate,
@@ -7,6 +9,8 @@ import {
   shouldAllowServiceWorkerCache,
 } from './cachePolicy';
 import { isPublicModelCacheName, labelForModelUrl } from './modelCache';
+
+const ROOT = path.resolve(__dirname, '../../..');
 
 describe('PWA static-only cache policy and update guardrails', () => {
   it('blocks all Supabase hosts and API/auth/storage/realtime/functions routes from SW cache', () => {
@@ -68,5 +72,35 @@ describe('PWA static-only cache policy and update guardrails', () => {
     expect(labelForModelUrl('https://huggingface.co/x/multilingual-e5-small/model.onnx')).toContain(
       'multilingual-e5-small'
     );
+  });
+
+  it('configures Workbox globIgnores to skip heavy lazy chunks and keeps them out of dist/sw.js', () => {
+    const viteCfg = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+    expect(viteCfg).toContain("'**/chunk-drawer-*.js'");
+    expect(viteCfg).toContain("'**/chunk-cmdk-*.js'");
+    expect(viteCfg).toContain("'**/chunk-ml-*.js'");
+    expect(viteCfg).toContain("'**/chunk-games-fx-*.js'");
+
+    const swPath = path.join(ROOT, 'dist/sw.js');
+    if (fs.existsSync(swPath)) {
+      const sw = fs.readFileSync(swPath, 'utf8');
+      expect(sw).not.toContain('chunk-drawer-');
+      expect(sw).not.toContain('chunk-cmdk-');
+      expect(sw).not.toContain('chunk-ml-');
+      expect(sw).not.toContain('chunk-games-fx-');
+    }
+
+    const assetsDir = path.join(ROOT, 'dist/assets');
+    if (fs.existsSync(assetsDir)) {
+      for (const file of fs.readdirSync(assetsDir)) {
+        if (/^(vendor-react|index)-.*\.js$/.test(file)) {
+          const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+          expect(code, `${file} must not absorb @base-ui/react`).not.toMatch(
+            /swipe-movement|drawer-swipe|base-ui/
+          );
+          expect(code, `${file} must not absorb cmdk`).not.toMatch(/cmdk-item|cmdk-group/);
+        }
+      }
+    }
   });
 });

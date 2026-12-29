@@ -152,7 +152,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [showLibrary, setShowLibrary] = useState(false);
   const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
-  const [showChat, setShowChat] = useState(false);
   const [showGames, setShowGames] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
@@ -173,9 +172,9 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     setUserId,
     setMe,
     onSignedOutReset: () => {
+      setActiveTab('home');
       setShowLibrary(false);
       setLibraryGuideId(null);
-      setShowChat(false);
       setShowGames(false);
     },
     confirmUnsyncedSignOut: (count) =>
@@ -283,7 +282,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
 
   function handleOpenGuide(guideId: string | null = null) {
     setShowSearch(false);
-    setShowChat(false);
     setShowGames(false);
     setShowInsights(false);
     setLibraryGuideId(guideId);
@@ -327,8 +325,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       }}
       showSearch={showSearch}
       onChangeShowSearch={setShowSearch}
-      showChat={showChat}
-      onChangeShowChat={setShowChat}
       showGames={showGames}
       onChangeShowGames={setShowGames}
       onStartCall={(kind) => void calls.startCall(kind)}
