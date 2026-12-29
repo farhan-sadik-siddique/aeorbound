@@ -48,6 +48,22 @@ const PIP_LAYOUTS: Readonly<Record<number, ReadonlyArray<readonly [number, numbe
   ],
 };
 
+/** Pure helper mapping any server roll input deterministically onto die faces 1..6. */
+export function diceFaceForValue(value: number | null | undefined): 1 | 2 | 3 | 4 | 5 | 6 {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 1;
+  const clamped = Math.max(1, Math.min(6, Math.round(value)));
+  return clamped as 1 | 2 | 3 | 4 | 5 | 6;
+}
+
+export function diceFaceClass(value: number | null | undefined): string {
+  return `dice3d-face-${diceFaceForValue(value)}`;
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function FacePips({ face }: { face: number }) {
   const coords = PIP_LAYOUTS[face] ?? PIP_LAYOUTS[1];
   const radius = face === 1 ? 11.5 : 8.5;
@@ -60,11 +76,6 @@ function FacePips({ face }: { face: number }) {
       ))}
     </svg>
   );
-}
-
-function clampFace(value: number | null): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return 1;
-  return Math.max(1, Math.min(6, Math.round(value)));
 }
 
 export function Dice3D({
@@ -80,14 +91,14 @@ export function Dice3D({
   const [settling, setSettling] = useState(false);
 
   useEffect(() => {
-    if (rolling || rollKey === undefined || value === null) return;
+    if (rolling || rollKey === undefined || value === null || prefersReducedMotion()) return;
     setSettling(true);
     const timer = window.setTimeout(() => setSettling(false), 480);
     return () => window.clearTimeout(timer);
   }, [rollKey, value, rolling]);
 
-  const face = clampFace(value);
-  const isAnimating = rolling || settling;
+  const face = diceFaceForValue(value);
+  const isAnimating = (rolling || settling) && !prefersReducedMotion();
   const sizeClass =
     size === 'sm' ? 'dice3d-scene-sm' : size === 'lg' ? 'dice3d-scene-lg' : '';
 
@@ -96,7 +107,7 @@ export function Dice3D({
       <span className="dice3d-shadow" aria-hidden="true" />
       <span
         className={`dice3d-cube ${
-          isAnimating ? 'dice3d-rolling' : `dice3d-face-${face}`
+          isAnimating ? 'dice3d-rolling' : diceFaceClass(face)
         }`}
       >
         <span className="dice3d-face dice3d-f1">
@@ -121,16 +132,14 @@ export function Dice3D({
     </span>
   );
 
-  if (interactive && onClick) {
+  if (interactive) {
     return (
       <button
         type="button"
         onClick={onClick}
         disabled={disabled || rolling}
-        aria-label={ariaLabel}
-        className={`dice3d-btn min-w-[44px] min-h-[44px] ${
-          !disabled && !rolling ? 'dice3d-btn-ready' : ''
-        }`}
+        aria-label={ariaLabel ?? String(face)}
+        className={`dice3d-btn ${!disabled && !rolling ? 'dice3d-btn-ready' : ''}`}
       >
         {cube}
       </button>
@@ -138,12 +147,8 @@ export function Dice3D({
   }
 
   return (
-    <div
-      className="inline-flex items-center justify-center p-1"
-      role="img"
-      aria-label={ariaLabel ?? String(face)}
-    >
+    <span role="img" aria-label={ariaLabel ?? String(face)} className="inline-flex">
       {cube}
-    </div>
+    </span>
   );
 }
