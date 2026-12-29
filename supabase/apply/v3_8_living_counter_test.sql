@@ -65,10 +65,17 @@ begin
   end if;
 
   -- 3. Synthetic couples with existing anniversary_date only
-  insert into auth.users (id, email, aud, role, raw_user_meta_data, created_at, updated_at)
-  values
-    (v_a1, 'lc-a1-' || v_a1::text || '@example.invalid', 'authenticated', 'authenticated', jsonb_build_object('display_name', 'A1'), now(), now()),
-    (v_c1, 'lc-c1-' || v_c1::text || '@example.invalid', 'authenticated', 'authenticated', jsonb_build_object('display_name', 'C1'), now(), now());
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+    created_at, updated_at
+  ) values
+    ('00000000-0000-0000-0000-000000000000', v_a1, 'authenticated', 'authenticated',
+     'lc-a1-' || v_a1::text || '@example.invalid', '', now(),
+     '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('display_name', 'A1'), now(), now()),
+    ('00000000-0000-0000-0000-000000000000', v_c1, 'authenticated', 'authenticated',
+     'lc-c1-' || v_c1::text || '@example.invalid', '', now(),
+     '{"provider":"email","providers":["email"]}'::jsonb, jsonb_build_object('display_name', 'C1'), now(), now());
 
   insert into public.profiles (id, display_name)
   values
@@ -76,10 +83,10 @@ begin
     (v_c1, 'C1')
   on conflict (id) do update set display_name = excluded.display_name;
 
-  insert into public.couples (created_by) values (v_a1) returning id into v_couple_a;
+  insert into public.couples default values returning id into v_couple_a;
   insert into public.couple_members (couple_id, user_id) values (v_couple_a, v_a1);
 
-  insert into public.couples (created_by) values (v_c1) returning id into v_couple_c;
+  insert into public.couples default values returning id into v_couple_c;
   insert into public.couple_members (couple_id, user_id) values (v_couple_c, v_c1);
 
   insert into public.couple_settings (couple_id, couple_title, anniversary_date)
