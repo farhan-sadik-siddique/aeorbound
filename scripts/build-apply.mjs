@@ -184,6 +184,15 @@ const STAGES = [
       'supabase/tests/v3_7_1_service_role_grants_test.sql',
     ],
   },
+  {
+    name: 'v3_8_living_counter',
+    applyFiles: [
+      'supabase/v3_8_living_counter.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_8_living_counter_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

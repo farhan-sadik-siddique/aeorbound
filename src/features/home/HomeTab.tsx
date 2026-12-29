@@ -14,9 +14,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import {
   checkSameDayInTimezone,
-  diffCalendarParts,
   getTodayIsoInTimezone,
-  padTwo,
 } from '../../lib/dates';
 import { useNowMs } from '../../lib/ticker';
 import { computeHoursSinceCoupleMidnight, recordEvent } from '../../lib/events';
@@ -36,6 +34,13 @@ import {
 import { AeorboundEmblem } from '../../ui/AeorboundEmblem';
 import { ScaleTenControl } from '../../ui/ScaleTenControl';
 import { SignalIcon } from '../../ui/SignalIcon';
+import {
+  computeAnniversaryBreakdown,
+  formatLocalDateTimeInput,
+  isValidIanaTimeZone,
+  parseLocalDateTimeInTimeZone,
+} from './anniversaryMath';
+import { LivingCounter } from './LivingCounter';
 import { OnThisDayCard } from './OnThisDayCard';
 import { GoodnightCard } from './GoodnightCard';
 import type {
@@ -90,6 +95,14 @@ export function HomeTab({
   const [editingDates, setEditingDates] = useState(false);
   const [spaceTitle, setSpaceTitle] = useState(displayCoupleTitle(settings?.couple_title));
   const [anniversaryDate, setAnniversaryDate] = useState(settings?.anniversary_date || '');
+  const [startedAtInput, setStartedAtInput] = useState(() =>
+    formatLocalDateTimeInput(
+      settings?.relationship_started_at ?? null,
+      settings?.time_zone ?? coupleTimezone
+    )
+  );
+  const [annivTimeZone, setAnnivTimeZone] = useState(settings?.time_zone ?? coupleTimezone);
+  const [datesError, setDatesError] = useState<string | null>(null);
   const [savingDates, setSavingDates] = useState(false);
 
   // Signal sender state
@@ -116,7 +129,10 @@ export function HomeTab({
   useEffect(() => {
     setSpaceTitle(displayCoupleTitle(settings?.couple_title));
     setAnniversaryDate(settings?.anniversary_date || '');
-  }, [settings]);
+    const tz = settings?.time_zone ?? coupleTimezone;
+    setAnnivTimeZone(tz);
+    setStartedAtInput(formatLocalDateTimeInput(settings?.relationship_started_at ?? null, tz));
+  }, [settings, coupleTimezone]);
 
   const shownPromptRef = useRef<string | null>(null);
   useEffect(() => {
@@ -186,11 +202,31 @@ export function HomeTab({
 
   async function handleSaveDates(e: React.FormEvent) {
     e.preventDefault();
+    setDatesError(null);
+    const trimmedTz = annivTimeZone.trim();
+    if (trimmedTz && !isValidIanaTimeZone(trimmedTz)) {
+      setDatesError(t('home.counter.invalidTimeZone'));
+      return;
+    }
+
+    const effectiveTz = trimmedTz || coupleTimezone;
+    let relationshipStartedAt: string | null = null;
+    if (startedAtInput.trim()) {
+      const parsed = parseLocalDateTimeInTimeZone(startedAtInput, effectiveTz);
+      if (!parsed) {
+        setDatesError(t('home.counter.invalidStartTime'));
+        return;
+      }
+      relationshipStartedAt = parsed;
+    }
+
     setSavingDates(true);
     const payload = {
       couple_id: coupleId,
       couple_title: spaceTitle.trim() || DEFAULT_SPACE_TITLE,
       anniversary_date: anniversaryDate || null,
+      relationship_started_at: relationshipStartedAt,
+      time_zone: trimmedTz || null,
     };
     const { data, error } = await supabase
       .from('couple_settings')
@@ -201,6 +237,8 @@ export function HomeTab({
     if (!error && data) {
       onSettingsUpdated(data as CoupleSettings);
       setEditingDates(false);
+    } else if (error) {
+      setDatesError(error.message);
     }
   }
 
@@ -287,11 +325,32 @@ export function HomeTab({
   }
 
   const nowMs = useNowMs();
-  const elapsed = settings?.anniversary_date
-    ? diffCalendarParts(settings.anniversary_date, nowMs, coupleTimezone)
-    : null;
+  const breakdown = computeAnniversaryBreakdown(
+    {
+      anniversaryDate: settings?.anniversary_date ?? null,
+      relationshipStartedAt: settings?.relationship_started_at ?? null,
+      timeZone: settings?.time_zone ?? null,
+    },
+    nowMs,
+    coupleTimezone
+  );
   const mySubmitted = answers.find((a) => a.author_id === me.id);
   const partnerSubmitted = answers.find((a) => a.author_id !== me.id);
+
+  function openDatesEditor() {
+    setDatesError(null);
+    if (!editingDates && !settings?.time_zone) {
+      const detectedTz = (() => {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || coupleTimezone;
+        } catch {
+          return coupleTimezone;
+        }
+      })();
+      setAnnivTimeZone(detectedTz);
+    }
+    setEditingDates((v) => !v);
+  }
 
   return (
     <div className="space-y-4 sm:space-y-5 pb-8">
@@ -299,10 +358,10 @@ export function HomeTab({
       <section className="surface-card rounded-2xl p-4 sm:p-6 text-center relative overflow-hidden">
         <button
           type="button"
-          onClick={() => setEditingDates((v) => !v)}
+          onClick={openDatesEditor}
           className="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line hover:border-accent flex items-center justify-center text-accent cursor-pointer tactile-press"
-          title="Edit our dates"
-          aria-label="Edit our dates"
+          title={t('home.counter.editDatesAria')}
+          aria-label={t('home.counter.editDatesAria')}
         >
           <Edit3 className="w-4 h-4" />
         </button>
@@ -318,45 +377,15 @@ export function HomeTab({
           <p className="text-[11px] uppercase tracking-[0.2em] text-accent mb-2.5">
             {t('home.daysOfUs')}
           </p>
-          {elapsed ? (
-            <div role="timer" aria-live="off" className="w-full space-y-2.5">
-              <div className="grid grid-cols-3 gap-2 max-w-[280px] mx-auto tabular-nums">
-                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
-                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
-                    {elapsed.years}
-                  </span>
-                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
-                    {elapsed.years === 1 ? 'year' : 'years'}
-                  </span>
-                </div>
-                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
-                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
-                    {elapsed.months}
-                  </span>
-                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
-                    {elapsed.months === 1 ? 'month' : 'months'}
-                  </span>
-                </div>
-                <div className="surface-raised rounded-xl px-2 py-2.5 text-center">
-                  <span className="font-display text-3xl sm:text-4xl font-semibold text-fg leading-none">
-                    {elapsed.days}
-                  </span>
-                  <span className="block text-[10px] uppercase tracking-wide text-muted mt-1">
-                    {elapsed.days === 1 ? 'day' : 'days'}
-                  </span>
-                </div>
-              </div>
-              <p className="text-xs text-muted tabular-nums">
-                {padTwo(elapsed.hours)}h {padTwo(elapsed.minutes)}m {padTwo(elapsed.seconds)}s
-              </p>
-            </div>
+          {breakdown ? (
+            <LivingCounter breakdown={breakdown} />
           ) : (
             <button
               type="button"
-              onClick={() => setEditingDates(true)}
+              onClick={openDatesEditor}
               className="min-h-[44px] px-4 rounded-xl btn-secondary text-xs text-accent cursor-pointer"
             >
-              Set anniversary date
+              {t('home.counter.setAnniversary')}
             </button>
           )}
         </div>
@@ -365,11 +394,11 @@ export function HomeTab({
           {me.display_name} <span className="text-accent mx-1">&amp;</span>{' '}
           {partner ? partner.display_name : 'Waiting for your partner'}
         </p>
-        {elapsed && (
-          <p className="text-xs text-muted mt-1 tabular-nums">
-            {elapsed.isFuture
-              ? `Starts ${settings?.anniversary_date}`
-              : `${elapsed.totalDays} days since ${settings?.anniversary_date}`}
+        {breakdown && (
+          <p className="text-xs text-muted mt-1 tabular-nums break-words">
+            {breakdown.isFuture
+              ? `Starts ${settings?.anniversary_date ?? ''}`
+              : `${breakdown.totalDays} days (${breakdown.timeZone})`}
           </p>
         )}
 
@@ -380,7 +409,7 @@ export function HomeTab({
           >
             <div>
               <label className="block text-xs text-muted mb-1">
-                Space name
+                {t('home.counter.spaceName')}
               </label>
               <input
                 type="text"
@@ -391,7 +420,7 @@ export function HomeTab({
             </div>
             <div>
               <label className="block text-xs text-muted mb-1">
-                Anniversary date
+                {t('home.counter.anniversaryDate')}
               </label>
               <input
                 type="date"
@@ -400,13 +429,55 @@ export function HomeTab({
                 className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
               />
             </div>
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs text-muted">
+                  {t('home.counter.exactStartLabel')}
+                </label>
+                {startedAtInput && (
+                  <button
+                    type="button"
+                    onClick={() => setStartedAtInput('')}
+                    className="text-xs text-accent cursor-pointer"
+                  >
+                    {t('home.counter.clearExactStart')}
+                  </button>
+                )}
+              </div>
+              <input
+                type="datetime-local"
+                value={startedAtInput}
+                onChange={(e) => setStartedAtInput(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
+              />
+              <p className="text-[11px] text-muted mt-1 break-words">
+                {t('home.counter.exactStartHint')}
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs text-muted mb-1">
+                {t('home.counter.timeZoneLabel')}
+              </label>
+              <input
+                type="text"
+                value={annivTimeZone}
+                onChange={(e) => setAnnivTimeZone(e.target.value)}
+                placeholder="Asia/Dhaka"
+                className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg focus:border-accent"
+              />
+            </div>
+            {datesError && (
+              <p role="alert" className="text-xs text-accent break-words">
+                {datesError}
+              </p>
+            )}
             <div className="flex gap-2 justify-end">
               <button
                 type="button"
                 onClick={() => setEditingDates(false)}
                 className="min-h-[44px] px-4 py-2 rounded-xl text-xs btn-secondary cursor-pointer"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"

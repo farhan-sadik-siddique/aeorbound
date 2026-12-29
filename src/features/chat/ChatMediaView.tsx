@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Clock, Download, FileText, Pause, Play } from 'lucide-react';
 import type { ChatAttachmentMeta } from '../../lib/crypto';
 import type { ChatAttachmentRow } from '../../types';
 import { useI18n } from '../../i18n';
 import { loadAndDecryptAttachment } from './chatRepo';
+import { MediaUrlRegistry } from './mediaUrlRegistry';
 import { formatDuration, formatFileSize } from './mediaUtils';
+
+const LazyChatLightbox = lazy(() =>
+  import('./ChatLightbox').then((m) => ({ default: m.ChatLightbox }))
+);
 
 interface ChatMediaViewProps {
   kind: string;
@@ -14,6 +19,7 @@ interface ChatMediaViewProps {
   nowMs: number;
 }
 
+const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2] as const;
 const WAVEFORM_BAR_COUNT = 32;
 const WAVEFORM_CACHE_LIMIT = 100;
 const DECODER_IDLE_CLOSE_MS = 5000;
@@ -72,20 +78,6 @@ function releaseDecoderContext(): void {
   }, DECODER_IDLE_CLOSE_MS);
 }
 
-function buildFallbackBars(seedText: string, count = WAVEFORM_BAR_COUNT): number[] {
-  let seed = 0;
-  for (let i = 0; i < seedText.length; i += 1) {
-    seed = (seed * 31 + seedText.charCodeAt(i)) >>> 0;
-  }
-  const heights: number[] = [];
-  for (let i = 0; i < count; i += 1) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const norm = (seed % 100) / 100;
-    heights.push(22 + Math.round(norm * 68));
-  }
-  return heights;
-}
-
 function extractNormalizedPeaks(audioBuffer: AudioBuffer, barCount: number): number[] | null {
   const { numberOfChannels, length } = audioBuffer;
   if (numberOfChannels <= 0 || length <= 0 || barCount <= 0) return null;
@@ -130,7 +122,7 @@ function extractNormalizedPeaks(audioBuffer: AudioBuffer, barCount: number): num
 
   return rawLevels.map((lvl) => {
     const norm = Math.pow(Math.min(1, lvl / maxLevel), 0.82);
-    return 18 + Math.round(norm * 80);
+    return 0.18 + norm * 0.8;
   });
 }
 
@@ -180,36 +172,34 @@ function VoiceNotePlayer({
   const { t } = useI18n();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [speedIdx, setSpeedIdx] = useState(0);
   const [duration, setDuration] = useState<number>(
     typeof initialDurationSec === 'number' && Number.isFinite(initialDurationSec)
       ? initialDurationSec
       : 0
   );
-
-  const fallbackBars = useMemo(
-    () => buildFallbackBars(`${attachmentId}:${filename}:${sizeBytes}`),
-    [attachmentId, filename, sizeBytes]
+  const [peaks, setPeaks] = useState<number[] | null>(
+    () => waveformPeakCache.get(attachmentId) ?? null
   );
 
-  const [barHeights, setBarHeights] = useState<number[]>(
-    () => waveformPeakCache.get(attachmentId) ?? fallbackBars
-  );
+  const playbackRate = PLAYBACK_SPEEDS[speedIdx] ?? 1;
 
   useEffect(() => {
     const cached = waveformPeakCache.get(attachmentId);
     if (cached) {
-      setBarHeights(cached);
+      setPeaks(cached);
       return;
     }
-    setBarHeights(fallbackBars);
+    setPeaks(null);
     if (!blob) return;
 
     let cancelled = false;
     void decodeBlobWaveform(attachmentId, blob).then((result) => {
       if (cancelled || !result) return;
-      setBarHeights(result.peaks);
+      setPeaks(result.peaks);
       if (result.durationSec > 0) {
         setDuration((prev) => (prev > 0 ? prev : result.durationSec));
       }
@@ -218,7 +208,13 @@ function VoiceNotePlayer({
     return () => {
       cancelled = true;
     };
-  }, [attachmentId, blob, fallbackBars]);
+  }, [attachmentId, blob]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.playbackRate = playbackRate;
+  }, [playbackRate, src]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -227,6 +223,7 @@ function VoiceNotePlayer({
       if (Number.isFinite(el.duration) && el.duration > 0) {
         setDuration(el.duration);
       }
+      el.playbackRate = playbackRate;
     };
     const handleTime = () => setCurrentTime(el.currentTime);
     const handleEnded = () => {
@@ -248,7 +245,52 @@ function VoiceNotePlayer({
       el.removeEventListener('pause', handlePause);
       el.removeEventListener('play', handlePlay);
     };
-  }, [src]);
+  }, [src, playbackRate]);
+
+  const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+
+  // Draw decoded waveform on HiDPI canvas bound strictly to live CSS theme tokens.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !peaks || peaks.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const width = Math.max(120, canvas.clientWidth || 168);
+    const height = Math.max(24, canvas.clientHeight || 32);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const styles = getComputedStyle(canvas);
+    const activeColor = styles.getPropertyValue('--chat-accent').trim() || 'currentColor';
+    const mutedColor = styles.getPropertyValue('--chat-muted').trim() || 'currentColor';
+
+    const gap = 2;
+    const barW = Math.max(2, (width - gap * (peaks.length - 1)) / peaks.length);
+    const totalW = peaks.length * barW + (peaks.length - 1) * gap;
+    const offsetX = Math.max(0, (width - totalW) / 2);
+
+    for (let i = 0; i < peaks.length; i += 1) {
+      const barH = Math.max(4, peaks[i] * (height - 4));
+      const x = offsetX + i * (barW + gap);
+      const y = (height - barH) / 2;
+      const frac = (i + 0.5) / peaks.length;
+
+      ctx.globalAlpha = frac <= progress ? 1 : 0.36;
+      ctx.fillStyle = frac <= progress ? activeColor : mutedColor;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, barW, barH, barW / 2);
+      } else {
+        ctx.rect(x, y, barW, barH);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }, [peaks, progress]);
 
   function togglePlay() {
     const el = audioRef.current;
@@ -258,6 +300,10 @@ function VoiceNotePlayer({
     } else {
       el.pause();
     }
+  }
+
+  function cycleSpeed() {
+    setSpeedIdx((prev) => (prev + 1) % PLAYBACK_SPEEDS.length);
   }
 
   function seekToFraction(fraction: number) {
@@ -291,11 +337,10 @@ function VoiceNotePlayer({
     }
   }
 
-  const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
   const displayedTime = playing || currentTime > 0 ? currentTime : duration;
 
   return (
-    <div className="chat-voice-player rounded-2xl px-2.5 py-2 flex items-center gap-2.5 min-w-[228px] max-w-[292px]">
+    <div className="chat-voice-player rounded-2xl px-2.5 py-2 flex items-center gap-2 min-w-[238px] max-w-[304px]">
       <audio ref={audioRef} src={src} preload="metadata" className="hidden" />
       <button
         type="button"
@@ -321,37 +366,33 @@ function VoiceNotePlayer({
           aria-valuenow={Math.round(currentTime)}
           onClick={handleTrackClick}
           onKeyDown={handleTrackKeyDown}
-          className="chat-voice-track flex items-center gap-[2px] h-8 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-md"
+          className="chat-voice-track flex items-center h-8 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-md"
         >
-          {barHeights.map((pct, idx) => {
-            const barStart = idx / barHeights.length;
-            const barEnd = (idx + 1) / barHeights.length;
-            const barFill =
-              progress >= barEnd
-                ? 100
-                : progress <= barStart
-                  ? 0
-                  : ((progress - barStart) / (barEnd - barStart)) * 100;
-            return (
-              <span
-                key={idx}
-                style={{ height: `${pct}%` }}
-                className="relative flex-1 min-w-[2px] rounded-full overflow-hidden chat-voice-bar"
-                aria-hidden="true"
-              >
-                <span
-                  style={{ width: `${barFill}%` }}
-                  className="chat-voice-bar-fill block h-full rounded-full"
-                />
-              </span>
-            );
-          })}
+          {peaks ? (
+            <canvas ref={canvasRef} className="chat-voice-canvas" aria-hidden="true" />
+          ) : (
+            <div className="chat-voice-fallback-bar w-full h-1.5 rounded-full overflow-hidden">
+              <div
+                style={{ width: `${Math.round(progress * 100)}%` }}
+                className="chat-voice-fallback-fill h-full rounded-full transition-[width] duration-75"
+              />
+            </div>
+          )}
         </div>
-        <div className="flex items-center justify-between text-[10px] chat-muted-text tabular-nums">
+        <div className="flex items-center justify-between gap-2 text-[10px] chat-muted-text tabular-nums">
           <span>{displayedTime > 0 ? formatDuration(displayedTime) : '0:00'}</span>
           <span>{formatFileSize(sizeBytes)}</span>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={cycleSpeed}
+        aria-label={t('chat.voiceSpeedAria', { speed: playbackRate })}
+        className="chat-voice-speed-btn min-w-[36px] min-h-[28px] px-1.5 rounded-full text-[10px] font-semibold tabular-nums shrink-0 cursor-pointer tactile-press"
+      >
+        {playbackRate}x
+      </button>
 
       <a
         href={src}
@@ -383,16 +424,19 @@ export function ChatMediaView({
   const [loading, setLoading] = useState(false);
   const [expired, setExpired] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const objectUrlRef = useRef<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const registryRef = useRef<MediaUrlRegistry | null>(null);
+  if (!registryRef.current) {
+    registryRef.current = new MediaUrlRegistry();
+  }
 
   const isPastExpiry = !Number.isFinite(expiresAtMs) || expiresAtMs <= nowMs;
 
   useEffect(() => {
+    const registry = registryRef.current!;
     if (isPastExpiry || !attachmentRow || attachmentRow.deleted_at !== null) {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
+      registry.revokeAll();
+      setLightboxOpen(false);
       setObjectUrl(null);
       setDecryptedBlob(null);
       setExpired(true);
@@ -413,16 +457,14 @@ export function ChatMediaView({
       .then((blob) => {
         if (cancelled) return;
         if (!blob) {
+          registry.revokeAll();
+          setLightboxOpen(false);
           setExpired(true);
           setObjectUrl(null);
           setDecryptedBlob(null);
           return;
         }
-        const nextUrl = URL.createObjectURL(blob);
-        if (objectUrlRef.current) {
-          URL.revokeObjectURL(objectUrlRef.current);
-        }
-        objectUrlRef.current = nextUrl;
+        const nextUrl = registry.register(attachmentMeta.attachmentId, blob, expiresAtMs);
         setObjectUrl(nextUrl);
         setDecryptedBlob(blob);
       })
@@ -436,13 +478,11 @@ export function ChatMediaView({
 
     return () => {
       cancelled = true;
+      setLightboxOpen(false);
       setDecryptedBlob(null);
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
+      registry.revokeAll();
     };
-  }, [attachmentMeta, attachmentRow, isPastExpiry, t]);
+  }, [attachmentMeta, attachmentRow, expiresAtMs, isPastExpiry, t]);
 
   if (expired || isPastExpiry) {
     return (
@@ -472,20 +512,42 @@ export function ChatMediaView({
   if (kind === 'image') {
     return (
       <div className="relative overflow-hidden rounded-xl">
-        <img
-          src={objectUrl}
-          alt={attachmentMeta.filename}
-          className="block max-w-full max-h-72 w-auto object-cover rounded-xl"
-        />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (decryptedBlob) setLightboxOpen(true);
+          }}
+          aria-label={t('chat.openLightboxAria')}
+          className="block p-0 border-0 bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xl"
+        >
+          <img
+            src={objectUrl}
+            alt={attachmentMeta.filename}
+            className="block max-w-full max-h-72 w-auto object-cover rounded-xl"
+          />
+        </button>
         <a
           href={objectUrl}
           download={attachmentMeta.filename}
           aria-label={t('chat.mediaSave')}
-          className="chat-media-save-chip absolute top-2 right-2 inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-full text-[11px] font-medium"
+          className="chat-media-save-chip absolute top-2 end-2 inline-flex items-center gap-1 min-h-[30px] px-2.5 rounded-full text-[11px] font-medium"
         >
           <Download className="w-3 h-3 shrink-0" />
           <span>{t('chat.mediaSave')}</span>
         </a>
+        {lightboxOpen && decryptedBlob && (
+          <Suspense fallback={null}>
+            <LazyChatLightbox
+              open={lightboxOpen}
+              blob={decryptedBlob}
+              alt={attachmentMeta.filename}
+              expiresAtMs={expiresAtMs}
+              nowMs={nowMs}
+              onClose={() => setLightboxOpen(false)}
+            />
+          </Suspense>
+        )}
       </div>
     );
   }
