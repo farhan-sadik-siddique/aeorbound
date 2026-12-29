@@ -193,6 +193,15 @@ const STAGES = [
       'supabase/tests/v3_8_living_counter_test.sql',
     ],
   },
+  {
+    name: 'v3_9_games_v2',
+    applyFiles: [
+      'supabase/v3_9_games_v2.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_9_games_v2_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

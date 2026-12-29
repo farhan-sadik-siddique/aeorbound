@@ -1,15 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  CircleDot,
   Compass,
   Dices,
   Disc3,
   Gamepad2,
+  Grid3X3,
   Lock,
   Plus,
   Radio,
   RefreshCw,
   Store,
+  Type,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 import type { Profile } from '../../types';
@@ -38,6 +41,18 @@ const LazyMindSyncGame = lazy(() =>
   import('./MindSyncGame').then((m) => ({ default: m.MindSyncGame }))
 );
 
+const LazyWordRaceGame = lazy(() =>
+  import('./WordRaceGame').then((m) => ({ default: m.WordRaceGame }))
+);
+
+const LazyDotsBoxesGame = lazy(() =>
+  import('./DotsBoxesGame').then((m) => ({ default: m.DotsBoxesGame }))
+);
+
+const LazyFourInRowGame = lazy(() =>
+  import('./FourInRowGame').then((m) => ({ default: m.FourInRowGame }))
+);
+
 const LazyDateSpinnerModal = lazy(() =>
   import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
@@ -59,6 +74,12 @@ function gameIcon(kind: GameKind) {
       return <Store className="w-5 h-5 text-accent shrink-0" />;
     case 'mind_sync':
       return <Radio className="w-5 h-5 text-accent shrink-0" />;
+    case 'word_race':
+      return <Type className="w-5 h-5 text-accent shrink-0" />;
+    case 'dots_boxes':
+      return <Grid3X3 className="w-5 h-5 text-accent shrink-0" />;
+    case 'four_in_a_row':
+      return <CircleDot className="w-5 h-5 text-accent shrink-0" />;
   }
 }
 
@@ -196,6 +217,66 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       <div className="games-theme">
         <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
           <LazyMindSyncGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'word_race') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyWordRaceGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'dots_boxes') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDotsBoxesGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'four_in_a_row') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyFourInRowGame
             session={selectedSession}
             me={me}
             partner={partner}

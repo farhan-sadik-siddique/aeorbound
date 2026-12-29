@@ -423,7 +423,7 @@ export function BuriedTreasureGame({
                   {isPinged && (
                     <span
                       key={radarPing.seq}
-                      className="buried-radar-ring"
+                      className={`buried-radar-ring buried-radar-${radarPing.temp}`}
                       aria-hidden="true"
                     />
                   )}

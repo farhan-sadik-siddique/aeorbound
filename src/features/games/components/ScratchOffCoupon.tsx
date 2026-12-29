@@ -14,7 +14,30 @@ interface ScratchOffCouponProps {
   celebrateOnMount?: boolean;
 }
 
-const REVEAL_THRESHOLD = 0.42;
+export const SCRATCH_REVEAL_THRESHOLD = 0.5;
+
+/**
+ * Pure helper computing the fraction of cleared (transparent) pixels from RGBA canvas image data.
+ * Strides by pixelStep pixels so large mobile canvases stay snappy.
+ */
+export function computeScratchFraction(
+  rgbaData: ArrayLike<number>,
+  alphaCutoff = 64,
+  pixelStep = 4
+): number {
+  const step = Math.max(4, pixelStep * 4);
+  let cleared = 0;
+  let total = 0;
+  for (let i = 3; i < rgbaData.length; i += step) {
+    total += 1;
+    if (rgbaData[i] < alphaCutoff) cleared += 1;
+  }
+  return total > 0 ? cleared / total : 0;
+}
+
+export function shouldAutoRevealScratch(fraction: number): boolean {
+  return fraction >= SCRATCH_REVEAL_THRESHOLD;
+}
 
 async function fireThemeConfetti(sourceEl: HTMLElement | null): Promise<void> {
   if (typeof window === 'undefined') return;
@@ -92,7 +115,6 @@ export function ScratchOffCoupon({
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, rect.width, rect.height);
 
-    // Subtle brushed foil lines
     ctx.globalAlpha = 0.14;
     ctx.strokeStyle = ink || 'currentColor';
     ctx.lineWidth = 1;
@@ -103,7 +125,6 @@ export function ScratchOffCoupon({
       ctx.stroke();
     }
 
-    // Center prompt label on the foil
     ctx.globalAlpha = 0.92;
     ctx.fillStyle = ink || 'currentColor';
     ctx.font = '600 13px system-ui, -apple-system, sans-serif';
@@ -148,14 +169,7 @@ export function ScratchOffCoupon({
     try {
       const { width, height } = canvas;
       const data = ctx.getImageData(0, 0, width, height).data;
-      let cleared = 0;
-      let total = 0;
-      const step = 16;
-      for (let i = 3; i < data.length; i += step) {
-        total += 1;
-        if (data[i] < 64) cleared += 1;
-      }
-      return total > 0 ? cleared / total : 0;
+      return computeScratchFraction(data, 64, 4);
     } catch {
       return 0;
     }
@@ -188,7 +202,7 @@ export function ScratchOffCoupon({
       }
       lastPointRef.current = { x, y };
 
-      if (measureScratchedRatio() >= REVEAL_THRESHOLD) {
+      if (shouldAutoRevealScratch(measureScratchedRatio())) {
         completeReveal();
       }
     },

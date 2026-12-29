@@ -304,3 +304,65 @@ export async function submitMindSyncGuess(
   };
 }
 
+export async function submitWordRaceGuess(
+  sessionId: string,
+  guess: string
+): Promise<{
+  data: import('./wordRaceLogic').WordRaceRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('submit_word_race_guess', {
+    p_session_id: sessionId,
+    p_guess: guess.trim().toLowerCase(),
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./wordRaceLogic').WordRaceRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function placeDotsBoxesEdge(
+  sessionId: string,
+  orient: import('./dotsBoxesLogic').EdgeOrient,
+  row: number,
+  col: number
+): Promise<{
+  data: import('./dotsBoxesLogic').DotsBoxesRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('place_dots_boxes_edge', {
+    p_session_id: sessionId,
+    p_orient: orient,
+    p_row: row,
+    p_col: col,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./dotsBoxesLogic').DotsBoxesRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function dropFourInRowDisc(
+  sessionId: string,
+  col: number
+): Promise<{
+  data: import('./fourInRowLogic').FourInRowRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('drop_four_in_a_row_disc', {
+    p_session_id: sessionId,
+    p_col: col,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./fourInRowLogic').FourInRowRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+
