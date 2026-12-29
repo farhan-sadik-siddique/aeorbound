@@ -18,8 +18,14 @@ import {
   Type,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
+import { useDataSource } from '../../lib/dataSource';
 import type { Profile } from '../../types';
 import { SoundToggleButton } from './components/SoundToggleButton';
+import {
+  createDemoGameSession,
+  isMissingGameMigrationError,
+  SUPPORTED_GAME_KINDS,
+} from './gameLaunchHelper';
 import { GAME_REGISTRY, getGameRegistryEntry } from './gameRegistry';
 import {
   GAME_MAX_REWARD_DESC,
@@ -112,17 +118,23 @@ function gameIcon(kind: GameKind) {
 
 export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreenProps) {
   const { t } = useI18n();
+  const isDemo = useDataSource() === 'demo';
   const [sessions, setSessions] = useState<GameSessionRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isDemo);
   const [creatingKind, setCreatingKind] = useState<GameKind | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorByKind, setErrorByKind] = useState<Partial<Record<GameKind, string>>>({});
   const [rewardTitles, setRewardTitles] = useState<Record<string, string>>({});
   const [rewardDescs, setRewardDescs] = useState<Record<string, string>>({});
   const [refreshTick, setRefreshTick] = useState(0);
   const [spinnerOpen, setSpinnerOpen] = useState(false);
 
   const loadSessions = useCallback(async () => {
+    if (isDemo) {
+      setLoading(false);
+      return;
+    }
     setErrorMsg(null);
     const { data, error } = await listGameSessions(coupleId);
     if (error) {
@@ -131,7 +143,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       setSessions(data);
     }
     setLoading(false);
-  }, [coupleId]);
+  }, [coupleId, isDemo]);
 
   useEffect(() => {
     void loadSessions();
@@ -140,6 +152,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
   const { notifySessionUpdated } = useGamesChannel({
     coupleId,
     onSignal: () => {
+      if (isDemo) return;
       void loadSessions();
       setRefreshTick((n) => n + 1);
     },
@@ -152,15 +165,38 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
         if (!exists) return [next, ...prev];
         return prev.map((s) => (s.id === next.id ? next : s));
       });
-      notifySessionUpdated(next.id);
+      if (!isDemo) notifySessionUpdated(next.id);
     },
-    [notifySessionUpdated]
+    [isDemo, notifySessionUpdated]
   );
 
   async function handleStartGame(e: React.FormEvent, kind: GameKind) {
     e.preventDefault();
     setCreatingKind(kind);
     setErrorMsg(null);
+    setErrorByKind((prev) => {
+      const next = { ...prev };
+      delete next[kind];
+      return next;
+    });
+
+    if (isDemo) {
+      const localSession = createDemoGameSession(
+        kind,
+        coupleId,
+        me.id,
+        partner.id,
+        rewardTitles[kind] ?? '',
+        rewardDescs[kind] ?? ''
+      );
+      setCreatingKind(null);
+      setRewardTitles((prev) => ({ ...prev, [kind]: '' }));
+      setRewardDescs((prev) => ({ ...prev, [kind]: '' }));
+      handleSessionUpdated(localSession);
+      setSelectedId(localSession.id);
+      return;
+    }
+
     const { data, error } = await createGameSession(
       kind,
       rewardTitles[kind] ?? '',
@@ -168,7 +204,11 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
     );
     setCreatingKind(null);
     if (error) {
-      setErrorMsg(error);
+      const formatted = isMissingGameMigrationError(error)
+        ? t('games.gameUnavailableMigration')
+        : error;
+      setErrorMsg(formatted);
+      setErrorByKind((prev) => ({ ...prev, [kind]: formatted }));
       return;
     }
     if (data) {
@@ -492,6 +532,14 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
                       className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                     />
                   )}
+                  {errorByKind[entry.kind] && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-raised border border-accent px-3 py-2 text-xs text-fg break-words"
+                    >
+                      {errorByKind[entry.kind]}
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={creatingKind !== null}
@@ -562,7 +610,13 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
                 <li key={s.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(s.id)}
+                    onClick={() => {
+                      if (!SUPPORTED_GAME_KINDS.has(s.kind)) {
+                        setErrorMsg(t('games.gameUnavailableMigration'));
+                        return;
+                      }
+                      setSelectedId(s.id);
+                    }}
                     className={`w-full min-h-[44px] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer border transition-colors ${
                       isMyTurn
                         ? 'games-turn-banner hover:border-accent'

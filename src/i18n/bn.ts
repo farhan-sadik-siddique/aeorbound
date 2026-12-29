@@ -595,4 +595,6 @@ export const bn: Record<keyof EnDictionary, string> = {
   'games.chessResign': 'ম্যাচ ছেড়ে দিন',
   'games.chessResignConfirm': 'এই দাবা ম্যাচটি ছেড়ে দিয়ে সঙ্গীকে জয়ী করবেন?',
   'games.chessResignAction': 'নিশ্চিত করুন',
+  'app.overlayError': 'এই প্যানেলটিতে একটি ত্রুটি হয়েছে এবং এটি নিরাপদে বন্ধ করা হয়েছে।',
+  'games.gameUnavailableMigration': 'এই গেমটি এখনো এই ডেটাবেসে চালু হয়নি। চালু করতে সর্বশেষ স্টেজড SQL আপডেট প্রয়োগ করুন।',
 };

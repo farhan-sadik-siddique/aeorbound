@@ -8,15 +8,31 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     page,
   }) => {
     const supabaseRequests: string[] = [];
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
     page.on('request', (req) => {
       if (req.url().includes('supabase.co') || req.url().includes('supabase.in')) {
         supabaseRequests.push(req.url());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
       }
     });
 
     const t0 = Date.now();
     await page.goto('/#demo');
     await expect(page.getByText('Demo with invented data')).toBeVisible();
+
+    // Open and close the + Quick Actions drawer (regression guard for Base UI error #27)
+    await page.getByRole('button', { name: 'Open quick actions' }).click();
+    await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeHidden();
 
     // Home Pulse interaction + partner switch + reset
     await expect(page.getByText('Days of Us')).toBeVisible();
@@ -48,7 +64,9 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     await page.getByRole('button', { name: 'Evening walk' }).click();
     await expect(page.getByText(/Matched\./i)).toBeVisible();
 
-    // Verify strict isolation
+    // Verify strict isolation and zero runtime/CSP errors
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
     expect(supabaseRequests).toEqual([]);
     const storageCheck = await page.evaluate(async () => {
       const lsKeys = Object.keys(window.localStorage);

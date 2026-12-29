@@ -592,6 +592,8 @@ export const en = {
   'games.chessResign': 'Resign match',
   'games.chessResignConfirm': 'Resign this chess match and give your partner the win?',
   'games.chessResignAction': 'Confirm resign',
+  'app.overlayError': 'That panel ran into an error and was closed safely.',
+  'games.gameUnavailableMigration': 'This game is not enabled on this database yet. Apply the latest staged SQL update to unlock it.',
 } as const;
 
 export type EnDictionary = typeof en;

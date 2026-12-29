@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -6,16 +6,22 @@ import {
   Home,
   Mail,
   Moon,
+  Plus,
   RotateCcw,
   Search,
   Users,
 } from 'lucide-react';
+import { OverlayErrorBoundary } from '../../app/OverlayErrorBoundary';
 import { Bm25Index } from '../../lib/bm25';
 import { diffCalendarParts, padTwo } from '../../lib/dates';
 import type { DemoFixture, DemoInsightsSummary } from '../../lib/demoTypes';
 import { useNowMs } from '../../lib/ticker';
 import { Button, Card, Tabs } from '../../ui';
 import { LineChart } from '../../ui/charts/SvgCharts';
+
+const LazyQuickActionsDrawer = lazy(() =>
+  import('../../app/QuickActionsDrawer').then((m) => ({ default: m.QuickActionsDrawer }))
+);
 
 type DemoTab = 'home' | 'timeline' | 'calendar' | 'insights' | 'together' | 'search';
 
@@ -48,6 +54,8 @@ export default function DemoScreen({
   const [accordPicks, setAccordPicks] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [insights, setInsights] = useState<DemoInsightsSummary | null>(null);
+  const [quickActionsMounted, setQuickActionsMounted] = useState(false);
+  const [quickActionsOpen, setQuickActionsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -181,14 +189,27 @@ export default function DemoScreen({
               Viewing as {me.name} (paired with {partner.name}). Zero network calls to Supabase.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label="Exit demo"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-fg hover:border-accent cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickActionsMounted(true);
+                setQuickActionsOpen(true);
+              }}
+              aria-label="Open quick actions"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              aria-label="Exit demo"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-raised border border-line flex items-center justify-center text-fg hover:border-accent cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          </div>
         </header>
 
         <Tabs
@@ -478,6 +499,26 @@ export default function DemoScreen({
           </div>
         )}
       </main>
+
+      {quickActionsMounted && (
+        <OverlayErrorBoundary
+          fallbackLabel="That panel ran into an error and was closed safely."
+          dismissLabel="Close"
+          onReset={() => setQuickActionsOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazyQuickActionsDrawer
+              open={quickActionsOpen}
+              onOpenChange={setQuickActionsOpen}
+              onSelectAction={(action) => {
+                if (action === 'add_memory') setTab('timeline');
+                else if (action === 'start_call' || action === 'start_game') setTab('together');
+                else setTab('home');
+              }}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
+      )}
     </div>
   );
 }
