@@ -5,6 +5,7 @@ import {
   Check,
   CheckCheck,
   ChevronRight,
+  Copy,
   History,
   Lock,
   Mic,
@@ -35,6 +36,8 @@ import {
   type CallKind,
 } from '../calls/callTypes';
 import { ChatMediaView } from './ChatMediaView';
+import { SwipeableMessageBubble } from './SwipeableMessageBubble';
+import { useStickToBottom } from './useStickToBottom';
 import {
   CHAT_THEMES,
   getChatThemeClass,
@@ -117,14 +120,12 @@ export function ChatScreen({
   const [showThemeSheet, setShowThemeSheet] = useState(false);
   const [showCallsDrawer, setShowCallsDrawer] = useState(false);
   const [showInfoSheet, setShowInfoSheet] = useState(false);
-  const [showScrollFab, setShowScrollFab] = useState(false);
 
   const [calls, setCalls] = useState<ActiveCallRecord[]>([]);
   const [callsNowMs, setCallsNowMs] = useState(() => Date.now());
   const [recording, setRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
 
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -133,8 +134,6 @@ export function ChatScreen({
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const recordStartRef = useRef<number>(0);
   const sendRecordedRef = useRef(true);
-  const didInitialScrollRef = useRef(false);
-  const prevItemCountRef = useRef(0);
 
   const loadCalls = useCallback(async () => {
     try {
@@ -246,43 +245,20 @@ export function ChatScreen({
     return items;
   }, [calls, chat.messages]);
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
-  }, []);
+  const {
+    scrollRef,
+    isAtBottom,
+    unreadCount,
+    handleScroll: handleCanvasScroll,
+    scrollToBottom,
+  } = useStickToBottom(timeline.length, chat.loading);
+  const showScrollFab = !isAtBottom;
 
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const count = timeline.length;
-    if (!didInitialScrollRef.current && !chat.loading) {
-      didInitialScrollRef.current = true;
-      prevItemCountRef.current = count;
-      requestAnimationFrame(() => scrollToBottom('auto'));
-      return;
-    }
-    if (count > prevItemCountRef.current) {
-      const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-      if (distanceFromBottom < 220) {
-        requestAnimationFrame(() => scrollToBottom('smooth'));
-      }
-    }
-    prevItemCountRef.current = count;
-  }, [chat.loading, scrollToBottom, timeline.length]);
-
-  useEffect(() => {
-    if (chat.partnerTyping && !showScrollFab) {
+    if (chat.partnerTyping && isAtBottom) {
       requestAnimationFrame(() => scrollToBottom('smooth'));
     }
-  }, [chat.partnerTyping, scrollToBottom, showScrollFab]);
-
-  function handleCanvasScroll() {
-    const el = scrollRef.current;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setShowScrollFab(distance > 180);
-  }
+  }, [chat.partnerTyping, isAtBottom, scrollToBottom]);
 
   function formatExpiry(expiresAtMs: number): string {
     const parts = formatRemainingParts(expiresAtMs, chat.nowMs);
@@ -752,98 +728,112 @@ export function ChatScreen({
                             mine ? 'flex-row-reverse' : 'flex-row'
                           }`}
                         >
-                          <div
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMsgId((prevId) => (prevId === msg.id ? null : msg.id));
-                              if (pickerForId && pickerForId !== msg.id) {
-                                setPickerForId(null);
-                              }
+                          <SwipeableMessageBubble
+                            mine={mine}
+                            onReply={() => {
+                              setReplyTo(msg);
+                              setActiveMsgId(null);
+                              setPickerForId(null);
+                              textareaRef.current?.focus();
                             }}
-                            className={`max-w-[82%] sm:max-w-[70%] ${cornerClasses} ${
-                              mine ? 'chat-bubble-sent' : 'chat-bubble-recv'
-                            } ${
-                              isLastInGroup
-                                ? mine
-                                  ? 'chat-bubble-sent-tail'
-                                  : 'chat-bubble-recv-tail'
-                                : ''
-                            } ${isMediaOnly ? 'p-1.5' : 'px-3 py-2'} cursor-pointer select-text`}
+                            onLongPress={() => {
+                              setActiveMsgId(msg.id);
+                              setPickerForId(msg.id);
+                            }}
                           >
-                            {msg.replyTo && (
-                              <div className="chat-reply-quote rounded-lg px-2.5 py-1 mb-1.5 text-[11px] break-words">
-                                {parent?.text ||
-                                  parent?.attachmentMeta?.filename ||
-                                  t('chat.replyMissing')}
-                              </div>
-                            )}
-
-                            {msg.decryptFailed ? (
-                              <p className="text-sm leading-relaxed break-words">
-                                {t('chat.decryptError')}
-                              </p>
-                            ) : (
-                              <>
-                                {isMediaMessage && msg.attachmentMeta && (
-                                  <div className={msg.text ? 'mb-1.5' : ''}>
-                                    <ChatMediaView
-                                      kind={msg.kind}
-                                      attachmentMeta={msg.attachmentMeta}
-                                      attachmentRow={msg.attachmentRow}
-                                      expiresAtMs={msg.expiresAtMs}
-                                      nowMs={chat.nowMs}
-                                    />
-                                  </div>
-                                )}
-                                {isMediaMessage && !msg.attachmentMeta && (
-                                  <div className="chat-voice-player rounded-xl px-3 py-2 text-xs chat-muted-text mb-1">
-                                    {t('chat.mediaExpired')}
-                                  </div>
-                                )}
-                                {msg.text && (
-                                  <p className="text-[15px] leading-snug whitespace-pre-wrap break-words">
-                                    {msg.text}
-                                  </p>
-                                )}
-                              </>
-                            )}
-
                             <div
-                              className={`flex items-center justify-end gap-1 mt-1 text-[10px] leading-none tabular-nums ${
-                                isMediaOnly ? 'px-1.5 pb-0.5' : ''
-                              } ${mine ? 'chat-bubble-meta-sent' : 'chat-bubble-meta-recv'}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMsgId((prevId) => (prevId === msg.id ? null : msg.id));
+                                if (pickerForId && pickerForId !== msg.id) {
+                                  setPickerForId(null);
+                                }
+                              }}
+                              className={`max-w-[82vw] sm:max-w-[70%] ${cornerClasses} ${
+                                mine ? 'chat-bubble-sent' : 'chat-bubble-recv'
+                              } ${
+                                isLastInGroup
+                                  ? mine
+                                    ? 'chat-bubble-sent-tail'
+                                    : 'chat-bubble-recv-tail'
+                                  : ''
+                              } ${isMediaOnly ? 'p-1.5' : 'px-3 py-2'} cursor-pointer select-text`}
                             >
-                              <span>{formatExpiry(msg.expiresAtMs)}</span>
-                              {sentTime && (
+                              {msg.replyTo && (
+                                <div className="chat-reply-quote rounded-lg px-2.5 py-1 mb-1.5 text-[11px] break-words">
+                                  {parent?.text ||
+                                    parent?.attachmentMeta?.filename ||
+                                    t('chat.replyMissing')}
+                                </div>
+                              )}
+
+                              {msg.decryptFailed ? (
+                                <p className="text-sm leading-relaxed break-words">
+                                  {t('chat.decryptError')}
+                                </p>
+                              ) : (
                                 <>
-                                  <span aria-hidden="true">·</span>
-                                  <span>{sentTime}</span>
+                                  {isMediaMessage && msg.attachmentMeta && (
+                                    <div className={msg.text ? 'mb-1.5' : ''}>
+                                      <ChatMediaView
+                                        kind={msg.kind}
+                                        attachmentMeta={msg.attachmentMeta}
+                                        attachmentRow={msg.attachmentRow}
+                                        expiresAtMs={msg.expiresAtMs}
+                                        nowMs={chat.nowMs}
+                                      />
+                                    </div>
+                                  )}
+                                  {isMediaMessage && !msg.attachmentMeta && (
+                                    <div className="chat-voice-player rounded-xl px-3 py-2 text-xs chat-muted-text mb-1">
+                                      {t('chat.mediaExpired')}
+                                    </div>
+                                  )}
+                                  {msg.text && (
+                                    <p className="text-[15px] leading-snug whitespace-pre-wrap break-words">
+                                      {msg.text}
+                                    </p>
+                                  )}
                                 </>
                               )}
-                              {mine && (
-                                <span
-                                  className={`inline-flex items-center ml-0.5 ${
-                                    msg.readAt ? 'chat-tick-read' : ''
-                                  }`}
-                                  title={msg.readAt ? t('chat.read') : t('chat.sent')}
-                                >
-                                  {msg.readAt ? (
-                                    <>
-                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span className="sr-only">{t('chat.read')}</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                                      <span className="sr-only">{t('chat.sent')}</span>
-                                    </>
-                                  )}
-                                </span>
-                              )}
-                            </div>
-                          </div>
 
-                          {/* Subtle hover / tap action strip */}
+                              <div
+                                className={`flex items-center justify-end gap-1 mt-1 text-[10px] leading-none tabular-nums ${
+                                  isMediaOnly ? 'px-1.5 pb-0.5' : ''
+                                } ${mine ? 'chat-bubble-meta-sent' : 'chat-bubble-meta-recv'}`}
+                              >
+                                <span>{formatExpiry(msg.expiresAtMs)}</span>
+                                {sentTime && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{sentTime}</span>
+                                  </>
+                                )}
+                                {mine && (
+                                  <span
+                                    className={`inline-flex items-center ml-0.5 ${
+                                      msg.readAt ? 'chat-tick-read' : ''
+                                    }`}
+                                    title={msg.readAt ? t('chat.read') : t('chat.sent')}
+                                  >
+                                    {msg.readAt ? (
+                                      <>
+                                        <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span className="sr-only">{t('chat.read')}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span className="sr-only">{t('chat.sent')}</span>
+                                      </>
+                                    )}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </SwipeableMessageBubble>
+
+                          {/* Subtle hover / tap / keyboard-accessible action strip */}
                           <div
                             onClick={(e) => e.stopPropagation()}
                             className={`chat-row-actions ${
@@ -873,6 +863,22 @@ export function ChatScreen({
                             >
                               <SmilePlus className="w-3.5 h-3.5" />
                             </button>
+                            {msg.text && !msg.decryptFailed && (
+                              <button
+                                type="button"
+                                aria-label={t('chat.copyAria')}
+                                onClick={() => {
+                                  if (navigator.clipboard?.writeText && msg.text) {
+                                    void navigator.clipboard.writeText(msg.text).catch(() => {});
+                                  }
+                                  setActiveMsgId(null);
+                                  setPickerForId(null);
+                                }}
+                                className="chat-header-btn w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -957,16 +963,24 @@ export function ChatScreen({
         </div>
       </div>
 
-      {/* Scroll-to-bottom button */}
+      {/* Jump-to-latest pill with unread count when scrolled away */}
       {showScrollFab && chat.keysUnlocked && (
-        <button
-          type="button"
-          onClick={() => scrollToBottom('smooth')}
-          aria-label={t('chat.scrollBottomAria')}
-          className="chat-scroll-fab fixed right-4 bottom-20 z-20 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
-        >
-          <ArrowDown className="w-4 h-4" />
-        </button>
+        <div className="fixed inset-x-0 bottom-20 z-20 flex justify-center pointer-events-none px-4">
+          <button
+            type="button"
+            onClick={() => scrollToBottom('smooth')}
+            aria-label={t('chat.scrollBottomAria')}
+            className="chat-jump-pill pointer-events-auto min-h-[38px] px-3.5 py-1.5 rounded-full inline-flex items-center gap-2 text-xs font-medium cursor-pointer tactile-press"
+          >
+            <ArrowDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{t('chat.jumpToLatest')}</span>
+            {unreadCount > 0 && (
+              <span className="chat-jump-badge min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold tabular-nums inline-flex items-center justify-center">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+        </div>
       )}
 
       {/* Sticky bottom pill composer bar */}

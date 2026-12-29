@@ -20,6 +20,8 @@ export default defineConfig({
           '**/onDeviceWorker-*.js',
           '**/chunk-drawer-*.js',
           '**/chunk-cmdk-*.js',
+          '**/chunk-lightbox-*.js',
+          '**/chunk-lightbox-*.css',
           '**/chunk-ml-*.js',
           '**/chunk-games-fx-*.js',
           '**/node_modules/**/*',
@@ -44,6 +46,9 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (id.includes('node_modules')) {
+            if (id.includes('yet-another-react-lightbox')) {
+              return 'chunk-lightbox';
+            }
             if (
               id.includes('@base-ui/react') ||
               id.includes('@base-ui/utils') ||
