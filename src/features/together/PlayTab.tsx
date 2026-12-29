@@ -47,7 +47,10 @@ interface PlayTabProps {
   todayIso: string;
   me: Profile;
   partner: Profile | null;
-  pickCard?: (pool: ReadonlyArray<ConversationCard>) => {
+  pickCard?: (
+    pool: ReadonlyArray<ConversationCard>,
+    allCardsById: ReadonlyMap<string, ConversationCard>
+  ) => {
     card: ConversationCard;
     policy: 'thompson_v1' | 'random';
     reasons: string[];

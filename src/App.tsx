@@ -11,7 +11,7 @@ import {
   selectAdaptiveCard,
   type TargetRetentionOption,
 } from './features/insights/liveAdapters';
-import { CONVERSATION_CARDS } from './data/cards';
+import type { ConversationCard } from './data/cards';
 import { useCoupleTimezone } from './features/couple/useCoupleTimezone';
 import { I18nProvider, normalizeLanguage, useI18n } from './i18n';
 import {
@@ -30,7 +30,6 @@ import { useWorkspaceSession } from './app/useWorkspaceSession';
 import { useCoupleCalls } from './features/calls/useCoupleCalls';
 import { WorkspaceShell, type TabKey } from './app/WorkspaceShell';
 
-const ALL_CARDS_BY_ID = new Map(CONVERSATION_CARDS.map((card) => [card.id, card]));
 const LazyLibraryScreen = lazy(() => import('./features/library/LibraryScreen'));
 const LazyDiagnosticsScreen = lazy(() =>
   import('./features/search/DiagnosticsScreen').then((m) => ({ default: m.DiagnosticsScreen }))
@@ -153,7 +152,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [showLibrary, setShowLibrary] = useState(false);
   const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
-  const [showChat, setShowChat] = useState(false);
   const [showGames, setShowGames] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
@@ -174,9 +172,9 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     setUserId,
     setMe,
     onSignedOutReset: () => {
+      setActiveTab('home');
       setShowLibrary(false);
       setLibraryGuideId(null);
-      setShowChat(false);
       setShowGames(false);
     },
     confirmUnsyncedSignOut: (count) =>
@@ -217,10 +215,13 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const cardBothConsent = session.myConsent.card_picker && session.partnerConsent.card_picker;
   const pickCardAdapter = useMemo(
     () =>
-      (pool: ReadonlyArray<(typeof CONVERSATION_CARDS)[number]>) =>
+      (
+        pool: ReadonlyArray<ConversationCard>,
+        allCardsById: ReadonlyMap<string, ConversationCard>
+      ) =>
         selectAdaptiveCard(
           pool,
-          ALL_CARDS_BY_ID,
+          allCardsById,
           session.insightEvents,
           todayIso,
           cardBothConsent,
@@ -281,7 +282,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
 
   function handleOpenGuide(guideId: string | null = null) {
     setShowSearch(false);
-    setShowChat(false);
     setShowGames(false);
     setShowInsights(false);
     setLibraryGuideId(guideId);
@@ -325,8 +325,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       }}
       showSearch={showSearch}
       onChangeShowSearch={setShowSearch}
-      showChat={showChat}
-      onChangeShowChat={setShowChat}
       showGames={showGames}
       onChangeShowGames={setShowGames}
       onStartCall={(kind) => void calls.startCall(kind)}

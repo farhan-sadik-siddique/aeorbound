@@ -25,7 +25,10 @@ interface CardPickResult {
 interface CardsViewProps {
   coupleId: string;
   todayIso: string;
-  pickCard?: (pool: ReadonlyArray<ConversationCard>) => CardPickResult | null;
+  pickCard?: (
+    pool: ReadonlyArray<ConversationCard>,
+    allCardsById: ReadonlyMap<string, ConversationCard>
+  ) => CardPickResult | null;
 }
 
 const DECK_TABS: ReadonlyArray<{ key: CardDeck; label: string }> = [
@@ -96,7 +99,7 @@ export function CardsView({ coupleId, todayIso, pickCard }: CardsViewProps) {
   function handleDraw(overrideAllowRepeat = false, forceRandom = false) {
     const deckCards = CONVERSATION_CARDS.filter((c) => c.deck === deck);
     const pool = eligible.length > 0 ? eligible : overrideAllowRepeat ? deckCards : [];
-    const picked = !forceRandom && pickCard ? pickCard(pool) : null;
+    const picked = !forceRandom && pickCard ? pickCard(pool, CARD_BY_ID) : null;
     const next = picked ? picked.card : pickRandomCard(pool);
     if (!next) return;
 
