@@ -125,3 +125,89 @@ Deno.test('falls back safely to STUN if upstream TURN provider errors', async ()
   assertEquals(result.relayAvailable, false, 'relayAvailable');
   assertEquals(JSON.stringify(result).includes('secret-metered-key'), false, 'never leaks secret');
 });
+
+Deno.test('returns static TURN credentials with STUN prepended for static and expressturn providers', async () => {
+  const result = await resolveTurnCredentials({
+    provider: 'static',
+    staticUrls: ' turn:free.expressturn.com:3478?transport=udp , , turns:free.expressturn.com:5349?transport=tcp ',
+    staticUsername: ' user-123 ',
+    staticCredential: ' pass-456 ',
+  });
+
+  assertEquals(result.provider, 'static', 'provider');
+  assertEquals(result.relayAvailable, true, 'relayAvailable');
+  assertEquals(result.ttlSeconds, DEFAULT_TURN_TTL_SECONDS, 'ttlSeconds');
+  assertEquals(result.warning, null, 'no warning');
+  assertEquals(result.iceServers.length, 2, 'STUN entry plus static relay entry');
+  assertEquals(hasTurnRelay([result.iceServers[0]]), false, 'STUN prepended first');
+  assertEquals(hasTurnRelay([result.iceServers[1]]), true, 'TURN relay second');
+  assertEquals(
+    JSON.stringify(result.iceServers[1].urls),
+    JSON.stringify([
+      'turn:free.expressturn.com:3478?transport=udp',
+      'turns:free.expressturn.com:5349?transport=tcp',
+    ]),
+    'trimmed non-empty urls'
+  );
+  assertEquals(result.iceServers[1].username, 'user-123', 'trimmed username');
+  assertEquals(result.iceServers[1].credential, 'pass-456', 'trimmed credential');
+
+  const aliasResult = await resolveTurnCredentials({
+    provider: 'expressturn',
+    staticUrls: 'turn:relay.example.com:3478',
+    staticUsername: 'alias-user',
+    staticCredential: 'alias-pass',
+  });
+  assertEquals(aliasResult.provider, 'static', 'expressturn maps to static');
+  assertEquals(aliasResult.relayAvailable, true, 'expressturn relayAvailable');
+
+  const autoResult = await resolveTurnCredentials({
+    staticUrls: 'turns:relay.example.com:5349',
+    staticUsername: 'auto-user',
+    staticCredential: 'auto-pass',
+  });
+  assertEquals(autoResult.provider, 'static', 'auto-detects static');
+  assertEquals(autoResult.relayAvailable, true, 'auto-detect relayAvailable');
+});
+
+Deno.test('falls back to STUN when static TURN env vars are incomplete', async () => {
+  const missingCred = await resolveTurnCredentials({
+    provider: 'static',
+    staticUrls: 'turn:free.expressturn.com:3478',
+    staticUsername: 'only-user',
+  });
+  assertEquals(missingCred.provider, 'stun_fallback', 'missing credential provider');
+  assertEquals(missingCred.relayAvailable, false, 'missing credential relayAvailable');
+  assertEquals(missingCred.warning !== null, true, 'missing credential warning');
+
+  const emptyUrls = await resolveTurnCredentials({
+    provider: 'static',
+    staticUrls: ' , , ',
+    staticUsername: 'u',
+    staticCredential: 'p',
+  });
+  assertEquals(emptyUrls.provider, 'stun_fallback', 'empty urls provider');
+  assertEquals(emptyUrls.relayAvailable, false, 'empty urls relayAvailable');
+});
+
+Deno.test('rejects invalid or STUN-only static TURN URLs and falls back to STUN', async () => {
+  const invalidUrls = await resolveTurnCredentials({
+    provider: 'static',
+    staticUrls: 'https://evil.example.com,javascript:alert(1)',
+    staticUsername: 'u',
+    staticCredential: 'p',
+  });
+  assertEquals(invalidUrls.provider, 'stun_fallback', 'invalid urls provider');
+  assertEquals(invalidUrls.relayAvailable, false, 'invalid urls relayAvailable');
+  assertEquals(invalidUrls.warning !== null, true, 'invalid urls warning');
+
+  const stunOnly = await resolveTurnCredentials({
+    provider: 'static',
+    staticUrls: 'stun:stun.example.com:3478',
+    staticUsername: 'u',
+    staticCredential: 'p',
+  });
+  assertEquals(stunOnly.provider, 'stun_fallback', 'stun-only provider');
+  assertEquals(stunOnly.relayAvailable, false, 'stun-only relayAvailable');
+});
+

@@ -102,7 +102,7 @@ interface WorkspaceShellProps {
   liveForecastRange: { startIso: string; endIso: string; observedCycles: number } | null;
   pickCardAdapter: (
     pool: ReadonlyArray<ConversationCard>,
-    allCardsById: ReadonlyMap<string, ConversationCard>
+    allCardsById?: ReadonlyMap<string, ConversationCard>
   ) => ReturnType<typeof import('../features/insights/liveAdapters').selectAdaptiveCard>;
   isQuestionDueAdapter:
     | ((

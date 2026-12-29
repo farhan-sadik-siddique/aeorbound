@@ -82,7 +82,7 @@ export type CallSignalPayloadMap = {
 
 export interface TurnIceResponse {
   iceServers: RTCIceServer[];
-  provider: 'metered' | 'cloudflare' | 'stun_fallback';
+  provider: 'metered' | 'cloudflare' | 'static' | 'stun_fallback';
   relayAvailable: boolean;
   ttlSeconds: number;
   warning: string | null;

@@ -12,6 +12,11 @@ import {
   isSignalForCoupleAndPartner,
 } from './callTypes';
 import { WebRtcCallSession } from './webrtcSession';
+import {
+  DEFAULT_TURN_TTL_SECONDS,
+  hasTurnRelay,
+  resolveTurnCredentials,
+} from '../../../supabase/functions/_shared/turnCredentials.ts';
 
 class FakeTrack {
   kind: 'audio' | 'video';
@@ -347,3 +352,88 @@ describe('WebRtcCallSession lifecycle', () => {
     expect(pc.closed).toBe(true);
   });
 });
+
+describe('Static TURN provider resolution', () => {
+  it('returns STUN first followed by sanitized static TURN relay for static, expressturn, and auto-detect', async () => {
+    const res = await resolveTurnCredentials({
+      provider: 'static',
+      staticUrls: ' turn:free.expressturn.com:3478?transport=udp , , turns:free.expressturn.com:5349?transport=tcp ',
+      staticUsername: ' user-1 ',
+      staticCredential: ' pass-2 ',
+    });
+    expect(res.provider).toBe('static');
+    expect(res.relayAvailable).toBe(true);
+    expect(res.ttlSeconds).toBe(DEFAULT_TURN_TTL_SECONDS);
+    expect(res.warning).toBeNull();
+    expect(res.iceServers).toHaveLength(2);
+    expect(hasTurnRelay([res.iceServers[0]])).toBe(false);
+    expect(hasTurnRelay([res.iceServers[1]])).toBe(true);
+    expect(res.iceServers[1]).toEqual({
+      urls: [
+        'turn:free.expressturn.com:3478?transport=udp',
+        'turns:free.expressturn.com:5349?transport=tcp',
+      ],
+      username: 'user-1',
+      credential: 'pass-2',
+    });
+
+    const aliasRes = await resolveTurnCredentials({
+      provider: 'expressturn',
+      staticUrls: 'turn:relay.example.com:3478',
+      staticUsername: 'u',
+      staticCredential: 'p',
+    });
+    expect(aliasRes.provider).toBe('static');
+    expect(aliasRes.relayAvailable).toBe(true);
+
+    const autoRes = await resolveTurnCredentials({
+      staticUrls: 'turns:relay.example.com:5349',
+      staticUsername: 'u',
+      staticCredential: 'p',
+    });
+    expect(autoRes.provider).toBe('static');
+    expect(autoRes.relayAvailable).toBe(true);
+  });
+
+  it('falls back to STUN when static credentials or URLs are missing', async () => {
+    const missingCred = await resolveTurnCredentials({
+      provider: 'static',
+      staticUrls: 'turn:relay.example.com:3478',
+      staticUsername: 'u',
+    });
+    expect(missingCred.provider).toBe('stun_fallback');
+    expect(missingCred.relayAvailable).toBe(false);
+    expect(missingCred.warning).toBeTruthy();
+
+    const emptyUrls = await resolveTurnCredentials({
+      provider: 'static',
+      staticUrls: ' , , ',
+      staticUsername: 'u',
+      staticCredential: 'p',
+    });
+    expect(emptyUrls.provider).toBe('stun_fallback');
+    expect(emptyUrls.relayAvailable).toBe(false);
+  });
+
+  it('rejects invalid or STUN-only URLs and falls back to STUN', async () => {
+    const invalid = await resolveTurnCredentials({
+      provider: 'static',
+      staticUrls: 'https://evil.example.com,javascript:alert(1)',
+      staticUsername: 'u',
+      staticCredential: 'p',
+    });
+    expect(invalid.provider).toBe('stun_fallback');
+    expect(invalid.relayAvailable).toBe(false);
+    expect(invalid.warning).toBeTruthy();
+
+    const stunOnly = await resolveTurnCredentials({
+      provider: 'static',
+      staticUrls: 'stun:stun.example.com:3478',
+      staticUsername: 'u',
+      staticCredential: 'p',
+    });
+    expect(stunOnly.provider).toBe('stun_fallback');
+    expect(stunOnly.relayAvailable).toBe(false);
+  });
+});
+

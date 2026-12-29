@@ -217,11 +217,11 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     () =>
       (
         pool: ReadonlyArray<ConversationCard>,
-        allCardsById: ReadonlyMap<string, ConversationCard>
+        allCardsById?: ReadonlyMap<string, ConversationCard>
       ) =>
         selectAdaptiveCard(
           pool,
-          allCardsById,
+          allCardsById ?? new Map(pool.map((card) => [card.id, card])),
           session.insightEvents,
           todayIso,
           cardBothConsent,

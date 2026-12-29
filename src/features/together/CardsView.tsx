@@ -27,7 +27,7 @@ interface CardsViewProps {
   todayIso: string;
   pickCard?: (
     pool: ReadonlyArray<ConversationCard>,
-    allCardsById: ReadonlyMap<string, ConversationCard>
+    allCardsById?: ReadonlyMap<string, ConversationCard>
   ) => CardPickResult | null;
 }
 

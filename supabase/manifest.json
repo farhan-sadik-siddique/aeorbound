@@ -32,7 +32,8 @@
     "supabase/v3_4_stage5_games.sql",
     "supabase/v3_5_stage6_ransom_ludo.sql",
     "supabase/v3_6_stage7_empire.sql",
-    "supabase/v3_7_stage8_couple_extras.sql"
+    "supabase/v3_7_stage8_couple_extras.sql",
+    "supabase/v3_7_1_service_role_grants.sql"
   ],
   "tests": [
     "supabase/tests/v2_0_foundation_test.sql",
@@ -60,6 +61,7 @@
     "supabase/tests/v3_4_stage5_games_test.sql",
     "supabase/tests/v3_5_stage6_ransom_ludo_test.sql",
     "supabase/tests/v3_6_stage7_empire_test.sql",
-    "supabase/tests/v3_7_stage8_couple_extras_test.sql"
+    "supabase/tests/v3_7_stage8_couple_extras_test.sql",
+    "supabase/tests/v3_7_1_service_role_grants_test.sql"
   ]
 }

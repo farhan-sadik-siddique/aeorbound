@@ -49,7 +49,7 @@ interface PlayTabProps {
   partner: Profile | null;
   pickCard?: (
     pool: ReadonlyArray<ConversationCard>,
-    allCardsById: ReadonlyMap<string, ConversationCard>
+    allCardsById?: ReadonlyMap<string, ConversationCard>
   ) => {
     card: ConversationCard;
     policy: 'thompson_v1' | 'random';
