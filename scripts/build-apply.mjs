@@ -175,6 +175,15 @@ const STAGES = [
       'supabase/tests/v3_7_stage8_couple_extras_test.sql',
     ],
   },
+  {
+    name: 'v3_7_1_service_role_grants',
+    applyFiles: [
+      'supabase/v3_7_1_service_role_grants.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_7_1_service_role_grants_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {
