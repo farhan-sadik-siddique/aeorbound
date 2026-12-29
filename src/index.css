@@ -15,6 +15,8 @@
   --accent-alt: #7A2E35;
   --line: #2B303A;
   --on-accent: #0B0D10;
+  --status-danger: #E5898F;
+  --status-online: #6BC99A;
 
   /* Typography role stacks */
   --font-role-display: 'Newsreader Variable', 'Noto Serif Bengali Variable', Georgia, 'Times New Roman', serif;
@@ -46,6 +48,8 @@
   --accent-alt: #EAD1D2;
   --line: #CBC0AE;
   --on-accent: #F8F4EC;
+  --status-danger: #9F2D3A;
+  --status-online: #1F6E4A;
 }
 
 :root[data-theme='verdigris'],
@@ -61,6 +65,8 @@
   --accent-alt: #7A3038;
   --line: #2B3F39;
   --on-accent: #0C1412;
+  --status-danger: #E89191;
+  --status-online: #7AE0B5;
 }
 
 :root[data-theme='ember'],
@@ -76,6 +82,8 @@
   --accent-alt: #7D2C34;
   --line: #3A2F2A;
   --on-accent: #120F0E;
+  --status-danger: #EC9298;
+  --status-online: #76CCA0;
 }
 
 :root[lang='bn'] {
@@ -323,119 +331,83 @@
   background-size: 5px 5px, 7px 7px;
 }
 
-/* Curated cozy dark-friendly chat theme tokens (scoped per .chat-theme-* subtree) */
+/* Unified chat theme tokens mapped onto active Nocturne semantic tokens.
+ * Zero parallel raw color palettes: works across nocturne, vellum, verdigris, and ember.
+ */
+:root .chat-theme-midnight,
+:root .chat-theme-rose,
+:root .chat-theme-emerald,
+:root .chat-theme-ocean,
+:root .chat-theme-plum,
+:root .chat-theme-espresso {
+  --chat-fg: var(--fg);
+  --chat-muted: var(--muted);
+  --chat-sent-meta: color-mix(in srgb, var(--fg) 84%, var(--muted));
+  --chat-accent: var(--accent);
+  --chat-on-accent: var(--on-accent);
+  --chat-line: var(--line);
+  --chat-danger: var(--status-danger);
+  --chat-online: var(--status-online);
+}
+
 :root .chat-theme-midnight {
-  color-scheme: dark;
-  --chat-canvas: #0B0E14;
-  --chat-header: #12161F;
-  --chat-composer: #11151E;
-  --chat-bubble-recv: #181E29;
-  --chat-bubble-sent: #3A2F1C;
-  --chat-bubble-sent-border: #6A5430;
-  --chat-fg: #F1EBE1;
-  --chat-muted: #A8A298;
-  --chat-sent-meta: #DDD0B7;
-  --chat-accent: #D2AA67;
-  --chat-on-accent: #0B0E14;
-  --chat-line: #262C38;
-  --chat-pattern: #D2AA67;
-  --chat-danger: #E5898F;
-  --chat-online: #6BC99A;
+  --chat-canvas: var(--page);
+  --chat-header: var(--surface);
+  --chat-composer: var(--surface);
+  --chat-bubble-recv: var(--surface);
+  --chat-bubble-sent: color-mix(in srgb, var(--accent) 16%, var(--raised));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--accent) 42%, var(--line));
+  --chat-pattern: var(--accent);
 }
 
 :root .chat-theme-rose {
-  color-scheme: dark;
-  --chat-canvas: #140D11;
-  --chat-header: #1C1318;
-  --chat-composer: #1A1116;
-  --chat-bubble-recv: #241820;
-  --chat-bubble-sent: #47222F;
-  --chat-bubble-sent-border: #7A3B50;
-  --chat-fg: #F4EAEF;
-  --chat-muted: #B8A2AC;
-  --chat-sent-meta: #E4CCD5;
-  --chat-accent: #E495AD;
-  --chat-on-accent: #140D11;
-  --chat-line: #35252E;
-  --chat-pattern: #E495AD;
-  --chat-danger: #F08E98;
-  --chat-online: #72CFA4;
+  --chat-canvas: color-mix(in srgb, var(--accent-alt) 10%, var(--page));
+  --chat-header: color-mix(in srgb, var(--accent-alt) 14%, var(--surface));
+  --chat-composer: color-mix(in srgb, var(--accent-alt) 12%, var(--surface));
+  --chat-bubble-recv: color-mix(in srgb, var(--accent-alt) 14%, var(--surface));
+  --chat-bubble-sent: color-mix(in srgb, var(--accent-alt) 34%, var(--surface));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--accent-alt) 58%, var(--line));
+  --chat-pattern: var(--accent-alt);
 }
 
 :root .chat-theme-emerald {
-  color-scheme: dark;
-  --chat-canvas: #0A1311;
-  --chat-header: #101D1A;
-  --chat-composer: #0E1A17;
-  --chat-bubble-recv: #162723;
-  --chat-bubble-sent: #1A4037;
-  --chat-bubble-sent-border: #2D6B5C;
-  --chat-fg: #E8F0ED;
-  --chat-muted: #9CB2AC;
-  --chat-sent-meta: #C2DFD6;
-  --chat-accent: #6CC7AE;
-  --chat-on-accent: #0A1311;
-  --chat-line: #233833;
-  --chat-pattern: #6CC7AE;
-  --chat-danger: #E89191;
-  --chat-online: #7AE0B5;
+  --chat-canvas: color-mix(in srgb, var(--status-online) 6%, var(--page));
+  --chat-header: color-mix(in srgb, var(--status-online) 8%, var(--surface));
+  --chat-composer: color-mix(in srgb, var(--status-online) 7%, var(--surface));
+  --chat-bubble-recv: color-mix(in srgb, var(--status-online) 10%, var(--surface));
+  --chat-bubble-sent: color-mix(in srgb, var(--status-online) 16%, var(--raised));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--status-online) 40%, var(--line));
+  --chat-pattern: var(--status-online);
 }
 
 :root .chat-theme-ocean {
-  color-scheme: dark;
-  --chat-canvas: #0B1118;
-  --chat-header: #111A24;
-  --chat-composer: #0F1821;
-  --chat-bubble-recv: #172433;
-  --chat-bubble-sent: #1B3550;
-  --chat-bubble-sent-border: #315B82;
-  --chat-fg: #E8EFF6;
-  --chat-muted: #9DAFC0;
-  --chat-sent-meta: #C4D9EC;
-  --chat-accent: #7EB8E8;
-  --chat-on-accent: #0B1118;
-  --chat-line: #243446;
-  --chat-pattern: #7EB8E8;
-  --chat-danger: #EC9298;
-  --chat-online: #6ED4B3;
+  --chat-canvas: color-mix(in srgb, var(--line) 22%, var(--page));
+  --chat-header: color-mix(in srgb, var(--line) 26%, var(--surface));
+  --chat-composer: color-mix(in srgb, var(--line) 24%, var(--surface));
+  --chat-bubble-recv: color-mix(in srgb, var(--line) 28%, var(--surface));
+  --chat-bubble-sent: color-mix(in srgb, var(--accent) 12%, color-mix(in srgb, var(--line) 38%, var(--raised)));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--accent) 34%, var(--line));
+  --chat-pattern: var(--muted);
 }
 
 :root .chat-theme-plum {
-  color-scheme: dark;
-  --chat-canvas: #110D17;
-  --chat-header: #181322;
-  --chat-composer: #16111F;
-  --chat-bubble-recv: #211A2E;
-  --chat-bubble-sent: #382652;
-  --chat-bubble-sent-border: #60428A;
-  --chat-fg: #EFEAF6;
-  --chat-muted: #B0A5C2;
-  --chat-sent-meta: #D9CBEA;
-  --chat-accent: #C4A2F0;
-  --chat-on-accent: #110D17;
-  --chat-line: #302642;
-  --chat-pattern: #C4A2F0;
-  --chat-danger: #EC90A2;
-  --chat-online: #75D1AE;
+  --chat-canvas: color-mix(in srgb, var(--accent-alt) 7%, color-mix(in srgb, var(--line) 18%, var(--page)));
+  --chat-header: color-mix(in srgb, var(--accent-alt) 9%, color-mix(in srgb, var(--line) 20%, var(--surface)));
+  --chat-composer: color-mix(in srgb, var(--accent-alt) 8%, color-mix(in srgb, var(--line) 19%, var(--surface)));
+  --chat-bubble-recv: color-mix(in srgb, var(--accent-alt) 10%, color-mix(in srgb, var(--line) 22%, var(--surface)));
+  --chat-bubble-sent: color-mix(in srgb, var(--accent-alt) 26%, var(--raised));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--accent-alt) 48%, var(--line));
+  --chat-pattern: color-mix(in srgb, var(--accent-alt) 55%, var(--accent));
 }
 
 :root .chat-theme-espresso {
-  color-scheme: dark;
-  --chat-canvas: #130E0B;
-  --chat-header: #1B1410;
-  --chat-composer: #19120E;
-  --chat-bubble-recv: #251C16;
-  --chat-bubble-sent: #452E1F;
-  --chat-bubble-sent-border: #734C32;
-  --chat-fg: #F3EAE1;
-  --chat-muted: #BAA899;
-  --chat-sent-meta: #E5D0BE;
-  --chat-accent: #DFAA78;
-  --chat-on-accent: #130E0B;
-  --chat-line: #362920;
-  --chat-pattern: #DFAA78;
-  --chat-danger: #E8948C;
-  --chat-online: #76CCA0;
+  --chat-canvas: color-mix(in srgb, var(--accent) 5%, var(--page));
+  --chat-header: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --chat-composer: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  --chat-bubble-recv: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --chat-bubble-sent: color-mix(in srgb, var(--accent) 22%, var(--raised));
+  --chat-bubble-sent-border: color-mix(in srgb, var(--accent) 46%, var(--line));
+  --chat-pattern: var(--accent);
 }
 
 /* Tactile Games Hub theme tokens (referenced by lazy-loaded gamesUI.css) */
