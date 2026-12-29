@@ -717,6 +717,8 @@ export type Database = {
           couple_id: string
           couple_title: string
           created_at: string
+          relationship_started_at: string | null
+          time_zone: string | null
         }
         ComputedFields: never
         Insert: {
@@ -724,12 +726,16 @@ export type Database = {
           couple_id: string
           couple_title?: string
           created_at?: string
+          relationship_started_at?: string | null
+          time_zone?: string | null
         }
         Update: {
           anniversary_date?: string | null
           couple_id?: string
           couple_title?: string
           created_at?: string
+          relationship_started_at?: string | null
+          time_zone?: string | null
         }
         Relationships: [
           {

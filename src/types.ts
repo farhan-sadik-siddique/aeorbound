@@ -43,6 +43,8 @@ export interface CoupleSettings {
   couple_id: string;
   couple_title: string;
   anniversary_date: string | null;
+  relationship_started_at?: string | null;
+  time_zone?: string | null;
 }
 
 export interface SparkEvent {
