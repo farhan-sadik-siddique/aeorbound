@@ -365,4 +365,132 @@ export async function dropFourInRowDisc(
   };
 }
 
+export async function playMancalaPit(
+  sessionId: string,
+  pit: number
+): Promise<{
+  data: import('./mancalaLogic').MancalaRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('play_mancala_pit', {
+    p_session_id: sessionId,
+    p_pit: pit,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./mancalaLogic').MancalaRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function placeReversiDisc(
+  sessionId: string,
+  row: number,
+  col: number
+): Promise<{
+  data: import('./reversiLogic').ReversiRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('place_reversi_disc', {
+    p_session_id: sessionId,
+    p_row: row,
+    p_col: col,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./reversiLogic').ReversiRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function selectQuartoPiece(
+  sessionId: string,
+  piece: number
+): Promise<{
+  data: import('./quartoLogic').QuartoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('select_quarto_piece', {
+    p_session_id: sessionId,
+    p_piece: piece,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./quartoLogic').QuartoRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function placeQuartoPiece(
+  sessionId: string,
+  row: number,
+  col: number
+): Promise<{
+  data: import('./quartoLogic').QuartoRpcResponse | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('place_quarto_piece', {
+    p_session_id: sessionId,
+    p_row: row,
+    p_col: col,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as unknown as import('./quartoLogic').QuartoRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function submitChessMove(params: {
+  sessionId: string;
+  from: string;
+  to: string;
+  promotion?: import('./chessLogic').ChessPromotion;
+  expectedPly: number;
+}): Promise<{
+  data: import('./chessLogic').ChessMoveRpcResponse | null;
+  error: string | null;
+  conflict?: boolean;
+}> {
+  const { data, error } = await supabase.functions.invoke('chess-move', {
+    body: {
+      sessionId: params.sessionId,
+      from: params.from,
+      to: params.to,
+      promotion: params.promotion,
+      expectedPly: params.expectedPly,
+    },
+  });
+
+  if (error) {
+    const status = (error as { context?: { status?: number } }).context?.status;
+    return {
+      data: null,
+      error: error.message,
+      conflict: status === 409,
+    };
+  }
+  return {
+    data: (data as unknown as import('./chessLogic').ChessMoveRpcResponse | null) ?? null,
+    error: null,
+  };
+}
+
+export async function resignChessGame(sessionId: string): Promise<{
+  data: GameSessionRow | null;
+  error: string | null;
+}> {
+  const { data, error } = await supabase.rpc('resign_chess_game', {
+    p_session_id: sessionId,
+  });
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as GameSessionRow | null) ?? null, error: null };
+}
+
+
 

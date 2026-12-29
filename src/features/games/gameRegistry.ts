@@ -3,7 +3,7 @@ import type { GameKind } from './gameTypes';
 export interface GameRegistryEntry {
   kind: GameKind;
   availability: 'playable' | 'coming_soon';
-  stageNumber: 5 | 6 | 7 | 8 | 9;
+  stageNumber: 5 | 6 | 7 | 8 | 9 | 10;
   titleKey:
     | 'games.buriedFindTitle'
     | 'games.ransomLudoTitle'
@@ -11,7 +11,11 @@ export interface GameRegistryEntry {
     | 'games.mindSyncTitle'
     | 'games.wordRaceTitle'
     | 'games.dotsBoxesTitle'
-    | 'games.fourInRowTitle';
+    | 'games.fourInRowTitle'
+    | 'games.mancalaTitle'
+    | 'games.reversiTitle'
+    | 'games.quartoTitle'
+    | 'games.chessTitle';
   descriptionKey:
     | 'games.buriedFindDesc'
     | 'games.ransomLudoDesc'
@@ -19,11 +23,15 @@ export interface GameRegistryEntry {
     | 'games.mindSyncDesc'
     | 'games.wordRaceDesc'
     | 'games.dotsBoxesDesc'
-    | 'games.fourInRowDesc';
+    | 'games.fourInRowDesc'
+    | 'games.mancalaDesc'
+    | 'games.reversiDesc'
+    | 'games.quartoDesc'
+    | 'games.chessDesc';
 }
 
 /**
- * Shared registry for Stages 5-9. All seven hub games are playable.
+ * Shared registry for Stages 5-10. All eleven hub games are playable.
  */
 export const GAME_REGISTRY: ReadonlyArray<GameRegistryEntry> = [
   {
@@ -74,6 +82,34 @@ export const GAME_REGISTRY: ReadonlyArray<GameRegistryEntry> = [
     stageNumber: 9,
     titleKey: 'games.fourInRowTitle',
     descriptionKey: 'games.fourInRowDesc',
+  },
+  {
+    kind: 'mancala',
+    availability: 'playable',
+    stageNumber: 10,
+    titleKey: 'games.mancalaTitle',
+    descriptionKey: 'games.mancalaDesc',
+  },
+  {
+    kind: 'reversi',
+    availability: 'playable',
+    stageNumber: 10,
+    titleKey: 'games.reversiTitle',
+    descriptionKey: 'games.reversiDesc',
+  },
+  {
+    kind: 'quarto',
+    availability: 'playable',
+    stageNumber: 10,
+    titleKey: 'games.quartoTitle',
+    descriptionKey: 'games.quartoDesc',
+  },
+  {
+    kind: 'chess',
+    availability: 'playable',
+    stageNumber: 10,
+    titleKey: 'games.chessTitle',
+    descriptionKey: 'games.chessDesc',
   },
 ];
 

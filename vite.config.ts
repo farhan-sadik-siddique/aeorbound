@@ -22,6 +22,8 @@ export default defineConfig({
           '**/chunk-cmdk-*.js',
           '**/chunk-lightbox-*.js',
           '**/chunk-lightbox-*.css',
+          '**/chunk-chess-*.js',
+          '**/chunk-chess-*.css',
           '**/chunk-ml-*.js',
           '**/chunk-games-fx-*.js',
           '**/node_modules/**/*',
@@ -46,6 +48,13 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (id.includes('node_modules')) {
+            if (
+              id.includes('react-chessboard') ||
+              id.includes('/chess.js/') ||
+              id.includes('@dnd-kit/')
+            ) {
+              return 'chunk-chess';
+            }
             if (id.includes('yet-another-react-lightbox')) {
               return 'chunk-lightbox';
             }

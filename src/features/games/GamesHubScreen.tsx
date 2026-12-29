@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Boxes,
   CircleDot,
   Compass,
+  Contrast,
   Dices,
   Disc3,
   Gamepad2,
@@ -12,6 +14,7 @@ import {
   Radio,
   RefreshCw,
   Store,
+  Swords,
   Type,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
@@ -53,6 +56,22 @@ const LazyFourInRowGame = lazy(() =>
   import('./FourInRowGame').then((m) => ({ default: m.FourInRowGame }))
 );
 
+const LazyMancalaGame = lazy(() =>
+  import('./MancalaGame').then((m) => ({ default: m.MancalaGame }))
+);
+
+const LazyReversiGame = lazy(() =>
+  import('./ReversiGame').then((m) => ({ default: m.ReversiGame }))
+);
+
+const LazyQuartoGame = lazy(() =>
+  import('./QuartoGame').then((m) => ({ default: m.QuartoGame }))
+);
+
+const LazyChessGame = lazy(() =>
+  import('./ChessGame').then((m) => ({ default: m.ChessGame }))
+);
+
 const LazyDateSpinnerModal = lazy(() =>
   import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
@@ -80,6 +99,14 @@ function gameIcon(kind: GameKind) {
       return <Grid3X3 className="w-5 h-5 text-accent shrink-0" />;
     case 'four_in_a_row':
       return <CircleDot className="w-5 h-5 text-accent shrink-0" />;
+    case 'mancala':
+      return <CircleDot className="w-5 h-5 text-accent shrink-0" />;
+    case 'reversi':
+      return <Contrast className="w-5 h-5 text-accent shrink-0" />;
+    case 'quarto':
+      return <Boxes className="w-5 h-5 text-accent shrink-0" />;
+    case 'chess':
+      return <Swords className="w-5 h-5 text-accent shrink-0" />;
   }
 }
 
@@ -277,6 +304,86 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       <div className="games-theme">
         <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
           <LazyFourInRowGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'mancala') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyMancalaGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'reversi') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyReversiGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'quarto') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyQuartoGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'chess') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyChessGame
             session={selectedSession}
             me={me}
             partner={partner}
