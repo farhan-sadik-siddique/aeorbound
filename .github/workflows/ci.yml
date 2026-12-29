@@ -90,12 +90,14 @@ jobs:
           deno check call-push/index.ts
           deno check chat-push/index.ts
           deno check turn-credentials/index.ts
+          deno check chess-move/index.ts
 
       - name: Test Edge Function helpers
         working-directory: supabase/functions
         run: |
           deno test push_test.ts
           deno test turn_credentials_test.ts
+          deno test chess-move/chess_move_test.ts
 
   db:
     runs-on: ubuntu-latest
