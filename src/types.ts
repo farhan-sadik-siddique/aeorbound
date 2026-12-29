@@ -211,3 +211,6 @@ export type ChatMessageRow = Database['public']['Tables']['messages']['Row'];
 export type MessageReactionRow = Database['public']['Tables']['message_reactions']['Row'];
 export type ChatAttachmentRow = Database['public']['Tables']['attachments']['Row'];
 export type CallRow = Database['public']['Tables']['calls']['Row'];
+export type SpicyDeckLevel = 'warm' | 'bold' | 'deep';
+export type SpicyDeckConsentRow = Database['public']['Tables']['couple_spicy_deck_consent']['Row'];
+export type SpicyDeckSessionRow = Database['public']['Tables']['spicy_deck_sessions']['Row'];
