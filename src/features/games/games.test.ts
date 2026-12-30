@@ -57,8 +57,8 @@ import { DARE_MOOD_ORDER, LUDO_DARE_DECKS } from './ludoDareDecks';
 
 const ROOT = path.resolve(__dirname, '../../..');
 
-describe('Stage 9 shared Games Hub registry', () => {
-  it('exposes all seven hub games as playable with zero coming_soon slots left', () => {
+describe('Stage 10 shared Games Hub registry', () => {
+  it('exposes all eleven hub games as playable with zero coming_soon slots left', () => {
     expect(GAME_REGISTRY.map((g) => g.kind)).toEqual([
       'buried_treasure',
       'ransom_ludo',
@@ -67,6 +67,10 @@ describe('Stage 9 shared Games Hub registry', () => {
       'word_race',
       'dots_boxes',
       'four_in_a_row',
+      'mancala',
+      'reversi',
+      'quarto',
+      'chess',
     ]);
     expect(GAME_REGISTRY.every((g) => g.availability === 'playable')).toBe(true);
     expect(getGameRegistryEntry('buried_treasure')?.stageNumber).toBe(5);
@@ -76,6 +80,10 @@ describe('Stage 9 shared Games Hub registry', () => {
     expect(getGameRegistryEntry('word_race')?.stageNumber).toBe(9);
     expect(getGameRegistryEntry('dots_boxes')?.stageNumber).toBe(9);
     expect(getGameRegistryEntry('four_in_a_row')?.stageNumber).toBe(9);
+    expect(getGameRegistryEntry('mancala')?.stageNumber).toBe(10);
+    expect(getGameRegistryEntry('reversi')?.stageNumber).toBe(10);
+    expect(getGameRegistryEntry('quarto')?.stageNumber).toBe(10);
+    expect(getGameRegistryEntry('chess')?.stageNumber).toBe(10);
   });
 });
 
@@ -388,6 +396,10 @@ describe('Stage 7 security, layout, and lazy-loading hygiene', () => {
     expect(hubRaw).toContain("import('./WordRaceGame')");
     expect(hubRaw).toContain("import('./DotsBoxesGame')");
     expect(hubRaw).toContain("import('./FourInRowGame')");
+    expect(hubRaw).toContain("import('./MancalaGame')");
+    expect(hubRaw).toContain("import('./ReversiGame')");
+    expect(hubRaw).toContain("import('./QuartoGame')");
+    expect(hubRaw).toContain("import('./ChessGame')");
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireData['"]/);
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/empireLogic['"]/);
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/mindSyncData['"]/);
@@ -395,6 +407,12 @@ describe('Stage 7 security, layout, and lazy-loading hygiene', () => {
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/wordRaceLogic['"]/);
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/dotsBoxesLogic['"]/);
     expect(hubRaw).not.toMatch(/from\s+['"]\.\/fourInRowLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/mancalaLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/reversiLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/quartoLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]\.\/chessLogic['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]chess\.js['"]/);
+    expect(hubRaw).not.toMatch(/from\s+['"]react-chessboard['"]/);
     const appRaw = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
     expect(appRaw).not.toMatch(/from\s+['"]\.\/features\/games\//);
   });

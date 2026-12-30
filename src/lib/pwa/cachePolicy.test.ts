@@ -79,6 +79,8 @@ describe('PWA static-only cache policy and update guardrails', () => {
     expect(viteCfg).toContain("'**/chunk-drawer-*.js'");
     expect(viteCfg).toContain("'**/chunk-cmdk-*.js'");
     expect(viteCfg).toContain("'**/chunk-lightbox-*.js'");
+    expect(viteCfg).toContain("'**/chunk-chess-*.js'");
+    expect(viteCfg).toContain("'**/chunk-chess-*.css'");
     expect(viteCfg).toContain("'**/chunk-ml-*.js'");
     expect(viteCfg).toContain("'**/chunk-games-fx-*.js'");
 
@@ -88,6 +90,7 @@ describe('PWA static-only cache policy and update guardrails', () => {
       expect(sw).not.toContain('chunk-drawer-');
       expect(sw).not.toContain('chunk-cmdk-');
       expect(sw).not.toContain('chunk-lightbox-');
+      expect(sw).not.toContain('chunk-chess-');
       expect(sw).not.toContain('chunk-ml-');
       expect(sw).not.toContain('chunk-games-fx-');
     }
@@ -103,6 +106,9 @@ describe('PWA static-only cache policy and update guardrails', () => {
           expect(code, `${file} must not absorb cmdk`).not.toMatch(/cmdk-item|cmdk-group/);
           expect(code, `${file} must not absorb yet-another-react-lightbox`).not.toMatch(
             /yarl__|yet-another-react-lightbox/
+          );
+          expect(code, `${file} must not absorb react-chessboard or chess.js`).not.toMatch(
+            /react-chessboard|rnbqkbnr\/pppppppp/
           );
         }
       }

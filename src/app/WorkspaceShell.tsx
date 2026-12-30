@@ -41,6 +41,7 @@ import {
 } from './backStack';
 import type { PaletteDestination } from './commandPaletteItems';
 import type { QuickActionId } from './QuickActionsDrawer';
+import { OverlayErrorBoundary } from './OverlayErrorBoundary';
 import { ScreenFallback } from './ScreenFallback';
 import './shellOverlays.css';
 
@@ -708,23 +709,35 @@ export function WorkspaceShell({
       )}
 
       {quickActionsMounted && (
-        <Suspense fallback={null}>
-          <LazyQuickActionsDrawer
-            open={quickActionsOpen}
-            onOpenChange={setQuickActionsOpen}
-            onSelectAction={handleQuickAction}
-          />
-        </Suspense>
+        <OverlayErrorBoundary
+          fallbackLabel={t('app.overlayError')}
+          dismissLabel={t('common.close')}
+          onReset={() => setQuickActionsOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazyQuickActionsDrawer
+              open={quickActionsOpen}
+              onOpenChange={setQuickActionsOpen}
+              onSelectAction={handleQuickAction}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
 
       {paletteMounted && (
-        <Suspense fallback={null}>
-          <LazySearchPalette
-            open={paletteOpen}
-            onOpenChange={setPaletteOpen}
-            onNavigate={handlePaletteNavigate}
-          />
-        </Suspense>
+        <OverlayErrorBoundary
+          fallbackLabel={t('app.overlayError')}
+          dismissLabel={t('common.close')}
+          onReset={() => setPaletteOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazySearchPalette
+              open={paletteOpen}
+              onOpenChange={setPaletteOpen}
+              onNavigate={handlePaletteNavigate}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
 
       {children}

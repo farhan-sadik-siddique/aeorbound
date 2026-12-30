@@ -84,13 +84,13 @@ export function QuickActionsDrawer({
 
   return (
     <CSPProvider disableStyleElements>
-      <Drawer.VirtualKeyboardProvider>
-        <Drawer.Root
-          open={open}
-          onOpenChange={(nextOpen) => onOpenChange(nextOpen)}
-          swipeDirection="down"
-          snapPoints={SNAP_POINTS}
-        >
+      <Drawer.Root
+        open={open}
+        onOpenChange={(nextOpen) => onOpenChange(nextOpen)}
+        swipeDirection="down"
+        snapPoints={SNAP_POINTS}
+      >
+        <Drawer.VirtualKeyboardProvider>
           <Drawer.SwipeArea className="qa-drawer-swipe-area" aria-hidden="true" />
           <Drawer.Portal>
             <Drawer.Backdrop className="qa-drawer-backdrop" />
@@ -144,8 +144,8 @@ export function QuickActionsDrawer({
               </Drawer.Popup>
             </Drawer.Viewport>
           </Drawer.Portal>
-        </Drawer.Root>
-      </Drawer.VirtualKeyboardProvider>
+        </Drawer.VirtualKeyboardProvider>
+      </Drawer.Root>
     </CSPProvider>
   );
 }

@@ -3079,6 +3079,18 @@ export type Database = {
         }
         Returns: Json
       }
+      place_quarto_piece: {
+        Args: { p_col: number; p_row: number; p_session_id: string }
+        Returns: Json
+      }
+      place_reversi_disc: {
+        Args: { p_col: number; p_row: number; p_session_id: string }
+        Returns: Json
+      }
+      play_mancala_pit: {
+        Args: { p_pit: number; p_session_id: string }
+        Returns: Json
+      }
       propose_repair_step: {
         Args: { p_agreed_step: string; p_revisit_on: string; p_thread: string }
         Returns: {
@@ -3138,6 +3150,10 @@ export type Database = {
         Args: { p_session_id: string; p_token_index: number }
         Returns: Json
       }
+      resign_chess_game: {
+        Args: { p_session_id: string }
+        Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
+      }
       retire_agreement: {
         Args: { p_agreement: string }
         Returns: {
@@ -3181,6 +3197,10 @@ export type Database = {
           source_table: string
           text_hash: string
         }[]
+      }
+      select_quarto_piece: {
+        Args: { p_piece: number; p_session_id: string }
+        Returns: Json
       }
       set_couple_timezone: { Args: { p_timezone: string }; Returns: string }
       set_ludo_ransom: {
