@@ -211,6 +211,15 @@ const STAGES = [
       'supabase/tests/v3_9_1_chess_strategy_test.sql',
     ],
   },
+  {
+    name: 'v3_10_watch_together',
+    applyFiles: [
+      'supabase/v3_10_watch_together.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_10_watch_together_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {
