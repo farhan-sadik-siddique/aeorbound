@@ -40,6 +40,9 @@ export interface CoupleCallsController {
   muted: boolean;
   cameraOff: boolean;
   screenSharing: boolean;
+  screenAudioActive: boolean;
+  screenAudioMuted: boolean;
+  screenAudioUnavailable: boolean;
   canShareScreen: boolean;
   hasMultipleCameras: boolean;
   minimized: boolean;
@@ -52,6 +55,7 @@ export interface CoupleCallsController {
   toggleMute: () => void;
   toggleCamera: () => void;
   toggleScreenShare: () => Promise<void>;
+  toggleScreenAudioMute: () => void;
   switchCamera: () => Promise<void>;
   reconnectCall: () => Promise<void>;
   toggleMinimized: () => void;
@@ -76,6 +80,9 @@ export function useCoupleCalls({
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [screenAudioActive, setScreenAudioActive] = useState(false);
+  const [screenAudioMuted, setScreenAudioMuted] = useState(false);
+  const [screenAudioUnavailable, setScreenAudioUnavailable] = useState(false);
   const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
@@ -125,6 +132,9 @@ export function useCoupleCalls({
       setMuted(false);
       setCameraOff(false);
       setScreenSharing(false);
+      setScreenAudioActive(false);
+      setScreenAudioMuted(false);
+      setScreenAudioUnavailable(false);
       setHasMultipleCameras(false);
       setMinimized(false);
       setFacingMode('user');
@@ -226,10 +236,20 @@ export function useCoupleCalls({
         onScreenShareEnded: () => {
           if (mountedRef.current && stateRef.current.callId === callId) {
             setScreenSharing(false);
+            setScreenAudioActive(false);
+            setScreenAudioMuted(false);
+            setScreenAudioUnavailable(false);
             broadcastMediaState(callId, {
               ...mediaRef.current,
               screenSharing: false,
             });
+          }
+        },
+        onScreenAudioEnded: () => {
+          if (mountedRef.current && stateRef.current.callId === callId) {
+            setScreenAudioActive(false);
+            setScreenAudioMuted(false);
+            setScreenAudioUnavailable(true);
           }
         },
         onNegotiationOffer: (offer) => {
@@ -497,7 +517,12 @@ export function useCoupleCalls({
 
     if (screenSharing) {
       await session.stopScreenShare();
-      if (mountedRef.current) setScreenSharing(false);
+      if (mountedRef.current) {
+        setScreenSharing(false);
+        setScreenAudioActive(false);
+        setScreenAudioMuted(false);
+        setScreenAudioUnavailable(false);
+      }
       broadcastMediaState(callId, { ...mediaRef.current, screenSharing: false });
       return;
     }
@@ -505,7 +530,13 @@ export function useCoupleCalls({
     try {
       const stream = await session.startScreenShare();
       if (!stream) return;
-      if (mountedRef.current) setScreenSharing(true);
+      const hasAudio = session.hasScreenAudio();
+      if (mountedRef.current) {
+        setScreenSharing(true);
+        setScreenAudioActive(hasAudio);
+        setScreenAudioMuted(false);
+        setScreenAudioUnavailable(!hasAudio);
+      }
       dispatch({ type: 'SET_ERROR', callId, errorCode: null });
       broadcastMediaState(callId, { ...mediaRef.current, screenSharing: true });
     } catch (err) {
@@ -518,6 +549,14 @@ export function useCoupleCalls({
       });
     }
   }, [broadcastMediaState, canShareScreen, screenSharing]);
+
+  const toggleScreenAudioMute = useCallback(() => {
+    setScreenAudioMuted((prev) => {
+      const next = !prev;
+      sessionRef.current?.setScreenAudioMuted(next);
+      return next;
+    });
+  }, []);
 
   const switchCamera = useCallback(async () => {
     const next = await sessionRef.current?.switchCamera();
@@ -718,6 +757,9 @@ export function useCoupleCalls({
     muted,
     cameraOff,
     screenSharing,
+    screenAudioActive,
+    screenAudioMuted,
+    screenAudioUnavailable,
     canShareScreen,
     hasMultipleCameras,
     minimized,
@@ -730,6 +772,7 @@ export function useCoupleCalls({
     toggleMute,
     toggleCamera,
     toggleScreenShare,
+    toggleScreenAudioMute,
     switchCamera,
     reconnectCall,
     toggleMinimized,

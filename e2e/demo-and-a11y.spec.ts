@@ -10,9 +10,14 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     const supabaseRequests: string[] = [];
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
+    const externalRequests: string[] = [];
     page.on('request', (req) => {
-      if (req.url().includes('supabase.co') || req.url().includes('supabase.in')) {
-        supabaseRequests.push(req.url());
+      const url = req.url();
+      if (url.includes('supabase.co') || url.includes('supabase.in')) {
+        supabaseRequests.push(url);
+      }
+      if (url.includes('youtube-nocookie.com') || url.includes('youtube.com')) {
+        externalRequests.push(url);
       }
     });
     page.on('pageerror', (err) => {
@@ -33,6 +38,19 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeHidden();
+
+    // Open simulated Watch Together preview (no iframe/network) and test controls alongside Co-Play dock
+    await page.getByRole('button', { name: 'Open Watch Together preview' }).click();
+    await expect(page.getByText('Simulated Watch Together player')).toBeVisible();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Local File Sync' }).click();
+    await expect(page.getByText('Choose video file')).toBeVisible();
+    await page.getByRole('tab', { name: 'YouTube Sync' }).click();
+    await page.getByRole('button', { name: 'Sync now' }).click();
+    await expect(page.getByText('Simulated sync is aligned.')).toBeVisible();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.getByText('Simulated Watch Together player')).toBeHidden();
 
     // Open simulated Co-Play call dock, toggle controls, expand, minimize, and close
     await page.getByRole('button', { name: 'Open Co-Play call preview' }).click();
@@ -82,6 +100,7 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(supabaseRequests).toEqual([]);
+    expect(externalRequests).toEqual([]);
     const storageCheck = await page.evaluate(async () => {
       const lsKeys = Object.keys(window.localStorage);
       let dbs: string[] = [];

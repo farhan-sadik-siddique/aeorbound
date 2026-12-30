@@ -10,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Tv,
   Users,
 } from 'lucide-react';
 import { OverlayErrorBoundary } from '../../app/OverlayErrorBoundary';
@@ -26,6 +27,9 @@ const LazyQuickActionsDrawer = lazy(() =>
 );
 const LazyCallOverlay = lazy(() =>
   import('../calls/CallOverlay').then((m) => ({ default: m.CallOverlay }))
+);
+const LazyWatchTogetherView = lazy(() =>
+  import('../watch/WatchTogetherView').then((m) => ({ default: m.WatchTogetherView }))
 );
 
 type DemoTab = 'home' | 'timeline' | 'calendar' | 'insights' | 'together' | 'search';
@@ -67,6 +71,7 @@ export default function DemoScreen({
   const [demoCallCameraOff, setDemoCallCameraOff] = useState(false);
   const [demoCallScreenSharing, setDemoCallScreenSharing] = useState(false);
   const [demoCallMinimized, setDemoCallMinimized] = useState(true);
+  const [demoWatchOpen, setDemoWatchOpen] = useState(false);
 
   function startDemoCoPlay() {
     setDemoCallMounted(true);
@@ -230,6 +235,14 @@ export default function DemoScreen({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDemoWatchOpen(true)}
+              aria-label="Open Watch Together preview"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer"
+            >
+              <Tv className="w-4 h-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={startDemoCoPlay}
@@ -548,6 +561,29 @@ export default function DemoScreen({
         )}
       </main>
 
+      {demoWatchOpen && (
+        <div className="fixed inset-0 z-30 bg-page overflow-y-auto px-4 pt-4">
+          <div className="max-w-lg mx-auto">
+            <OverlayErrorBoundary
+              fallbackLabel="That panel ran into an error and was closed safely."
+              dismissLabel="Close"
+              onReset={() => setDemoWatchOpen(false)}
+            >
+              <Suspense fallback={null}>
+                <LazyWatchTogetherView
+                  coupleId="demo-couple"
+                  myUserId={me.id}
+                  partnerName={partner.name}
+                  previewMode={true}
+                  onBack={() => setDemoWatchOpen(false)}
+                  onStartCall={startDemoCoPlay}
+                />
+              </Suspense>
+            </OverlayErrorBoundary>
+          </div>
+        </div>
+      )}
+
       {quickActionsMounted && (
         <OverlayErrorBoundary
           fallbackLabel="That panel ran into an error and was closed safely."
@@ -561,6 +597,7 @@ export default function DemoScreen({
               onSelectAction={(action) => {
                 if (action === 'add_memory') setTab('timeline');
                 else if (action === 'start_call') startDemoCoPlay();
+                else if (action === 'watch_together') setDemoWatchOpen(true);
                 else if (action === 'start_game') setTab('together');
                 else setTab('home');
               }}

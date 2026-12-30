@@ -532,13 +532,13 @@ describe('v3.3 Co-Play screen share, ICE reconnect, and rtc-ice-config', () => {
 
     // Simulate user stopping share via browser chrome
     screenVideo.onended?.();
-    await Promise.resolve();
-    await Promise.resolve();
+    await vi.waitFor(() => {
+      expect(onScreenShareEnded).toHaveBeenCalledTimes(1);
+    });
     expect(session.isScreenSharing()).toBe(false);
     expect(screenVideo.stopped).toBe(true);
     expect(camVideo.enabled).toBe(false);
     expect(holder.pc!.senders.find((s) => s.track === camVideo)).toBeTruthy();
-    expect(onScreenShareEnded).toHaveBeenCalledTimes(1);
 
     const restartOffer = await session.restartIce();
     expect(holder.pc!.restartIce).toHaveBeenCalledTimes(1);
@@ -592,5 +592,173 @@ describe('v3.3 Co-Play screen share, ICE reconnect, and rtc-ice-config', () => {
     expect(JSON.stringify(incomplete)).not.toContain('u1');
   });
 });
+
+describe('v3.4 screen share tab audio mixing and cleanup', () => {
+  it('mixes mic and display audio with isolated gain mutes, restores raw mic on stop, and closes AudioContext', async () => {
+    const holder: { pc: FakePeerConnection | null } = { pc: null };
+    const micTrack = new FakeTrack('audio', 'mic-1');
+    const camVideo = new FakeTrack('video', 'cam-1');
+    const screenVideo = new FakeTrack('video', 'screen-v');
+    const screenAudio = new FakeTrack('audio', 'screen-a');
+    const mixedTrack = new FakeTrack('audio', 'mixed-a');
+
+    const gains: Array<{ gain: { value: number }; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
+    const sources: Array<{ connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
+    const closeAudioCtx = vi.fn(async () => {});
+
+    const getDisplayMedia = vi.fn(async () =>
+      new FakeMediaStream([screenVideo, screenAudio]) as unknown as MediaStream
+    );
+
+    const session = new WebRtcCallSession(
+      'video',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      {
+        onIceCandidate: vi.fn(),
+        onRemoteStream: vi.fn(),
+        onConnectionStateChange: vi.fn(),
+      },
+      {
+        createPeerConnection: (cfg) => {
+          const instance = new FakePeerConnection(cfg);
+          holder.pc = instance;
+          return instance as unknown as RTCPeerConnection;
+        },
+        getUserMedia: vi.fn(async () => new FakeMediaStream([micTrack, camVideo]) as unknown as MediaStream),
+        getDisplayMedia,
+        createMediaStream: (tracks) => new FakeMediaStream(tracks as unknown as FakeTrack[]) as unknown as MediaStream,
+        createAudioContext: () => ({
+          state: 'running',
+          createMediaStreamSource: () => {
+            const node = { connect: vi.fn(), disconnect: vi.fn() };
+            sources.push(node);
+            return node;
+          },
+          createGain: () => {
+            const g = { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
+            gains.push(g);
+            return g;
+          },
+          createMediaStreamDestination: () => ({
+            stream: new FakeMediaStream([mixedTrack]) as unknown as MediaStream,
+          }),
+          close: closeAudioCtx,
+        }),
+      }
+    );
+
+    await session.startLocalMedia('user');
+    await session.startScreenShare();
+
+    expect(getDisplayMedia).toHaveBeenCalledWith({
+      video: true,
+      audio: true,
+      systemAudio: 'include',
+    });
+    expect(session.hasScreenAudio()).toBe(true);
+    expect(holder.pc!.senders.find((s) => s.track === mixedTrack)).toBeTruthy();
+
+    // Muting mic silences only micGain, keeping shared tab audio audible.
+    session.setMuted(true);
+    expect(gains[0].gain.value).toBe(0);
+    expect(gains[1].gain.value).toBe(1);
+
+    // Muting shared audio silences only screenGain.
+    session.setScreenAudioMuted(true);
+    expect(gains[1].gain.value).toBe(0);
+    expect(session.isScreenAudioMuted()).toBe(true);
+
+    // Stopping screen share restores raw mic (preserving mic muted state),
+    // stops display tracks, disconnects nodes, and closes AudioContext.
+    await session.stopScreenShare();
+    expect(session.hasScreenAudio()).toBe(false);
+    expect(screenVideo.stopped).toBe(true);
+    expect(screenAudio.stopped).toBe(true);
+    expect(micTrack.enabled).toBe(false);
+    expect(holder.pc!.senders.find((s) => s.track === micTrack)).toBeTruthy();
+    expect(closeAudioCtx).toHaveBeenCalledTimes(1);
+    for (const n of [...sources, ...gains]) {
+      expect(n.disconnect).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('falls back to video-only getDisplayMedia when audio constraint fails and does not retry NotAllowedError', async () => {
+    const screenVideo = new FakeTrack('video', 'screen-only');
+    const getDisplayMedia = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('audio unsupported'), { name: 'TypeError' }))
+      .mockResolvedValueOnce(new FakeMediaStream([screenVideo]) as unknown as MediaStream);
+
+    const session = new WebRtcCallSession(
+      'video',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      { onIceCandidate: vi.fn(), onRemoteStream: vi.fn(), onConnectionStateChange: vi.fn() },
+      {
+        createPeerConnection: (cfg) => new FakePeerConnection(cfg) as unknown as RTCPeerConnection,
+        getUserMedia: vi.fn(async () => new FakeMediaStream([new FakeTrack('audio'), new FakeTrack('video')]) as unknown as MediaStream),
+        getDisplayMedia,
+      }
+    );
+
+    await session.startLocalMedia('user');
+    const stream = await session.startScreenShare();
+    expect(stream).toBeTruthy();
+    expect(getDisplayMedia).toHaveBeenCalledTimes(2);
+    expect(getDisplayMedia).toHaveBeenNthCalledWith(2, { video: true, audio: false });
+    expect(session.hasScreenAudio()).toBe(false);
+
+    const deniedDisplay = vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('denied'), { name: 'NotAllowedError' })
+    );
+    const session2 = new WebRtcCallSession(
+      'video',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      { onIceCandidate: vi.fn(), onRemoteStream: vi.fn(), onConnectionStateChange: vi.fn() },
+      {
+        createPeerConnection: (cfg) => new FakePeerConnection(cfg) as unknown as RTCPeerConnection,
+        getUserMedia: vi.fn(async () => new FakeMediaStream([new FakeTrack('audio'), new FakeTrack('video')]) as unknown as MediaStream),
+        getDisplayMedia: deniedDisplay,
+      }
+    );
+    await session2.startLocalMedia('user');
+    await expect(session2.startScreenShare()).rejects.toThrow('denied');
+    expect(deniedDisplay).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes AudioContext synchronously on session.close() while sharing tab audio', async () => {
+    const closeAudioCtx = vi.fn(async () => {});
+    const screenAudio = new FakeTrack('audio', 'screen-a');
+    const screenVideo = new FakeTrack('video', 'screen-v');
+    const mixedTrack = new FakeTrack('audio', 'mixed-a');
+
+    const session = new WebRtcCallSession(
+      'video',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      { onIceCandidate: vi.fn(), onRemoteStream: vi.fn(), onConnectionStateChange: vi.fn() },
+      {
+        createPeerConnection: (cfg) => new FakePeerConnection(cfg) as unknown as RTCPeerConnection,
+        getUserMedia: vi.fn(async () => new FakeMediaStream([new FakeTrack('audio'), new FakeTrack('video')]) as unknown as MediaStream),
+        getDisplayMedia: vi.fn(async () => new FakeMediaStream([screenVideo, screenAudio]) as unknown as MediaStream),
+        createMediaStream: (tracks) => new FakeMediaStream(tracks as unknown as FakeTrack[]) as unknown as MediaStream,
+        createAudioContext: () => ({
+          state: 'running',
+          createMediaStreamSource: () => ({ connect: vi.fn(), disconnect: vi.fn() }),
+          createGain: () => ({ gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() }),
+          createMediaStreamDestination: () => ({
+            stream: new FakeMediaStream([mixedTrack]) as unknown as MediaStream,
+          }),
+          close: closeAudioCtx,
+        }),
+      }
+    );
+    await session.startLocalMedia('user');
+    await session.startScreenShare();
+    session.close();
+    expect(closeAudioCtx).toHaveBeenCalledTimes(1);
+    expect(screenAudio.stopped).toBe(true);
+    expect(screenVideo.stopped).toBe(true);
+  });
+});
+
 
 

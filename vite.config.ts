@@ -26,6 +26,7 @@ export default defineConfig({
           '**/chunk-chess-*.css',
           '**/CallOverlay-*.js',
           '**/webrtcSession-*.js',
+          '**/WatchTogetherView-*.js',
           '**/chunk-ml-*.js',
           '**/chunk-games-fx-*.js',
           '**/node_modules/**/*',

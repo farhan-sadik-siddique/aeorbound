@@ -8,7 +8,7 @@
  */
 
 export type BackOverlayId = 'quick_actions' | 'search_palette';
-export type BackScreenId = 'games' | 'search' | 'insights' | 'library';
+export type BackScreenId = 'games' | 'watch' | 'search' | 'insights' | 'library';
 export type BackEntryKind = 'overlay' | 'screen';
 
 export interface BackEntry {

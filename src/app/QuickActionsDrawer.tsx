@@ -6,6 +6,7 @@ import {
   Gamepad2,
   Moon,
   Phone,
+  Tv,
   X,
 } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -17,7 +18,8 @@ export type QuickActionId =
   | 'add_memory'
   | 'goodnight'
   | 'start_call'
-  | 'start_game';
+  | 'start_game'
+  | 'watch_together';
 
 export interface QuickActionsDrawerProps {
   open: boolean;
@@ -25,7 +27,7 @@ export interface QuickActionsDrawerProps {
   onSelectAction: (action: QuickActionId) => void;
 }
 
-const SNAP_POINTS: Drawer.Root.SnapPoint[] = [0.62, 0.82];
+const SNAP_POINTS: Drawer.Root.SnapPoint[] = [0.68, 0.88];
 
 /**
  * Lazy-loaded Quick-Action bottom sheet built with Base UI Drawer only.
@@ -73,6 +75,12 @@ export function QuickActionsDrawer({
       label: t('quickActions.startGame'),
       desc: t('quickActions.startGameDesc'),
       icon: Gamepad2,
+    },
+    {
+      id: 'watch_together',
+      label: t('quickActions.watchTogether'),
+      desc: t('quickActions.watchTogetherDesc'),
+      icon: Tv,
     },
   ];
 

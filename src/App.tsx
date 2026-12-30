@@ -384,6 +384,9 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
               muted={calls.muted}
               cameraOff={calls.cameraOff}
               screenSharing={calls.screenSharing}
+              screenAudioActive={calls.screenAudioActive}
+              screenAudioMuted={calls.screenAudioMuted}
+              screenAudioUnavailable={calls.screenAudioUnavailable}
               canShareScreen={calls.canShareScreen}
               hasMultipleCameras={calls.hasMultipleCameras}
               minimized={calls.minimized}
@@ -393,6 +396,7 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
               onToggleMute={calls.toggleMute}
               onToggleCamera={calls.toggleCamera}
               onToggleScreenShare={() => void calls.toggleScreenShare()}
+              onToggleScreenAudioMute={calls.toggleScreenAudioMute}
               onSwitchCamera={() => void calls.switchCamera()}
               onReconnect={() => void calls.reconnectCall()}
               onToggleMinimized={calls.toggleMinimized}

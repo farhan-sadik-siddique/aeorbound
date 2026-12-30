@@ -7,7 +7,7 @@ export type PaletteGroupId = 'tabs' | 'actions' | 'features' | 'us';
 export type PaletteDestination =
   | { kind: 'tab'; tab: 'home' | 'chat' | 'play' | 'story' | 'us' }
   | { kind: 'story_subtab'; subTab: 'letters' | 'timeline' | 'reflections' | 'reviews' | 'agreements' }
-  | { kind: 'quick_action'; action: 'check_in' | 'add_memory' | 'goodnight' | 'start_call' | 'start_game' }
+  | { kind: 'quick_action'; action: 'check_in' | 'add_memory' | 'goodnight' | 'start_call' | 'start_game' | 'watch_together' }
   | { kind: 'screen'; screen: 'games' | 'search' | 'insights' | 'library' | 'care' };
 
 export interface CommandPaletteItemDef {
@@ -96,6 +96,13 @@ export const COMMAND_PALETTE_ITEMS: ReadonlyArray<CommandPaletteItemDef> = [
     labelKey: 'quickActions.startGame',
     keywords: ['start game', 'games', 'ludo', 'mind sync', 'গেম শুরু', 'গেম', 'লুডো'],
     destination: { kind: 'quick_action', action: 'start_game' },
+  },
+  {
+    id: 'action-watch-together',
+    group: 'actions',
+    labelKey: 'quickActions.watchTogether',
+    keywords: ['watch together', 'watch', 'youtube', 'video', 'movie', 'sync', 'একসাথে দেখুন', 'ভিডিও', 'ইউটিউব'],
+    destination: { kind: 'quick_action', action: 'watch_together' },
   },
 
   // Features and sub-screens

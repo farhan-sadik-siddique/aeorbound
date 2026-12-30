@@ -77,6 +77,9 @@ const LazyChatScreen = lazy(() =>
 const LazyGamesHubScreen = lazy(() =>
   import('../features/games/GamesHubScreen').then((m) => ({ default: m.GamesHubScreen }))
 );
+const LazyWatchTogetherView = lazy(() =>
+  import('../features/watch/WatchTogetherView').then((m) => ({ default: m.WatchTogetherView }))
+);
 const LazyQuickActionsDrawer = lazy(() =>
   import('./QuickActionsDrawer').then((m) => ({ default: m.QuickActionsDrawer }))
 );
@@ -184,6 +187,7 @@ export function WorkspaceShell({
   useVisualViewport();
 
   const [showCareInUs, setShowCareInUs] = useState(false);
+  const [showWatch, setShowWatch] = useState(false);
   const [homeFocusTarget, setHomeFocusTarget] = useState<'check_in' | 'goodnight' | null>(null);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [quickActionsMounted, setQuickActionsMounted] = useState(false);
@@ -224,6 +228,7 @@ export function WorkspaceShell({
 
     const activeScreens: BackScreenId[] = [];
     if (showGames) activeScreens.push('games');
+    if (showWatch) activeScreens.push('watch');
     if (showSearch) activeScreens.push('search');
     if (showInsights) activeScreens.push('insights');
     if (showLibrary) activeScreens.push('library');
@@ -242,7 +247,7 @@ export function WorkspaceShell({
       }
     }
     handlingPopRef.current = false;
-  }, [quickActionsOpen, paletteOpen, showGames, showSearch, showInsights, showLibrary]);
+  }, [quickActionsOpen, paletteOpen, showGames, showWatch, showSearch, showInsights, showLibrary]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -257,6 +262,7 @@ export function WorkspaceShell({
         if (entry.id === 'search_palette') setPaletteOpen(false);
       } else {
         if (entry.id === 'games') onChangeShowGames(false);
+        if (entry.id === 'watch') setShowWatch(false);
         if (entry.id === 'search') onChangeShowSearch(false);
         if (entry.id === 'insights') onChangeShowInsights(false);
         if (entry.id === 'library') onCloseLibrary();
@@ -275,6 +281,7 @@ export function WorkspaceShell({
         onCloseLibrary();
         onChangeShowSearch(false);
         onChangeShowGames(false);
+        setShowWatch(false);
         if (tab !== 'us') setShowCareInUs(false);
       });
     },
@@ -300,7 +307,16 @@ export function WorkspaceShell({
           onChangeShowInsights(false);
           onCloseLibrary();
           onChangeShowSearch(false);
+          setShowWatch(false);
           onChangeShowGames(true);
+        });
+      } else if (action === 'watch_together') {
+        startTransition(() => {
+          onChangeShowInsights(false);
+          onCloseLibrary();
+          onChangeShowSearch(false);
+          onChangeShowGames(false);
+          setShowWatch(true);
         });
       }
     },
@@ -417,8 +433,8 @@ export function WorkspaceShell({
     });
   }
 
-  const isChatFocused = activeTab === 'chat' && !showSearch && !showGames;
-  const showTopChrome = !isChatFocused && !showSearch && !showGames;
+  const isChatFocused = activeTab === 'chat' && !showSearch && !showGames && !showWatch;
+  const showTopChrome = !isChatFocused && !showSearch && !showGames && !showWatch;
 
   const cycleSummarySlot = liveForecastRange ? (
     <section className="surface-card rounded-2xl p-4 space-y-1">
@@ -480,7 +496,23 @@ export function WorkspaceShell({
           </div>
         )}
 
-        {showGames ? (
+        {showWatch ? (
+          <OverlayErrorBoundary
+            fallbackLabel={t('app.overlayError')}
+            dismissLabel={t('common.close')}
+            onReset={() => setShowWatch(false)}
+          >
+            <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
+              <LazyWatchTogetherView
+                coupleId={coupleId}
+                myUserId={me.id}
+                partnerName={partner.display_name}
+                onBack={() => setShowWatch(false)}
+                onStartCall={onStartCall}
+              />
+            </Suspense>
+          </OverlayErrorBoundary>
+        ) : showGames ? (
           <Suspense fallback={<ScreenFallback label={t('app.opening')} />}>
             <LazyGamesHubScreen
               coupleId={coupleId}
@@ -686,7 +718,7 @@ export function WorkspaceShell({
           <div className="max-w-lg mx-auto surface-card rounded-2xl p-1 grid grid-cols-5 gap-1 pointer-events-auto">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = activeTab === item.key && !showSearch && !showGames;
+              const active = activeTab === item.key && !showSearch && !showGames && !showWatch;
               return (
                 <button
                   key={item.key}

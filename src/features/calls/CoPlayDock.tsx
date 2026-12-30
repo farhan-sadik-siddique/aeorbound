@@ -7,6 +7,8 @@ import {
   PhoneOff,
   Video,
   VideoOff,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
 
@@ -17,6 +19,8 @@ export interface CoPlayDockProps {
   cameraOff: boolean;
   isVideo: boolean;
   screenSharing: boolean;
+  screenAudioActive?: boolean;
+  screenAudioMuted?: boolean;
   partnerSharingScreen?: boolean;
   canShareScreen: boolean;
   reconnecting?: boolean;
@@ -24,6 +28,7 @@ export interface CoPlayDockProps {
   onToggleMute: () => void;
   onToggleCamera?: () => void;
   onToggleScreenShare: () => void;
+  onToggleScreenAudioMute?: () => void;
   onExpand: () => void;
   onHangUp: () => void;
 }
@@ -39,6 +44,8 @@ export function CoPlayDock({
   cameraOff,
   isVideo,
   screenSharing,
+  screenAudioActive = false,
+  screenAudioMuted = false,
   partnerSharingScreen = false,
   canShareScreen,
   reconnecting = false,
@@ -46,6 +53,7 @@ export function CoPlayDock({
   onToggleMute,
   onToggleCamera,
   onToggleScreenShare,
+  onToggleScreenAudioMute,
   onExpand,
   onHangUp,
 }: CoPlayDockProps) {
@@ -78,7 +86,9 @@ export function CoPlayDock({
             {previewBadge ? `${previewBadge} · ` : ''}
             {statusText}
             {screenSharing
-              ? ` · ${t('calls.sharingBadge')}`
+              ? screenAudioActive
+                ? ` · ${t('calls.screenAudioLive')}`
+                : ` · ${t('calls.sharingBadge')}`
               : partnerSharingScreen
                 ? ` · ${t('calls.partnerSharingBadge', { partner: partnerName })}`
                 : ''}
@@ -110,6 +120,20 @@ export function CoPlayDock({
             }`}
           >
             {cameraOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+          </button>
+        )}
+
+        {screenSharing && screenAudioActive && onToggleScreenAudioMute && (
+          <button
+            type="button"
+            onClick={onToggleScreenAudioMute}
+            aria-label={screenAudioMuted ? t('calls.unmuteScreenAudio') : t('calls.muteScreenAudio')}
+            aria-pressed={screenAudioMuted}
+            className={`min-w-[40px] min-h-[40px] rounded-xl border flex items-center justify-center cursor-pointer ${
+              screenAudioMuted ? 'bg-raised border-accent text-accent' : 'bg-page border-line text-fg'
+            }`}
+          >
+            {screenAudioMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
         )}
 

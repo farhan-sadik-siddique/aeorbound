@@ -12,6 +12,8 @@ import {
   SwitchCamera,
   Video,
   VideoOff,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
@@ -32,6 +34,9 @@ interface CallOverlayProps {
   muted: boolean;
   cameraOff: boolean;
   screenSharing?: boolean;
+  screenAudioActive?: boolean;
+  screenAudioMuted?: boolean;
+  screenAudioUnavailable?: boolean;
   canShareScreen?: boolean;
   hasMultipleCameras?: boolean;
   minimized?: boolean;
@@ -42,6 +47,7 @@ interface CallOverlayProps {
   onToggleMute: () => void;
   onToggleCamera: () => void;
   onToggleScreenShare?: () => void;
+  onToggleScreenAudioMute?: () => void;
   onSwitchCamera: () => void;
   onReconnect?: () => void;
   onToggleMinimized?: () => void;
@@ -57,6 +63,9 @@ export function CallOverlay({
   muted,
   cameraOff,
   screenSharing = false,
+  screenAudioActive = false,
+  screenAudioMuted = false,
+  screenAudioUnavailable = false,
   canShareScreen = false,
   hasMultipleCameras = false,
   minimized = false,
@@ -67,6 +76,7 @@ export function CallOverlay({
   onToggleMute,
   onToggleCamera,
   onToggleScreenShare,
+  onToggleScreenAudioMute,
   onSwitchCamera,
   onReconnect,
   onToggleMinimized,
@@ -188,6 +198,8 @@ export function CallOverlay({
           cameraOff={cameraOff}
           isVideo={isVideo}
           screenSharing={screenSharing}
+          screenAudioActive={screenAudioActive}
+          screenAudioMuted={screenAudioMuted}
           partnerSharingScreen={callState.remoteMediaState.screenSharing}
           canShareScreen={canShareScreen && Boolean(onToggleScreenShare)}
           reconnecting={callState.phase === 'reconnecting'}
@@ -195,6 +207,7 @@ export function CallOverlay({
           onToggleMute={onToggleMute}
           onToggleCamera={onToggleCamera}
           onToggleScreenShare={() => onToggleScreenShare?.()}
+          onToggleScreenAudioMute={onToggleScreenAudioMute}
           onExpand={() => onToggleMinimized?.()}
           onHangUp={onHangUp}
         />
@@ -321,7 +334,12 @@ export function CallOverlay({
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
               {screenSharing && (
                 <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-raised border border-accent text-accent">
-                  {t('calls.sharingBadge')}
+                  {screenAudioActive ? t('calls.screenAudioLive') : t('calls.sharingBadge')}
+                </span>
+              )}
+              {screenSharing && screenAudioUnavailable && !screenAudioActive && (
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-surface border border-line text-muted">
+                  {t('calls.screenAudioVideoOnly')}
                 </span>
               )}
               {callState.remoteMediaState.screenSharing && (
@@ -465,6 +483,22 @@ export function CallOverlay({
                 className="min-w-[52px] min-h-[52px] rounded-full bg-surface border border-line text-fg flex items-center justify-center cursor-pointer"
               >
                 <SwitchCamera className="w-5 h-5" />
+              </button>
+            )}
+
+            {screenSharing && screenAudioActive && onToggleScreenAudioMute && (
+              <button
+                type="button"
+                onClick={onToggleScreenAudioMute}
+                aria-label={screenAudioMuted ? t('calls.unmuteScreenAudio') : t('calls.muteScreenAudio')}
+                aria-pressed={screenAudioMuted}
+                className={`min-w-[52px] min-h-[52px] rounded-full border flex items-center justify-center cursor-pointer ${
+                  screenAudioMuted
+                    ? 'bg-raised border-accent text-accent'
+                    : 'bg-surface border-line text-fg'
+                }`}
+              >
+                {screenAudioMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </button>
             )}
 
