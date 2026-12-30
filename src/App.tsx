@@ -23,6 +23,7 @@ import {
 } from './lib/theme';
 import type { Profile } from './types';
 import { AuthGate } from './app/AuthGate';
+import { OverlayErrorBoundary } from './app/OverlayErrorBoundary';
 import { ScreenFallback } from './app/ScreenFallback';
 import { SignalTakeoverOverlay } from './app/SignalTakeoverOverlay';
 import { useRealtimeSignals } from './app/useRealtimeSignals';
@@ -369,23 +370,37 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
         />
       )}
       {calls.callState.phase !== 'idle' && (
-        <Suspense fallback={null}>
-          <LazyCallOverlay
-            partnerName={partner.display_name}
-            callState={calls.callState}
-            localStream={calls.localStream}
-            remoteStream={calls.remoteStream}
-            muted={calls.muted}
-            cameraOff={calls.cameraOff}
-            onAccept={() => void calls.acceptCall()}
-            onDecline={() => void calls.declineCall()}
-            onHangUp={() => void calls.hangUp()}
-            onToggleMute={calls.toggleMute}
-            onToggleCamera={calls.toggleCamera}
-            onSwitchCamera={() => void calls.switchCamera()}
-            onDismiss={calls.dismissSummary}
-          />
-        </Suspense>
+        <OverlayErrorBoundary
+          fallbackLabel={t('app.overlayError')}
+          dismissLabel={t('common.close')}
+          onReset={calls.dismissSummary}
+        >
+          <Suspense fallback={null}>
+            <LazyCallOverlay
+              partnerName={partner.display_name}
+              callState={calls.callState}
+              localStream={calls.localStream}
+              remoteStream={calls.remoteStream}
+              muted={calls.muted}
+              cameraOff={calls.cameraOff}
+              screenSharing={calls.screenSharing}
+              canShareScreen={calls.canShareScreen}
+              hasMultipleCameras={calls.hasMultipleCameras}
+              minimized={calls.minimized}
+              onAccept={(kindOverride) => void calls.acceptCall(kindOverride)}
+              onDecline={() => void calls.declineCall()}
+              onHangUp={() => void calls.hangUp()}
+              onToggleMute={calls.toggleMute}
+              onToggleCamera={calls.toggleCamera}
+              onToggleScreenShare={() => void calls.toggleScreenShare()}
+              onSwitchCamera={() => void calls.switchCamera()}
+              onReconnect={() => void calls.reconnectCall()}
+              onToggleMinimized={calls.toggleMinimized}
+              onClearError={calls.clearError}
+              onDismiss={calls.dismissSummary}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
     </WorkspaceShell>
   );

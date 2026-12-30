@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Grid3X3,
   Lock,
+  Phone,
   Plus,
   Radio,
   RefreshCw,
@@ -87,6 +88,7 @@ interface GamesHubScreenProps {
   me: Profile;
   partner: Profile;
   onBack: () => void;
+  onStartCall?: (kind: 'voice' | 'video') => void;
 }
 
 function gameIcon(kind: GameKind) {
@@ -116,7 +118,7 @@ function gameIcon(kind: GameKind) {
   }
 }
 
-export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreenProps) {
+export function GamesHubScreen({ coupleId, me, partner, onBack, onStartCall }: GamesHubScreenProps) {
   const { t } = useI18n();
   const isDemo = useDataSource() === 'demo';
   const [sessions, setSessions] = useState<GameSessionRow[]>([]);
@@ -452,6 +454,17 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
         </button>
 
         <div className="flex items-center gap-2">
+          {onStartCall && (
+            <button
+              type="button"
+              onClick={() => onStartCall('voice')}
+              aria-label={t('games.coPlayCallAria')}
+              className="min-h-[44px] px-3 py-2 rounded-xl bg-surface border border-line text-xs text-accent font-medium flex items-center gap-1.5 cursor-pointer hover:border-accent"
+            >
+              <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="break-words">{t('games.coPlayCall')}</span>
+            </button>
+          )}
           <SoundToggleButton />
           <button
             type="button"

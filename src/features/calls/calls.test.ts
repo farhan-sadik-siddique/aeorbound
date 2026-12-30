@@ -5,6 +5,8 @@ import {
 } from './callStateMachine';
 import {
   CALL_STALE_INVITE_MS,
+  canScreenShare,
+  classifyMediaError,
   filterUnexpiredCalls,
   formatCallDuration,
   formatElapsedTimer,
@@ -17,13 +19,20 @@ import {
   hasTurnRelay,
   resolveTurnCredentials,
 } from '../../../supabase/functions/_shared/turnCredentials.ts';
+import { buildRtcIceConfig } from '../../../supabase/functions/rtc-ice-config/iceConfig.ts';
 
 class FakeTrack {
   kind: 'audio' | 'video';
   enabled = true;
   stopped = false;
-  constructor(kind: 'audio' | 'video') {
+  onended: (() => void) | null = null;
+  deviceId?: string;
+  constructor(kind: 'audio' | 'video', deviceId?: string) {
     this.kind = kind;
+    this.deviceId = deviceId;
+  }
+  getSettings() {
+    return this.deviceId ? { deviceId: this.deviceId } : {};
   }
   stop() {
     this.stopped = true;
@@ -65,19 +74,22 @@ class FakePeerConnection {
   closed = false;
   senders: Array<{ track: FakeTrack | null; replaceTrack: ReturnType<typeof vi.fn> }> = [];
 
+  restartIce = vi.fn();
+
   constructor(config: RTCConfiguration) {
     this.config = config;
   }
 
   addTrack(track: FakeTrack) {
     this.addedTracks.push(track);
-    this.senders.push({
-      track,
-      replaceTrack: vi.fn(async (next: FakeTrack) => {
-        const sender = this.senders.find((s) => s.track === track);
-        if (sender) sender.track = next;
+    const sender = {
+      track: track as FakeTrack | null,
+      replaceTrack: vi.fn(async (next: FakeTrack | null) => {
+        sender.track = next;
       }),
-    });
+    };
+    this.senders.push(sender);
+    return sender;
   }
 
   getSenders() {
@@ -436,4 +448,149 @@ describe('Static TURN provider resolution', () => {
     expect(stunOnly.relayAvailable).toBe(false);
   });
 });
+
+describe('v3.3 Co-Play screen share, ICE reconnect, and rtc-ice-config', () => {
+  it('handles reconnecting recovery, remote media state, and inline errors', () => {
+    let s = callStateReducer(INITIAL_CALL_STATE, {
+      type: 'START_OUTGOING',
+      callId: 'cp-1',
+      kind: 'video',
+    });
+    s = callStateReducer(s, { type: 'REMOTE_ACCEPTED', callId: 'cp-1' });
+    s = callStateReducer(s, { type: 'CONNECTED', callId: 'cp-1', atMs: 1_000 });
+    expect(s.phase).toBe('connected');
+
+    s = callStateReducer(s, {
+      type: 'SET_REMOTE_MEDIA_STATE',
+      callId: 'cp-1',
+      mediaState: { muted: true, cameraOff: false, screenSharing: true },
+    });
+    expect(s.remoteMediaState).toEqual({ muted: true, cameraOff: false, screenSharing: true });
+
+    s = callStateReducer(s, { type: 'RECONNECTING', callId: 'cp-1' });
+    expect(s.phase).toBe('reconnecting');
+    expect(s.errorCode).toBe('ice_disconnected');
+
+    s = callStateReducer(s, { type: 'CONNECTED', callId: 'cp-1', atMs: 9_000 });
+    expect(s.phase).toBe('connected');
+    expect(s.connectedAtMs).toBe(1_000);
+    expect(s.errorCode).toBeNull();
+
+    s = callStateReducer(s, {
+      type: 'SET_ERROR',
+      callId: 'cp-1',
+      errorCode: 'screen_share_unavailable',
+    });
+    expect(s.phase).toBe('connected');
+    expect(s.errorCode).toBe('screen_share_unavailable');
+  });
+
+  it('detects screen-share capability and classifies permission errors', () => {
+    expect(canScreenShare(undefined)).toBe(false);
+    expect(canScreenShare({})).toBe(false);
+    expect(canScreenShare({ getDisplayMedia: () => Promise.resolve({}) })).toBe(true);
+    expect(classifyMediaError({ name: 'NotAllowedError' })).toBe('permission_denied');
+    expect(classifyMediaError({ name: 'PermissionDeniedError' })).toBe('permission_denied');
+    expect(classifyMediaError(new Error('Permission denied by system'))).toBe('permission_denied');
+    expect(classifyMediaError(new Error('unknown'))).toBe('call_failed');
+  });
+
+  it('swaps camera to screen via replaceTrack, reverts on track.onended, supports ICE restart, and stops screen tracks on close', async () => {
+    const holder: { pc: FakePeerConnection | null } = { pc: null };
+    const camAudio = new FakeTrack('audio');
+    const camVideo = new FakeTrack('video', 'cam-1');
+    const screenVideo = new FakeTrack('video', 'screen-1');
+    const onScreenShareEnded = vi.fn();
+
+    const session = new WebRtcCallSession(
+      'video',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      {
+        onIceCandidate: vi.fn(),
+        onRemoteStream: vi.fn(),
+        onConnectionStateChange: vi.fn(),
+        onScreenShareEnded,
+      },
+      {
+        createPeerConnection: (cfg) => {
+          const instance = new FakePeerConnection(cfg);
+          holder.pc = instance;
+          return instance as unknown as RTCPeerConnection;
+        },
+        getUserMedia: vi.fn(async () => new FakeMediaStream([camAudio, camVideo]) as unknown as MediaStream),
+        getDisplayMedia: vi.fn(async () => new FakeMediaStream([screenVideo]) as unknown as MediaStream),
+      }
+    );
+
+    await session.startLocalMedia('user');
+    session.setCameraEnabled(false);
+    expect(camVideo.enabled).toBe(false);
+
+    await session.startScreenShare();
+    expect(session.isScreenSharing()).toBe(true);
+    expect(holder.pc!.senders.find((s) => s.track === screenVideo)).toBeTruthy();
+
+    // Simulate user stopping share via browser chrome
+    screenVideo.onended?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(session.isScreenSharing()).toBe(false);
+    expect(screenVideo.stopped).toBe(true);
+    expect(camVideo.enabled).toBe(false);
+    expect(holder.pc!.senders.find((s) => s.track === camVideo)).toBeTruthy();
+    expect(onScreenShareEnded).toHaveBeenCalledTimes(1);
+
+    const restartOffer = await session.restartIce();
+    expect(holder.pc!.restartIce).toHaveBeenCalledTimes(1);
+    expect(restartOffer?.type).toBe('offer');
+
+    // Start sharing again then close session directly
+    const screenVideo2 = new FakeTrack('video', 'screen-2');
+    const session2 = new WebRtcCallSession(
+      'voice',
+      [{ urls: 'stun:stun.l.google.com:19302' }],
+      {
+        onIceCandidate: vi.fn(),
+        onRemoteStream: vi.fn(),
+        onConnectionStateChange: vi.fn(),
+        onNegotiationOffer: vi.fn(),
+      },
+      {
+        createPeerConnection: (cfg) => new FakePeerConnection(cfg) as unknown as RTCPeerConnection,
+        getUserMedia: vi.fn(async () => new FakeMediaStream([new FakeTrack('audio')]) as unknown as MediaStream),
+        getDisplayMedia: vi.fn(async () => new FakeMediaStream([screenVideo2]) as unknown as MediaStream),
+      }
+    );
+    await session2.startLocalMedia();
+    await session2.startScreenShare();
+    session2.close();
+    expect(screenVideo2.stopped).toBe(true);
+  });
+
+  it('builds STUN-only and STUN+TURN ICE configs safely via buildRtcIceConfig', () => {
+    const stunOnly = buildRtcIceConfig({});
+    expect(stunOnly.provider).toBe('stun');
+    expect(stunOnly.relayAvailable).toBe(false);
+    expect(hasTurnRelay(stunOnly.iceServers)).toBe(false);
+
+    const withTurn = buildRtcIceConfig({
+      turnUrls: 'turn:relay.example.com:3478, turns:relay.example.com:5349',
+      turnUsername: 'u1',
+      turnCredential: 'p1',
+    });
+    expect(withTurn.provider).toBe('stun_turn');
+    expect(withTurn.relayAvailable).toBe(true);
+    expect(withTurn.iceServers).toHaveLength(2);
+    expect(hasTurnRelay([withTurn.iceServers[1]])).toBe(true);
+
+    const incomplete = buildRtcIceConfig({
+      turnUrls: 'turn:relay.example.com:3478',
+      turnUsername: 'u1',
+    });
+    expect(incomplete.provider).toBe('stun');
+    expect(incomplete.relayAvailable).toBe(false);
+    expect(JSON.stringify(incomplete)).not.toContain('u1');
+  });
+});
+
 

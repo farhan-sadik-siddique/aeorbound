@@ -34,6 +34,20 @@ test.describe('#demo isolation, live 6 models, and 4-theme accessibility', () =>
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeHidden();
 
+    // Open simulated Co-Play call dock, toggle controls, expand, minimize, and close
+    await page.getByRole('button', { name: 'Open Co-Play call preview' }).click();
+    await expect(page.getByRole('region', { name: /Co-Play call bar with Tariq/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Mute microphone' }).click();
+    await expect(page.getByRole('button', { name: 'Unmute microphone' })).toBeVisible();
+    await page.getByRole('button', { name: 'Share screen' }).click();
+    await expect(page.getByRole('button', { name: 'Stop sharing' })).toBeVisible();
+    await page.getByRole('button', { name: 'Expand call view' }).first().click();
+    await expect(page.getByRole('dialog', { name: /Call with Tariq/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Minimize to Co-Play bar' }).click();
+    await expect(page.getByRole('region', { name: /Co-Play call bar with Tariq/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Hang up' }).click();
+    await expect(page.getByRole('region', { name: /Co-Play call bar with Tariq/i })).toBeHidden();
+
     // Home Pulse interaction + partner switch + reset
     await expect(page.getByText('Days of Us')).toBeVisible();
     await page.getByRole('button', { name: /Switch to/i }).click();

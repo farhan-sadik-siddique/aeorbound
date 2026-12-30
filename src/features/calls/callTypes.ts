@@ -8,6 +8,7 @@ export type CallPhase =
   | 'incoming'
   | 'connecting'
   | 'connected'
+  | 'reconnecting'
   | 'ended';
 
 export type CallEndReason =
@@ -18,7 +19,27 @@ export type CallEndReason =
   | 'canceled'
   | 'stale';
 
+export type CallErrorCode =
+  | 'permission_denied'
+  | 'partner_offline'
+  | 'ice_disconnected'
+  | 'screen_share_unavailable'
+  | 'negotiation_failed'
+  | 'call_failed';
+
 export type CameraFacingMode = 'user' | 'environment';
+
+export interface CallMediaState {
+  muted: boolean;
+  cameraOff: boolean;
+  screenSharing: boolean;
+}
+
+export const DEFAULT_MEDIA_STATE: CallMediaState = {
+  muted: false,
+  cameraOff: false,
+  screenSharing: false,
+};
 
 export const CALL_RING_TIMEOUT_MS = 45_000;
 export const CALL_STALE_INVITE_MS = 60_000;
@@ -44,7 +65,8 @@ export type CallSignalEvent =
   | 'call_offer'
   | 'call_answer'
   | 'call_ice'
-  | 'call_hangup';
+  | 'call_hangup'
+  | 'call_media_state';
 
 export interface BaseCallSignalPayload {
   callId: string;
@@ -70,6 +92,10 @@ export interface CallHangupPayload extends BaseCallSignalPayload {
   reason: CallEndReason;
 }
 
+export interface CallMediaStatePayload extends BaseCallSignalPayload {
+  mediaState: CallMediaState;
+}
+
 export type CallSignalPayloadMap = {
   call_invite: CallInvitePayload;
   call_accept: BaseCallSignalPayload;
@@ -78,11 +104,12 @@ export type CallSignalPayloadMap = {
   call_answer: CallSdpPayload;
   call_ice: CallIcePayload;
   call_hangup: CallHangupPayload;
+  call_media_state: CallMediaStatePayload;
 };
 
 export interface TurnIceResponse {
   iceServers: RTCIceServer[];
-  provider: 'metered' | 'cloudflare' | 'static' | 'stun_fallback';
+  provider: 'metered' | 'cloudflare' | 'static' | 'stun' | 'stun_turn' | 'stun_fallback';
   relayAvailable: boolean;
   ttlSeconds: number;
   warning: string | null;
@@ -90,6 +117,32 @@ export interface TurnIceResponse {
 
 export function isValidCallKind(value: unknown): value is CallKind {
   return value === 'voice' || value === 'video';
+}
+
+export function canScreenShare(
+  mediaDevices: { getDisplayMedia?: unknown } | undefined =
+    typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+): boolean {
+  return Boolean(mediaDevices && typeof mediaDevices.getDisplayMedia === 'function');
+}
+
+export function classifyMediaError(err: unknown): CallErrorCode {
+  if (!err || typeof err !== 'object') return 'call_failed';
+  const name = (err as { name?: unknown }).name;
+  const message = typeof (err as { message?: unknown }).message === 'string'
+    ? (err as { message: string }).message.toLowerCase()
+    : '';
+  if (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    message.includes('permission denied')
+  ) {
+    return 'permission_denied';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'call_failed';
+  }
+  return 'call_failed';
 }
 
 export function isCallLogExpired(expiresAtIso: string, nowMs = Date.now()): boolean {

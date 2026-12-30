@@ -6,12 +6,14 @@ import {
   Home,
   Mail,
   Moon,
+  Phone,
   Plus,
   RotateCcw,
   Search,
   Users,
 } from 'lucide-react';
 import { OverlayErrorBoundary } from '../../app/OverlayErrorBoundary';
+import type { CallMachineState } from '../calls/callStateMachine';
 import { Bm25Index } from '../../lib/bm25';
 import { diffCalendarParts, padTwo } from '../../lib/dates';
 import type { DemoFixture, DemoInsightsSummary } from '../../lib/demoTypes';
@@ -21,6 +23,9 @@ import { LineChart } from '../../ui/charts/SvgCharts';
 
 const LazyQuickActionsDrawer = lazy(() =>
   import('../../app/QuickActionsDrawer').then((m) => ({ default: m.QuickActionsDrawer }))
+);
+const LazyCallOverlay = lazy(() =>
+  import('../calls/CallOverlay').then((m) => ({ default: m.CallOverlay }))
 );
 
 type DemoTab = 'home' | 'timeline' | 'calendar' | 'insights' | 'together' | 'search';
@@ -56,6 +61,41 @@ export default function DemoScreen({
   const [insights, setInsights] = useState<DemoInsightsSummary | null>(null);
   const [quickActionsMounted, setQuickActionsMounted] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
+  const [demoCallMounted, setDemoCallMounted] = useState(false);
+  const [demoCallState, setDemoCallState] = useState<CallMachineState | null>(null);
+  const [demoCallMuted, setDemoCallMuted] = useState(false);
+  const [demoCallCameraOff, setDemoCallCameraOff] = useState(false);
+  const [demoCallScreenSharing, setDemoCallScreenSharing] = useState(false);
+  const [demoCallMinimized, setDemoCallMinimized] = useState(true);
+
+  function startDemoCoPlay() {
+    setDemoCallMounted(true);
+    setDemoCallMuted(false);
+    setDemoCallCameraOff(false);
+    setDemoCallScreenSharing(false);
+    setDemoCallMinimized(true);
+    setDemoCallState({
+      phase: 'connected',
+      callId: 'demo-coplay',
+      kind: 'video',
+      direction: 'outgoing',
+      connectedAtMs: Date.now(),
+      endReason: null,
+      errorCode: null,
+      errorMessage: null,
+      relayAvailable: true,
+      relayWarning: null,
+      remoteMediaState: { muted: false, cameraOff: false, screenSharing: false },
+    });
+  }
+
+  function closeDemoCoPlay() {
+    setDemoCallState(null);
+    setDemoCallScreenSharing(false);
+    setDemoCallMuted(false);
+    setDemoCallCameraOff(false);
+    setDemoCallMinimized(true);
+  }
 
   useEffect(() => {
     let active = true;
@@ -190,6 +230,14 @@ export default function DemoScreen({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={startDemoCoPlay}
+              aria-label="Open Co-Play call preview"
+              className="min-w-[44px] min-h-[44px] rounded-xl bg-surface border border-line flex items-center justify-center text-accent hover:border-accent cursor-pointer"
+            >
+              <Phone className="w-4 h-4" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -512,9 +560,43 @@ export default function DemoScreen({
               onOpenChange={setQuickActionsOpen}
               onSelectAction={(action) => {
                 if (action === 'add_memory') setTab('timeline');
-                else if (action === 'start_call' || action === 'start_game') setTab('together');
+                else if (action === 'start_call') startDemoCoPlay();
+                else if (action === 'start_game') setTab('together');
                 else setTab('home');
               }}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
+      )}
+
+      {demoCallMounted && demoCallState && (
+        <OverlayErrorBoundary
+          fallbackLabel="That panel ran into an error and was closed safely."
+          dismissLabel="Close"
+          onReset={closeDemoCoPlay}
+        >
+          <Suspense fallback={null}>
+            <LazyCallOverlay
+              partnerName={partner.name}
+              callState={demoCallState}
+              localStream={null}
+              remoteStream={null}
+              muted={demoCallMuted}
+              cameraOff={demoCallCameraOff}
+              screenSharing={demoCallScreenSharing}
+              canShareScreen={true}
+              hasMultipleCameras={false}
+              minimized={demoCallMinimized}
+              previewMode={true}
+              onAccept={() => {}}
+              onDecline={closeDemoCoPlay}
+              onHangUp={closeDemoCoPlay}
+              onToggleMute={() => setDemoCallMuted((prev) => !prev)}
+              onToggleCamera={() => setDemoCallCameraOff((prev) => !prev)}
+              onToggleScreenShare={() => setDemoCallScreenSharing((prev) => !prev)}
+              onSwitchCamera={() => {}}
+              onToggleMinimized={() => setDemoCallMinimized((prev) => !prev)}
+              onDismiss={closeDemoCoPlay}
             />
           </Suspense>
         </OverlayErrorBoundary>

@@ -81,6 +81,8 @@ describe('PWA static-only cache policy and update guardrails', () => {
     expect(viteCfg).toContain("'**/chunk-lightbox-*.js'");
     expect(viteCfg).toContain("'**/chunk-chess-*.js'");
     expect(viteCfg).toContain("'**/chunk-chess-*.css'");
+    expect(viteCfg).toContain("'**/CallOverlay-*.js'");
+    expect(viteCfg).toContain("'**/webrtcSession-*.js'");
     expect(viteCfg).toContain("'**/chunk-ml-*.js'");
     expect(viteCfg).toContain("'**/chunk-games-fx-*.js'");
 
@@ -91,8 +93,11 @@ describe('PWA static-only cache policy and update guardrails', () => {
       expect(sw).not.toContain('chunk-cmdk-');
       expect(sw).not.toContain('chunk-lightbox-');
       expect(sw).not.toContain('chunk-chess-');
+      expect(sw).not.toContain('CallOverlay-');
+      expect(sw).not.toContain('webrtcSession-');
       expect(sw).not.toContain('chunk-ml-');
       expect(sw).not.toContain('chunk-games-fx-');
+      expect(sw).toContain('vendor-supabase-');
     }
 
     const assetsDir = path.join(ROOT, 'dist/assets');
@@ -109,6 +114,9 @@ describe('PWA static-only cache policy and update guardrails', () => {
           );
           expect(code, `${file} must not absorb react-chessboard or chess.js`).not.toMatch(
             /react-chessboard|rnbqkbnr\/pppppppp/
+          );
+          expect(code, `${file} must not absorb WebRtcCallSession`).not.toMatch(
+            /RTCPeerConnection|setRemoteDescription|flushPendingIceCandidates/
           );
         }
       }

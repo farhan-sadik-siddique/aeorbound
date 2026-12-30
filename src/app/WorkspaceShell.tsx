@@ -293,7 +293,6 @@ export function WorkspaceShell({
         setHomeFocusTarget('goodnight');
         navigateTab('home');
       } else if (action === 'start_call') {
-        navigateTab('chat');
         onStartCall?.('voice');
       } else if (action === 'start_game') {
         startTransition(() => {
@@ -488,6 +487,7 @@ export function WorkspaceShell({
               me={me}
               partner={partner}
               onBack={() => onChangeShowGames(false)}
+              onStartCall={onStartCall}
             />
           </Suspense>
         ) : showSearch ? (

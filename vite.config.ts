@@ -24,6 +24,8 @@ export default defineConfig({
           '**/chunk-lightbox-*.css',
           '**/chunk-chess-*.js',
           '**/chunk-chess-*.css',
+          '**/CallOverlay-*.js',
+          '**/webrtcSession-*.js',
           '**/chunk-ml-*.js',
           '**/chunk-games-fx-*.js',
           '**/node_modules/**/*',
