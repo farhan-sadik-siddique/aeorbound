@@ -90,6 +90,7 @@ jobs:
           deno check call-push/index.ts
           deno check chat-push/index.ts
           deno check turn-credentials/index.ts
+          deno check rtc-ice-config/index.ts
           deno check chess-move/index.ts
 
       - name: Test Edge Function helpers
@@ -97,6 +98,7 @@ jobs:
         run: |
           deno test push_test.ts
           deno test turn_credentials_test.ts
+          deno test rtc-ice-config/rtc_ice_config_test.ts
           deno test chess-move/chess_move_test.ts
 
   db:
