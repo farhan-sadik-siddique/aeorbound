@@ -83,24 +83,33 @@ export async function updateCallStatus(params: {
   return (data as ActiveCallRecord | null) ?? null;
 }
 
+function normalizeIcePayload(data: unknown): TurnIceResponse | null {
+  if (!data || typeof data !== 'object') return null;
+  const candidate = data as Partial<TurnIceResponse>;
+  if (!Array.isArray(candidate.iceServers) || candidate.iceServers.length === 0) return null;
+  return {
+    iceServers: candidate.iceServers,
+    provider: candidate.provider ?? 'stun_fallback',
+    relayAvailable: Boolean(candidate.relayAvailable),
+    ttlSeconds: typeof candidate.ttlSeconds === 'number' ? candidate.ttlSeconds : 3600,
+    warning: typeof candidate.warning === 'string' ? candidate.warning : null,
+  };
+}
+
 export async function fetchTurnCredentials(): Promise<TurnIceResponse> {
-  try {
-    const { data, error } = await supabase.functions.invoke('turn-credentials', {
-      method: 'POST',
-      body: {},
-    });
-    if (error || !data || !Array.isArray((data as Partial<TurnIceResponse>).iceServers)) {
-      return { ...CLIENT_STUN_FALLBACK };
+  for (const fnName of ['rtc-ice-config', 'turn-credentials'] as const) {
+    try {
+      const { data, error } = await supabase.functions.invoke(fnName, {
+        method: 'POST',
+        body: {},
+      });
+      if (!error) {
+        const normalized = normalizeIcePayload(data);
+        if (normalized) return normalized;
+      }
+    } catch {
+      // Try next ICE config endpoint or fall back to STUN.
     }
-    const payload = data as TurnIceResponse;
-    return {
-      iceServers: payload.iceServers,
-      provider: payload.provider ?? 'stun_fallback',
-      relayAvailable: Boolean(payload.relayAvailable),
-      ttlSeconds: typeof payload.ttlSeconds === 'number' ? payload.ttlSeconds : 3600,
-      warning: typeof payload.warning === 'string' ? payload.warning : null,
-    };
-  } catch {
-    return { ...CLIENT_STUN_FALLBACK };
   }
+  return { ...CLIENT_STUN_FALLBACK };
 }

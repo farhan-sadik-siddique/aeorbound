@@ -10,6 +10,8 @@ import {
 import {
   CALL_ENDED_AUTO_DISMISS_MS,
   CALL_RING_TIMEOUT_MS,
+  canScreenShare,
+  classifyMediaError,
   isInviteStale,
   isSignalForCoupleAndPartner,
   isValidCallKind,
@@ -19,6 +21,7 @@ import {
   type CallIcePayload,
   type CallInvitePayload,
   type CallKind,
+  type CallMediaStatePayload,
   type CallSdpPayload,
   type CallSignalEvent,
   type CameraFacingMode,
@@ -36,15 +39,28 @@ export interface CoupleCallsController {
   remoteStream: MediaStream | null;
   muted: boolean;
   cameraOff: boolean;
+  screenSharing: boolean;
+  screenAudioActive: boolean;
+  screenAudioMuted: boolean;
+  screenAudioUnavailable: boolean;
+  canShareScreen: boolean;
+  hasMultipleCameras: boolean;
+  minimized: boolean;
   facingMode: CameraFacingMode;
   callLogVersion: number;
   startCall: (kind: CallKind) => Promise<void>;
-  acceptCall: () => Promise<void>;
+  acceptCall: (kindOverride?: CallKind) => Promise<void>;
   declineCall: () => Promise<void>;
   hangUp: () => Promise<void>;
   toggleMute: () => void;
   toggleCamera: () => void;
+  toggleScreenShare: () => Promise<void>;
+  toggleScreenAudioMute: () => void;
   switchCamera: () => Promise<void>;
+  reconnectCall: () => Promise<void>;
+  toggleMinimized: () => void;
+  setMinimized: (next: boolean) => void;
+  clearError: () => void;
   dismissSummary: () => void;
 }
 
@@ -63,10 +79,19 @@ export function useCoupleCalls({
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [screenAudioActive, setScreenAudioActive] = useState(false);
+  const [screenAudioMuted, setScreenAudioMuted] = useState(false);
+  const [screenAudioUnavailable, setScreenAudioUnavailable] = useState(false);
+  const [hasMultipleCameras, setHasMultipleCameras] = useState(false);
+  const [minimized, setMinimized] = useState(false);
   const [facingMode, setFacingMode] = useState<CameraFacingMode>('user');
   const [callLogVersion, setCallLogVersion] = useState(0);
 
+  const canShareScreen = canScreenShare();
+
   const stateRef = useRef(callState);
+  const mediaRef = useRef({ muted: false, cameraOff: false, screenSharing: false });
   const channelRef = useRef<RealtimeChannel | null>(null);
   const sessionRef = useRef<WebRtcCallSession | null>(null);
   const ringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,6 +103,10 @@ export function useCoupleCalls({
   useEffect(() => {
     stateRef.current = callState;
   }, [callState]);
+
+  useEffect(() => {
+    mediaRef.current = { muted, cameraOff, screenSharing };
+  }, [muted, cameraOff, screenSharing]);
 
   const clearTimers = useCallback(() => {
     if (ringTimerRef.current !== null) {
@@ -102,6 +131,12 @@ export function useCoupleCalls({
       setRemoteStream(null);
       setMuted(false);
       setCameraOff(false);
+      setScreenSharing(false);
+      setScreenAudioActive(false);
+      setScreenAudioMuted(false);
+      setScreenAudioUnavailable(false);
+      setHasMultipleCameras(false);
+      setMinimized(false);
       setFacingMode('user');
     }
   }, []);
@@ -119,6 +154,20 @@ export function useCoupleCalls({
     []
   );
 
+  const broadcastMediaState = useCallback(
+    (callId: string, next: { muted: boolean; cameraOff: boolean; screenSharing: boolean }) => {
+      if (!coupleId || !userId) return;
+      sendSignal<CallMediaStatePayload>('call_media_state', {
+        callId,
+        coupleId,
+        fromUserId: userId,
+        sentAt: Date.now(),
+        mediaState: next,
+      });
+    },
+    [coupleId, sendSignal, userId]
+  );
+
   const scheduleAutoDismiss = useCallback(() => {
     if (dismissTimerRef.current !== null) {
       clearTimeout(dismissTimerRef.current);
@@ -132,10 +181,15 @@ export function useCoupleCalls({
   }, []);
 
   const finishCallLocally = useCallback(
-    (callId: string, reason: CallEndReason, errorMessage: string | null = null) => {
+    (
+      callId: string,
+      reason: CallEndReason,
+      errorMessage: string | null = null,
+      errorCode: CallMachineState['errorCode'] = null
+    ) => {
       clearTimers();
       teardownMedia();
-      dispatch({ type: 'END_CALL', callId, reason, errorMessage });
+      dispatch({ type: 'END_CALL', callId, reason, errorCode, errorMessage });
       if (mountedRef.current) {
         setCallLogVersion((v) => v + 1);
       }
@@ -153,7 +207,15 @@ export function useCoupleCalls({
         relayWarning: ice.warning,
       });
 
-      const { WebRtcCallSession: SessionCtor } = await import('./webrtcSession');
+      const { WebRtcCallSession: SessionCtor, hasMultipleVideoInputs } = await import(
+        './webrtcSession'
+      );
+      void hasMultipleVideoInputs().then((multi) => {
+        if (mountedRef.current && stateRef.current.callId === callId) {
+          setHasMultipleCameras(multi);
+        }
+      });
+
       const session = new SessionCtor(kind, ice.iceServers, {
         onIceCandidate: (candidate) => {
           if (!coupleId || !userId) return;
@@ -171,10 +233,42 @@ export function useCoupleCalls({
             setRemoteStream(stream);
           }
         },
+        onScreenShareEnded: () => {
+          if (mountedRef.current && stateRef.current.callId === callId) {
+            setScreenSharing(false);
+            setScreenAudioActive(false);
+            setScreenAudioMuted(false);
+            setScreenAudioUnavailable(false);
+            broadcastMediaState(callId, {
+              ...mediaRef.current,
+              screenSharing: false,
+            });
+          }
+        },
+        onScreenAudioEnded: () => {
+          if (mountedRef.current && stateRef.current.callId === callId) {
+            setScreenAudioActive(false);
+            setScreenAudioMuted(false);
+            setScreenAudioUnavailable(true);
+          }
+        },
+        onNegotiationOffer: (offer) => {
+          if (!coupleId || !userId) return;
+          sendSignal<CallSdpPayload>('call_offer', {
+            callId,
+            coupleId,
+            fromUserId: userId,
+            sentAt: Date.now(),
+            sdp: offer,
+          });
+        },
         onConnectionStateChange: (connState) => {
           if (stateRef.current.callId !== callId) return;
           if (connState === 'connected') {
             dispatch({ type: 'CONNECTED', callId, atMs: Date.now() });
+            broadcastMediaState(callId, mediaRef.current);
+          } else if (connState === 'disconnected') {
+            dispatch({ type: 'RECONNECTING', callId });
           } else if (connState === 'failed') {
             void updateCallStatus({ callId, status: 'failed', setEndedAt: true });
             if (coupleId && userId) {
@@ -187,13 +281,18 @@ export function useCoupleCalls({
               };
               sendSignal('call_hangup', hangupPayload);
             }
-            finishCallLocally(callId, 'failed', 'Connection failed. Check network or TURN relay settings.');
+            finishCallLocally(
+              callId,
+              'failed',
+              'Connection failed. Check network or relay settings.',
+              'ice_disconnected'
+            );
           }
         },
       });
       return session;
     },
-    [coupleId, finishCallLocally, sendSignal, userId]
+    [broadcastMediaState, coupleId, finishCallLocally, sendSignal, userId]
   );
 
   const startCall = useCallback(
@@ -243,16 +342,18 @@ export function useCoupleCalls({
               sentAt: Date.now(),
               reason: 'missed',
             });
-            finishCallLocally(callId, 'missed');
+            finishCallLocally(callId, 'missed', null, 'partner_offline');
           }
         }, CALL_RING_TIMEOUT_MS);
       } catch (err) {
         if (callId) {
           void updateCallStatus({ callId, status: 'failed', setEndedAt: true });
+          const errorCode = classifyMediaError(err);
           finishCallLocally(
             callId,
             'failed',
-            err instanceof Error ? err.message : 'Could not start call.'
+            err instanceof Error ? err.message : 'Could not start call.',
+            errorCode
           );
         } else {
           teardownMedia();
@@ -262,71 +363,80 @@ export function useCoupleCalls({
     [buildSession, clearTimers, coupleId, finishCallLocally, sendSignal, teardownMedia, userId]
   );
 
-  const acceptCall = useCallback(async () => {
-    if (!coupleId || !userId) return;
-    const current = stateRef.current;
-    if (current.phase !== 'incoming' || !current.callId) return;
-    const callId = current.callId;
-    const kind = current.kind;
+  const acceptCall = useCallback(
+    async (kindOverride?: CallKind) => {
+      if (!coupleId || !userId) return;
+      const current = stateRef.current;
+      if (current.phase !== 'incoming' || !current.callId) return;
+      const callId = current.callId;
+      const kind = kindOverride ?? current.kind;
 
-    clearTimers();
-    dispatch({ type: 'ACCEPT_INCOMING', callId });
+      clearTimers();
+      dispatch({ type: 'ACCEPT_INCOMING', callId });
 
-    try {
-      const session = await buildSession(callId, kind);
-      sessionRef.current = session;
-      const stream = await session.startLocalMedia('user');
-      if (stateRef.current.callId !== callId || stateRef.current.phase !== 'connecting') {
-        session.close();
-        if (sessionRef.current === session) sessionRef.current = null;
-        return;
-      }
-      if (mountedRef.current) setLocalStream(stream);
+      try {
+        const session = await buildSession(callId, kind);
+        sessionRef.current = session;
+        const stream = await session.startLocalMedia('user');
+        if (stateRef.current.callId !== callId || stateRef.current.phase !== 'connecting') {
+          session.close();
+          if (sessionRef.current === session) sessionRef.current = null;
+          return;
+        }
+        if (mountedRef.current) {
+          setLocalStream(stream);
+          if (kind === 'voice' && current.kind === 'video') {
+            setCameraOff(true);
+          }
+        }
 
-      await updateCallStatus({ callId, status: 'answered' });
-      sendSignal('call_accept', {
-        callId,
-        coupleId,
-        fromUserId: userId,
-        sentAt: Date.now(),
-      });
-      setCallLogVersion((v) => v + 1);
-
-      // Flush any early offer or ICE candidates that arrived during media setup.
-      const pendingOffer = pendingOfferRef.current;
-      if (pendingOffer && pendingOffer.callId === callId) {
-        pendingOfferRef.current = null;
-        const answer = await session.handleOfferAndCreateAnswer(pendingOffer.sdp);
-        sendSignal<CallSdpPayload>('call_answer', {
+        await updateCallStatus({ callId, status: 'answered' });
+        sendSignal('call_accept', {
           callId,
           coupleId,
           fromUserId: userId,
           sentAt: Date.now(),
-          sdp: answer,
         });
-      }
+        setCallLogVersion((v) => v + 1);
 
-      const queuedIce = pendingIceRef.current.filter((item) => item.callId === callId);
-      pendingIceRef.current = pendingIceRef.current.filter((item) => item.callId !== callId);
-      for (const item of queuedIce) {
-        await session.addRemoteIceCandidate(item.candidate);
+        const pendingOffer = pendingOfferRef.current;
+        if (pendingOffer && pendingOffer.callId === callId) {
+          pendingOfferRef.current = null;
+          const answer = await session.handleOfferAndCreateAnswer(pendingOffer.sdp);
+          sendSignal<CallSdpPayload>('call_answer', {
+            callId,
+            coupleId,
+            fromUserId: userId,
+            sentAt: Date.now(),
+            sdp: answer,
+          });
+        }
+
+        const queuedIce = pendingIceRef.current.filter((item) => item.callId === callId);
+        pendingIceRef.current = pendingIceRef.current.filter((item) => item.callId !== callId);
+        for (const item of queuedIce) {
+          await session.addRemoteIceCandidate(item.candidate);
+        }
+      } catch (err) {
+        void updateCallStatus({ callId, status: 'failed', setEndedAt: true });
+        sendSignal<CallHangupPayload>('call_hangup', {
+          callId,
+          coupleId,
+          fromUserId: userId,
+          sentAt: Date.now(),
+          reason: 'failed',
+        });
+        const errorCode = classifyMediaError(err);
+        finishCallLocally(
+          callId,
+          'failed',
+          err instanceof Error ? err.message : 'Could not access microphone or camera.',
+          errorCode
+        );
       }
-    } catch (err) {
-      void updateCallStatus({ callId, status: 'failed', setEndedAt: true });
-      sendSignal<CallHangupPayload>('call_hangup', {
-        callId,
-        coupleId,
-        fromUserId: userId,
-        sentAt: Date.now(),
-        reason: 'failed',
-      });
-      finishCallLocally(
-        callId,
-        'failed',
-        err instanceof Error ? err.message : 'Could not access microphone or camera.'
-      );
-    }
-  }, [buildSession, clearTimers, coupleId, finishCallLocally, sendSignal, userId]);
+    },
+    [buildSession, clearTimers, coupleId, finishCallLocally, sendSignal, userId]
+  );
 
   const declineCall = useCallback(async () => {
     if (!coupleId || !userId) return;
@@ -375,14 +485,75 @@ export function useCoupleCalls({
     setMuted((prev) => {
       const next = !prev;
       sessionRef.current?.setMuted(next);
+      const callId = stateRef.current.callId;
+      if (callId) {
+        broadcastMediaState(callId, { ...mediaRef.current, muted: next });
+      }
       return next;
     });
-  }, []);
+  }, [broadcastMediaState]);
 
   const toggleCamera = useCallback(() => {
     setCameraOff((prev) => {
       const next = !prev;
       sessionRef.current?.setCameraEnabled(!next);
+      const callId = stateRef.current.callId;
+      if (callId) {
+        broadcastMediaState(callId, { ...mediaRef.current, cameraOff: next });
+      }
+      return next;
+    });
+  }, [broadcastMediaState]);
+
+  const toggleScreenShare = useCallback(async () => {
+    const callId = stateRef.current.callId;
+    const session = sessionRef.current;
+    if (!callId || !session) return;
+
+    if (!canShareScreen) {
+      dispatch({ type: 'SET_ERROR', callId, errorCode: 'screen_share_unavailable' });
+      return;
+    }
+
+    if (screenSharing) {
+      await session.stopScreenShare();
+      if (mountedRef.current) {
+        setScreenSharing(false);
+        setScreenAudioActive(false);
+        setScreenAudioMuted(false);
+        setScreenAudioUnavailable(false);
+      }
+      broadcastMediaState(callId, { ...mediaRef.current, screenSharing: false });
+      return;
+    }
+
+    try {
+      const stream = await session.startScreenShare();
+      if (!stream) return;
+      const hasAudio = session.hasScreenAudio();
+      if (mountedRef.current) {
+        setScreenSharing(true);
+        setScreenAudioActive(hasAudio);
+        setScreenAudioMuted(false);
+        setScreenAudioUnavailable(!hasAudio);
+      }
+      dispatch({ type: 'SET_ERROR', callId, errorCode: null });
+      broadcastMediaState(callId, { ...mediaRef.current, screenSharing: true });
+    } catch (err) {
+      const code = classifyMediaError(err);
+      dispatch({
+        type: 'SET_ERROR',
+        callId,
+        errorCode: code === 'permission_denied' ? 'permission_denied' : 'screen_share_unavailable',
+        errorMessage: err instanceof Error ? err.message : null,
+      });
+    }
+  }, [broadcastMediaState, canShareScreen, screenSharing]);
+
+  const toggleScreenAudioMute = useCallback(() => {
+    setScreenAudioMuted((prev) => {
+      const next = !prev;
+      sessionRef.current?.setScreenAudioMuted(next);
       return next;
     });
   }, []);
@@ -391,6 +562,36 @@ export function useCoupleCalls({
     const next = await sessionRef.current?.switchCamera();
     if (next && mountedRef.current) {
       setFacingMode(next);
+    }
+  }, []);
+
+  const reconnectCall = useCallback(async () => {
+    const callId = stateRef.current.callId;
+    const session = sessionRef.current;
+    if (!callId || !session || !coupleId || !userId) return;
+    try {
+      const offer = await session.restartIce();
+      if (!offer) return;
+      sendSignal<CallSdpPayload>('call_offer', {
+        callId,
+        coupleId,
+        fromUserId: userId,
+        sentAt: Date.now(),
+        sdp: offer,
+      });
+    } catch {
+      dispatch({ type: 'SET_ERROR', callId, errorCode: 'negotiation_failed' });
+    }
+  }, [coupleId, sendSignal, userId]);
+
+  const toggleMinimized = useCallback(() => {
+    setMinimized((prev) => !prev);
+  }, []);
+
+  const clearError = useCallback(() => {
+    const callId = stateRef.current.callId;
+    if (callId) {
+      dispatch({ type: 'SET_ERROR', callId, errorCode: null, errorMessage: null });
     }
   }, []);
 
@@ -468,7 +669,12 @@ export function useCoupleCalls({
           })
           .catch(() => {
             void updateCallStatus({ callId: msg.callId, status: 'failed', setEndedAt: true });
-            finishCallLocally(msg.callId, 'failed', 'Could not negotiate call connection.');
+            finishCallLocally(
+              msg.callId,
+              'failed',
+              'Could not negotiate call connection.',
+              'negotiation_failed'
+            );
           });
       })
       .on('broadcast', { event: 'call_decline' }, ({ payload }) => {
@@ -498,8 +704,7 @@ export function useCoupleCalls({
             });
           })
           .catch(() => {
-            void updateCallStatus({ callId: msg.callId, status: 'failed', setEndedAt: true });
-            finishCallLocally(msg.callId, 'failed', 'Could not answer call offer.');
+            dispatch({ type: 'SET_ERROR', callId: msg.callId, errorCode: 'negotiation_failed' });
           });
       })
       .on('broadcast', { event: 'call_answer' }, ({ payload }) => {
@@ -521,6 +726,16 @@ export function useCoupleCalls({
         }
         void session.addRemoteIceCandidate(msg.candidate);
       })
+      .on('broadcast', { event: 'call_media_state' }, ({ payload }) => {
+        const msg = payload as CallMediaStatePayload;
+        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+        if (stateRef.current.callId !== msg.callId || !msg.mediaState) return;
+        dispatch({
+          type: 'SET_REMOTE_MEDIA_STATE',
+          callId: msg.callId,
+          mediaState: msg.mediaState,
+        });
+      })
       .on('broadcast', { event: 'call_hangup' }, ({ payload }) => {
         const msg = payload as CallHangupPayload;
         if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
@@ -541,6 +756,13 @@ export function useCoupleCalls({
     remoteStream,
     muted,
     cameraOff,
+    screenSharing,
+    screenAudioActive,
+    screenAudioMuted,
+    screenAudioUnavailable,
+    canShareScreen,
+    hasMultipleCameras,
+    minimized,
     facingMode,
     callLogVersion,
     startCall,
@@ -549,7 +771,13 @@ export function useCoupleCalls({
     hangUp,
     toggleMute,
     toggleCamera,
+    toggleScreenShare,
+    toggleScreenAudioMute,
     switchCamera,
+    reconnectCall,
+    toggleMinimized,
+    setMinimized,
+    clearError,
     dismissSummary,
   };
 }

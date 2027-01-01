@@ -50,4 +50,16 @@ describe('Supabase manifest and security allowlist integrity', () => {
       expect(lintSql, `schema_lint.sql missing ${fn}`).toContain(`'${fn}'`);
     }
   });
+
+  it('keeps vercel.json CSP strict with youtube-nocookie frame-src only and no iframe_api script', () => {
+    const vercelCfg = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')
+    ) as { headers: Array<{ headers: Array<{ key: string; value: string }> }> };
+    const csp = vercelCfg.headers[0]?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(csp).toContain("frame-src 'self' https://www.youtube-nocookie.com");
+    expect(csp).not.toContain('iframe_api');
+    expect(csp).not.toContain('https://www.youtube.com');
+    expect(csp).not.toContain("frame-src *");
+  });
 });

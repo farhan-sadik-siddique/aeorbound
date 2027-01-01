@@ -142,6 +142,8 @@ export const SEARCH_DENYLIST: ReadonlyArray<DenylistedSourceDef> = [
   { table: 'game_secrets', reason: 'Strictly server-only hidden game state, never exposed or indexed.' },
   { table: 'sealed_daily_answers', reason: 'Mutual-reveal daily prompt answers: withheld until both submit and excluded from search.' },
   { table: 'couple_doodles', reason: 'Vector stroke JSON for Shared Doodle Canvas, excluded from text search.' },
+  { table: 'couple_spicy_deck_consent', reason: 'Per-partner opt-in consent state for After Dark deck, strictly excluded from search.' },
+  { table: 'spicy_deck_sessions', reason: 'Dual-consent After Dark deck session state, strictly excluded from search.' },
 ];
 
 const ALLOWLIST_SET = new Set<string>(SEARCH_ALLOWLIST.map((entry) => entry.table));

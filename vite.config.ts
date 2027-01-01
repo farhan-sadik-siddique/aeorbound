@@ -18,6 +18,17 @@ export default defineConfig({
           '**/ort-wasm*.wasm',
           '**/*.wasm',
           '**/onDeviceWorker-*.js',
+          '**/chunk-drawer-*.js',
+          '**/chunk-cmdk-*.js',
+          '**/chunk-lightbox-*.js',
+          '**/chunk-lightbox-*.css',
+          '**/chunk-chess-*.js',
+          '**/chunk-chess-*.css',
+          '**/CallOverlay-*.js',
+          '**/webrtcSession-*.js',
+          '**/WatchTogetherView-*.js',
+          '**/chunk-ml-*.js',
+          '**/chunk-games-fx-*.js',
           '**/node_modules/**/*',
         ],
         navigateFallback: '/offline.html',
@@ -40,7 +51,42 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           if (id.includes('node_modules')) {
-            if (id.includes('/react/') || id.includes('/react-dom/')) {
+            if (
+              id.includes('react-chessboard') ||
+              id.includes('/chess.js/') ||
+              id.includes('@dnd-kit/')
+            ) {
+              return 'chunk-chess';
+            }
+            if (id.includes('yet-another-react-lightbox')) {
+              return 'chunk-lightbox';
+            }
+            if (
+              id.includes('@base-ui/react') ||
+              id.includes('@base-ui/utils') ||
+              id.includes('@floating-ui/')
+            ) {
+              return 'chunk-drawer';
+            }
+            if (
+              id.includes('/cmdk/') ||
+              id.includes('@radix-ui/') ||
+              id.includes('react-remove-scroll') ||
+              id.includes('use-callback-ref') ||
+              id.includes('use-sidecar') ||
+              id.includes('react-style-singleton') ||
+              id.includes('get-nonce') ||
+              id.includes('detect-node-es')
+            ) {
+              return 'chunk-cmdk';
+            }
+            if (id.includes('canvas-confetti') || id.includes('perfect-freehand')) {
+              return 'chunk-games-fx';
+            }
+            if (id.includes('@huggingface/transformers') || id.includes('onnxruntime-')) {
+              return 'chunk-ml';
+            }
+            if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/')) {
               return 'vendor-react';
             }
             if (id.includes('@supabase/')) {

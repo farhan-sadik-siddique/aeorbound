@@ -23,6 +23,7 @@ import {
 } from './lib/theme';
 import type { Profile } from './types';
 import { AuthGate } from './app/AuthGate';
+import { OverlayErrorBoundary } from './app/OverlayErrorBoundary';
 import { ScreenFallback } from './app/ScreenFallback';
 import { SignalTakeoverOverlay } from './app/SignalTakeoverOverlay';
 import { useRealtimeSignals } from './app/useRealtimeSignals';
@@ -152,7 +153,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
   const [showLibrary, setShowLibrary] = useState(false);
   const [libraryGuideId, setLibraryGuideId] = useState<string | null>(null);
   const [showSearch, setShowSearch] = useState(false);
-  const [showChat, setShowChat] = useState(false);
   const [showGames, setShowGames] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#diagnostics'
@@ -173,9 +173,9 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
     setUserId,
     setMe,
     onSignedOutReset: () => {
+      setActiveTab('home');
       setShowLibrary(false);
       setLibraryGuideId(null);
-      setShowChat(false);
       setShowGames(false);
     },
     confirmUnsyncedSignOut: (count) =>
@@ -283,7 +283,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
 
   function handleOpenGuide(guideId: string | null = null) {
     setShowSearch(false);
-    setShowChat(false);
     setShowGames(false);
     setShowInsights(false);
     setLibraryGuideId(guideId);
@@ -327,8 +326,6 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
       }}
       showSearch={showSearch}
       onChangeShowSearch={setShowSearch}
-      showChat={showChat}
-      onChangeShowChat={setShowChat}
       showGames={showGames}
       onChangeShowGames={setShowGames}
       onStartCall={(kind) => void calls.startCall(kind)}
@@ -373,23 +370,41 @@ function AppInner({ loading, setLoading, userId, setUserId, me, setMe }: AppInne
         />
       )}
       {calls.callState.phase !== 'idle' && (
-        <Suspense fallback={null}>
-          <LazyCallOverlay
-            partnerName={partner.display_name}
-            callState={calls.callState}
-            localStream={calls.localStream}
-            remoteStream={calls.remoteStream}
-            muted={calls.muted}
-            cameraOff={calls.cameraOff}
-            onAccept={() => void calls.acceptCall()}
-            onDecline={() => void calls.declineCall()}
-            onHangUp={() => void calls.hangUp()}
-            onToggleMute={calls.toggleMute}
-            onToggleCamera={calls.toggleCamera}
-            onSwitchCamera={() => void calls.switchCamera()}
-            onDismiss={calls.dismissSummary}
-          />
-        </Suspense>
+        <OverlayErrorBoundary
+          fallbackLabel={t('app.overlayError')}
+          dismissLabel={t('common.close')}
+          onReset={calls.dismissSummary}
+        >
+          <Suspense fallback={null}>
+            <LazyCallOverlay
+              partnerName={partner.display_name}
+              callState={calls.callState}
+              localStream={calls.localStream}
+              remoteStream={calls.remoteStream}
+              muted={calls.muted}
+              cameraOff={calls.cameraOff}
+              screenSharing={calls.screenSharing}
+              screenAudioActive={calls.screenAudioActive}
+              screenAudioMuted={calls.screenAudioMuted}
+              screenAudioUnavailable={calls.screenAudioUnavailable}
+              canShareScreen={calls.canShareScreen}
+              hasMultipleCameras={calls.hasMultipleCameras}
+              minimized={calls.minimized}
+              onAccept={(kindOverride) => void calls.acceptCall(kindOverride)}
+              onDecline={() => void calls.declineCall()}
+              onHangUp={() => void calls.hangUp()}
+              onToggleMute={calls.toggleMute}
+              onToggleCamera={calls.toggleCamera}
+              onToggleScreenShare={() => void calls.toggleScreenShare()}
+              onToggleScreenAudioMute={calls.toggleScreenAudioMute}
+              onSwitchCamera={() => void calls.switchCamera()}
+              onReconnect={() => void calls.reconnectCall()}
+              onToggleMinimized={calls.toggleMinimized}
+              onClearError={calls.clearError}
+              onDismiss={calls.dismissSummary}
+            />
+          </Suspense>
+        </OverlayErrorBoundary>
       )}
     </WorkspaceShell>
   );

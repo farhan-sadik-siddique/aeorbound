@@ -22,6 +22,10 @@ const LazyDateSpinnerModal = lazy(() =>
 const LazyDoodleCanvasView = lazy(() =>
   import('./DoodleCanvasView').then((m) => ({ default: m.DoodleCanvasView }))
 );
+
+const LazySpicyDeckView = lazy(() =>
+  import('./SpicyDeckView').then((m) => ({ default: m.SpicyDeckView }))
+);
 import { AttunementView } from './AttunementView';
 import { HorizonsView } from './HorizonsView';
 import {
@@ -66,6 +70,7 @@ const WHEEL_FILLS = ['var(--surface)', 'var(--raised)', 'var(--accent-alt)', 'va
 
 type TogetherSubTab =
   | 'cards'
+  | 'spicy'
   | 'accord'
   | 'attunement'
   | 'horizons'
@@ -93,6 +98,7 @@ export function PlayTab({
   const { t } = useI18n();
   const togetherTabs: ReadonlyArray<{ key: TogetherSubTab; label: string }> = [
     { key: 'cards', label: t('together.tab.cards') },
+    { key: 'spicy', label: t('together.tab.spicy') },
     { key: 'accord', label: t('together.tab.accord') },
     { key: 'attunement', label: t('together.tab.attunement') },
     { key: 'horizons', label: t('together.tab.horizons') },
@@ -384,6 +390,13 @@ export function PlayTab({
       {/* 0. CARDS */}
       {subTab === 'cards' && (
         <CardsView coupleId={coupleId} todayIso={todayIso} pickCard={pickCard} />
+      )}
+
+      {/* 0a. SPICY DECK (dual-consent RLS gated) */}
+      {subTab === 'spicy' && (
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazySpicyDeckView partner={partner} />
+        </Suspense>
       )}
 
       {/* 0b. ACCORD */}

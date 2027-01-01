@@ -184,6 +184,42 @@ const STAGES = [
       'supabase/tests/v3_7_1_service_role_grants_test.sql',
     ],
   },
+  {
+    name: 'v3_8_living_counter',
+    applyFiles: [
+      'supabase/v3_8_living_counter.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_8_living_counter_test.sql',
+    ],
+  },
+  {
+    name: 'v3_9_games_v2',
+    applyFiles: [
+      'supabase/v3_9_games_v2.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_9_games_v2_test.sql',
+    ],
+  },
+  {
+    name: 'v3_9_1_chess_strategy',
+    applyFiles: [
+      'supabase/v3_9_1_chess_strategy.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_9_1_chess_strategy_test.sql',
+    ],
+  },
+  {
+    name: 'v3_10_watch_together',
+    applyFiles: [
+      'supabase/v3_10_watch_together.sql',
+    ],
+    testFiles: [
+      'supabase/tests/v3_10_watch_together_test.sql',
+    ],
+  },
 ];
 
 function stripTrailingNewlines(text) {

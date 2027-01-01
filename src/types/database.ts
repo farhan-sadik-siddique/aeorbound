@@ -677,6 +677,36 @@ export type Database = {
           },
         ]
       }
+      couple_spicy_deck_consent: {
+        Row: {
+          couple_id: string
+          opted_in: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          opted_in?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          couple_id?: string
+          opted_in?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "couple_spicy_deck_consent_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: false
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       couple_members: {
         Row: {
           couple_id: string
@@ -717,6 +747,8 @@ export type Database = {
           couple_id: string
           couple_title: string
           created_at: string
+          relationship_started_at: string | null
+          time_zone: string | null
         }
         ComputedFields: never
         Insert: {
@@ -724,12 +756,16 @@ export type Database = {
           couple_id: string
           couple_title?: string
           created_at?: string
+          relationship_started_at?: string | null
+          time_zone?: string | null
         }
         Update: {
           anniversary_date?: string | null
           couple_id?: string
           couple_title?: string
           created_at?: string
+          relationship_started_at?: string | null
+          time_zone?: string | null
         }
         Relationships: [
           {
@@ -2360,6 +2396,45 @@ export type Database = {
           },
         ]
       }
+      spicy_deck_sessions: {
+        Row: {
+          couple_id: string
+          current_card_id: string | null
+          drawn_card_ids: string[]
+          id: string
+          level: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          couple_id: string
+          current_card_id?: string | null
+          drawn_card_ids?: string[]
+          id?: string
+          level?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          couple_id?: string
+          current_card_id?: string | null
+          drawn_card_ids?: string[]
+          id?: string
+          level?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spicy_deck_sessions_couple_id_fkey"
+            columns: ["couple_id"]
+            isOneToOne: true
+            referencedRelation: "couples"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       symptom_logs: {
         Row: {
           created_at: string
@@ -2863,7 +2938,19 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
       }
+      couple_has_mutual_spicy_consent: {
+        Args: { p_couple_id: string }
+        Returns: boolean
+      }
       data_quality_report: { Args: { p_days?: number }; Returns: Json }
+      draw_spicy_deck_card: {
+        Args: { p_card_id: string; p_level: string }
+        Returns: Database["public"]["Tables"]["spicy_deck_sessions"]["Row"]
+      }
+      drop_four_in_a_row_disc: {
+        Args: { p_col: number; p_session_id: string }
+        Returns: Json
+      }
       get_mind_sync_target: {
         Args: { p_session_id: string }
         Returns: Json
@@ -2887,6 +2974,10 @@ export type Database = {
         }[]
       }
       get_repair_thread_state: { Args: { p_thread: string }; Returns: Json }
+      get_spicy_deck_state: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_sealed_daily_question: {
         Args: { p_question_date?: string | null }
         Returns: Json
@@ -2979,6 +3070,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      place_dots_boxes_edge: {
+        Args: {
+          p_col: number
+          p_orient: string
+          p_row: number
+          p_session_id: string
+        }
+        Returns: Json
+      }
+      place_quarto_piece: {
+        Args: { p_col: number; p_row: number; p_session_id: string }
+        Returns: Json
+      }
+      place_reversi_disc: {
+        Args: { p_col: number; p_row: number; p_session_id: string }
+        Returns: Json
+      }
+      play_mancala_pit: {
+        Args: { p_pit: number; p_session_id: string }
+        Returns: Json
+      }
       propose_repair_step: {
         Args: { p_agreed_step: string; p_revisit_on: string; p_thread: string }
         Returns: {
@@ -3038,6 +3150,10 @@ export type Database = {
         Args: { p_session_id: string; p_token_index: number }
         Returns: Json
       }
+      resign_chess_game: {
+        Args: { p_session_id: string }
+        Returns: Database["public"]["Tables"]["game_sessions"]["Row"]
+      }
       retire_agreement: {
         Args: { p_agreement: string }
         Returns: {
@@ -3082,6 +3198,10 @@ export type Database = {
           text_hash: string
         }[]
       }
+      select_quarto_piece: {
+        Args: { p_piece: number; p_session_id: string }
+        Returns: Json
+      }
       set_couple_timezone: { Args: { p_timezone: string }; Returns: string }
       set_ludo_ransom: {
         Args: { p_prompt: string; p_session_id: string }
@@ -3090,6 +3210,10 @@ export type Database = {
       set_model_consent: {
         Args: { p_enabled: boolean; p_key: string }
         Returns: undefined
+      }
+      set_spicy_deck_consent: {
+        Args: { p_opted_in: boolean }
+        Returns: Json
       }
       skip_empire_action: {
         Args: { p_session_id: string }
@@ -3147,6 +3271,10 @@ export type Database = {
           p_prompt_id: string
           p_question_date: string
         }
+        Returns: Json
+      }
+      submit_word_race_guess: {
+        Args: { p_guess: string; p_session_id: string }
         Returns: Json
       }
       timeline_feed: {

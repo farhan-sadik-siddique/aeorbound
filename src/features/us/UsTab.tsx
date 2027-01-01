@@ -26,6 +26,8 @@ interface UsTabProps {
   me: Profile;
   partner: Profile | null;
   onProfileUpdated: (p: Profile) => void;
+  onOpenCare: () => void;
+  onOpenSearch: () => void;
   onOpenInsights: () => void;
   onOpenLibrary: () => void;
   onLeaveSpace: () => void;
@@ -40,6 +42,8 @@ export function UsTab({
   me,
   partner,
   onProfileUpdated,
+  onOpenCare,
+  onOpenSearch,
   onOpenInsights,
   onOpenLibrary,
   onLeaveSpace,
@@ -200,28 +204,62 @@ export function UsTab({
 
       <NotificationsCard userId={me.id} />
 
-      <section className="surface-card rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs text-accent">{t('us.insightsTitle')}</p>
-        <p className="text-xs text-muted">{t('us.insightsBody')}</p>
-        <button
-          type="button"
-          onClick={onOpenInsights}
-          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
-        >
-          {t('us.openInsights')}
-        </button>
-      </section>
-
-      <section className="surface-card rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs text-accent">{t('us.libraryTitle')}</p>
-        <p className="text-xs text-muted">{t('us.libraryBody')}</p>
-        <button
-          type="button"
-          onClick={onOpenLibrary}
-          className="w-full min-h-[44px] btn-secondary rounded-xl py-2.5 text-xs font-semibold cursor-pointer"
-        >
-          {t('us.openLibrary')}
-        </button>
+      <section className="surface-card rounded-2xl p-4 space-y-2">
+        <p className="text-xs text-accent">{t('us.moreTitle')}</p>
+        <div className="divide-y divide-line rounded-xl border border-line overflow-hidden bg-page">
+          <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg break-words">{t('us.careTitle')}</p>
+              <p className="text-xs text-muted break-words">{t('us.careBody')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCare}
+              className="min-h-[44px] btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              {t('us.openCare')}
+            </button>
+          </div>
+          <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg break-words">{t('us.searchTitle')}</p>
+              <p className="text-xs text-muted break-words">{t('us.searchBody')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="min-h-[44px] btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              {t('us.openSearch')}
+            </button>
+          </div>
+          <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg break-words">{t('us.insightsTitle')}</p>
+              <p className="text-xs text-muted break-words">{t('us.insightsBody')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenInsights}
+              className="min-h-[44px] btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              {t('us.openInsights')}
+            </button>
+          </div>
+          <div className="p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg break-words">{t('us.libraryTitle')}</p>
+              <p className="text-xs text-muted break-words">{t('us.libraryBody')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenLibrary}
+              className="min-h-[44px] btn-secondary rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer shrink-0"
+            >
+              {t('us.openLibrary')}
+            </button>
+          </div>
+        </div>
       </section>
 
       <BackupExportCard

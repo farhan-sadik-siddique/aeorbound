@@ -1,19 +1,32 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Boxes,
+  CircleDot,
   Compass,
+  Contrast,
   Dices,
   Disc3,
   Gamepad2,
+  Grid3X3,
   Lock,
+  Phone,
   Plus,
   Radio,
   RefreshCw,
   Store,
+  Swords,
+  Type,
 } from 'lucide-react';
 import { useI18n } from '../../i18n';
+import { useDataSource } from '../../lib/dataSource';
 import type { Profile } from '../../types';
 import { SoundToggleButton } from './components/SoundToggleButton';
+import {
+  createDemoGameSession,
+  isMissingGameMigrationError,
+  SUPPORTED_GAME_KINDS,
+} from './gameLaunchHelper';
 import { GAME_REGISTRY, getGameRegistryEntry } from './gameRegistry';
 import {
   GAME_MAX_REWARD_DESC,
@@ -38,6 +51,34 @@ const LazyMindSyncGame = lazy(() =>
   import('./MindSyncGame').then((m) => ({ default: m.MindSyncGame }))
 );
 
+const LazyWordRaceGame = lazy(() =>
+  import('./WordRaceGame').then((m) => ({ default: m.WordRaceGame }))
+);
+
+const LazyDotsBoxesGame = lazy(() =>
+  import('./DotsBoxesGame').then((m) => ({ default: m.DotsBoxesGame }))
+);
+
+const LazyFourInRowGame = lazy(() =>
+  import('./FourInRowGame').then((m) => ({ default: m.FourInRowGame }))
+);
+
+const LazyMancalaGame = lazy(() =>
+  import('./MancalaGame').then((m) => ({ default: m.MancalaGame }))
+);
+
+const LazyReversiGame = lazy(() =>
+  import('./ReversiGame').then((m) => ({ default: m.ReversiGame }))
+);
+
+const LazyQuartoGame = lazy(() =>
+  import('./QuartoGame').then((m) => ({ default: m.QuartoGame }))
+);
+
+const LazyChessGame = lazy(() =>
+  import('./ChessGame').then((m) => ({ default: m.ChessGame }))
+);
+
 const LazyDateSpinnerModal = lazy(() =>
   import('../../ui/spinner/DateSpinnerModal').then((m) => ({ default: m.DateSpinnerModal }))
 );
@@ -47,6 +88,7 @@ interface GamesHubScreenProps {
   me: Profile;
   partner: Profile;
   onBack: () => void;
+  onStartCall?: (kind: 'voice' | 'video') => void;
 }
 
 function gameIcon(kind: GameKind) {
@@ -59,22 +101,42 @@ function gameIcon(kind: GameKind) {
       return <Store className="w-5 h-5 text-accent shrink-0" />;
     case 'mind_sync':
       return <Radio className="w-5 h-5 text-accent shrink-0" />;
+    case 'word_race':
+      return <Type className="w-5 h-5 text-accent shrink-0" />;
+    case 'dots_boxes':
+      return <Grid3X3 className="w-5 h-5 text-accent shrink-0" />;
+    case 'four_in_a_row':
+      return <CircleDot className="w-5 h-5 text-accent shrink-0" />;
+    case 'mancala':
+      return <CircleDot className="w-5 h-5 text-accent shrink-0" />;
+    case 'reversi':
+      return <Contrast className="w-5 h-5 text-accent shrink-0" />;
+    case 'quarto':
+      return <Boxes className="w-5 h-5 text-accent shrink-0" />;
+    case 'chess':
+      return <Swords className="w-5 h-5 text-accent shrink-0" />;
   }
 }
 
-export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreenProps) {
+export function GamesHubScreen({ coupleId, me, partner, onBack, onStartCall }: GamesHubScreenProps) {
   const { t } = useI18n();
+  const isDemo = useDataSource() === 'demo';
   const [sessions, setSessions] = useState<GameSessionRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isDemo);
   const [creatingKind, setCreatingKind] = useState<GameKind | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorByKind, setErrorByKind] = useState<Partial<Record<GameKind, string>>>({});
   const [rewardTitles, setRewardTitles] = useState<Record<string, string>>({});
   const [rewardDescs, setRewardDescs] = useState<Record<string, string>>({});
   const [refreshTick, setRefreshTick] = useState(0);
   const [spinnerOpen, setSpinnerOpen] = useState(false);
 
   const loadSessions = useCallback(async () => {
+    if (isDemo) {
+      setLoading(false);
+      return;
+    }
     setErrorMsg(null);
     const { data, error } = await listGameSessions(coupleId);
     if (error) {
@@ -83,7 +145,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
       setSessions(data);
     }
     setLoading(false);
-  }, [coupleId]);
+  }, [coupleId, isDemo]);
 
   useEffect(() => {
     void loadSessions();
@@ -92,6 +154,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
   const { notifySessionUpdated } = useGamesChannel({
     coupleId,
     onSignal: () => {
+      if (isDemo) return;
       void loadSessions();
       setRefreshTick((n) => n + 1);
     },
@@ -104,15 +167,38 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
         if (!exists) return [next, ...prev];
         return prev.map((s) => (s.id === next.id ? next : s));
       });
-      notifySessionUpdated(next.id);
+      if (!isDemo) notifySessionUpdated(next.id);
     },
-    [notifySessionUpdated]
+    [isDemo, notifySessionUpdated]
   );
 
   async function handleStartGame(e: React.FormEvent, kind: GameKind) {
     e.preventDefault();
     setCreatingKind(kind);
     setErrorMsg(null);
+    setErrorByKind((prev) => {
+      const next = { ...prev };
+      delete next[kind];
+      return next;
+    });
+
+    if (isDemo) {
+      const localSession = createDemoGameSession(
+        kind,
+        coupleId,
+        me.id,
+        partner.id,
+        rewardTitles[kind] ?? '',
+        rewardDescs[kind] ?? ''
+      );
+      setCreatingKind(null);
+      setRewardTitles((prev) => ({ ...prev, [kind]: '' }));
+      setRewardDescs((prev) => ({ ...prev, [kind]: '' }));
+      handleSessionUpdated(localSession);
+      setSelectedId(localSession.id);
+      return;
+    }
+
     const { data, error } = await createGameSession(
       kind,
       rewardTitles[kind] ?? '',
@@ -120,7 +206,11 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
     );
     setCreatingKind(null);
     if (error) {
-      setErrorMsg(error);
+      const formatted = isMissingGameMigrationError(error)
+        ? t('games.gameUnavailableMigration')
+        : error;
+      setErrorMsg(formatted);
+      setErrorByKind((prev) => ({ ...prev, [kind]: formatted }));
       return;
     }
     if (data) {
@@ -211,6 +301,146 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
     );
   }
 
+  if (selectedSession && selectedSession.kind === 'word_race') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyWordRaceGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'dots_boxes') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyDotsBoxesGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'four_in_a_row') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyFourInRowGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'mancala') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyMancalaGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'reversi') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyReversiGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'quarto') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyQuartoGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  if (selectedSession && selectedSession.kind === 'chess') {
+    return (
+      <div className="games-theme">
+        <Suspense fallback={<p className="text-xs text-muted p-4">{t('common.loading')}</p>}>
+          <LazyChessGame
+            session={selectedSession}
+            me={me}
+            partner={partner}
+            refreshTick={refreshTick}
+            onSessionUpdated={handleSessionUpdated}
+            onBack={() => {
+              setSelectedId(null);
+              void loadSessions();
+            }}
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className="games-theme space-y-4 pb-8">
       <div className="flex items-center justify-between gap-2">
@@ -224,6 +454,17 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
         </button>
 
         <div className="flex items-center gap-2">
+          {onStartCall && (
+            <button
+              type="button"
+              onClick={() => onStartCall('voice')}
+              aria-label={t('games.coPlayCallAria')}
+              className="min-h-[44px] px-3 py-2 rounded-xl bg-surface border border-line text-xs text-accent font-medium flex items-center gap-1.5 cursor-pointer hover:border-accent"
+            >
+              <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="break-words">{t('games.coPlayCall')}</span>
+            </button>
+          )}
           <SoundToggleButton />
           <button
             type="button"
@@ -304,6 +545,14 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
                       className="w-full min-h-[44px] rounded-xl bg-page border border-line px-3 py-2 text-base text-fg placeholder:text-muted focus:border-accent"
                     />
                   )}
+                  {errorByKind[entry.kind] && (
+                    <div
+                      role="alert"
+                      className="rounded-xl bg-raised border border-accent px-3 py-2 text-xs text-fg break-words"
+                    >
+                      {errorByKind[entry.kind]}
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={creatingKind !== null}
@@ -374,7 +623,13 @@ export function GamesHubScreen({ coupleId, me, partner, onBack }: GamesHubScreen
                 <li key={s.id}>
                   <button
                     type="button"
-                    onClick={() => setSelectedId(s.id)}
+                    onClick={() => {
+                      if (!SUPPORTED_GAME_KINDS.has(s.kind)) {
+                        setErrorMsg(t('games.gameUnavailableMigration'));
+                        return;
+                      }
+                      setSelectedId(s.id);
+                    }}
                     className={`w-full min-h-[44px] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer border transition-colors ${
                       isMyTurn
                         ? 'games-turn-banner hover:border-accent'

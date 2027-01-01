@@ -9,6 +9,8 @@ import {
   type ConversationCard,
 } from '../../data/cards';
 import { Button, Card, EmptyState, Tabs } from '../../ui';
+import { FlipCard } from '../../ui/FlipCard';
+import { playGameSound } from '../../lib/soundEngine';
 import {
   CARD_NO_REPEAT_DAYS,
   filterEligibleCards,
@@ -176,67 +178,84 @@ export function CardsView({ coupleId, todayIso, pickCard }: CardsViewProps) {
           </div>
 
           {currentCard ? (
-            <div className="rounded-xl bg-raised border border-accent p-5 space-y-4 animate-fade-in">
-              <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                <span>Intensity {currentCard.intensity} of 3</span>
-                <span className="capitalize">{currentCard.tags.join(', ')}</span>
-              </div>
-              <p className="font-display text-2xl text-fg leading-snug">{currentCard.text}</p>
-              {currentPolicy === 'thompson_v1' && currentReasons.length > 0 && (
-                <div className="space-y-1.5 border-t border-line pt-2">
-                  <button
-                    type="button"
-                    aria-expanded={showWhy}
-                    onClick={() => setShowWhy((v) => !v)}
-                    className="min-h-[44px] text-xs text-accent hover:text-fg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    Why this card?
-                  </button>
-                  {showWhy && (
-                    <ul className="space-y-1 text-xs text-muted">
-                      {currentReasons.map((reason) => (
-                        <li key={reason}>{reason}</li>
-                      ))}
-                    </ul>
+            <FlipCard
+              key={currentCard.id}
+              flipped
+              back={
+                <div className="min-h-[160px] p-5 flex items-center justify-center">
+                  <Layers className="w-6 h-6 text-accent" aria-hidden="true" />
+                </div>
+              }
+              front={
+                <div className="rounded-xl bg-raised border border-accent p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                    <span>Intensity {currentCard.intensity} of 3</span>
+                    <span className="capitalize">{currentCard.tags.join(', ')}</span>
+                  </div>
+                  <p className="font-display text-2xl text-fg leading-snug">{currentCard.text}</p>
+                  {currentPolicy === 'thompson_v1' && currentReasons.length > 0 && (
+                    <div className="space-y-1.5 border-t border-line pt-2">
+                      <button
+                        type="button"
+                        aria-expanded={showWhy}
+                        onClick={() => setShowWhy((v) => !v)}
+                        className="min-h-[44px] text-xs text-accent hover:text-fg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        Why this card?
+                      </button>
+                      {showWhy && (
+                        <ul className="space-y-1 text-xs text-muted">
+                          {currentReasons.map((reason) => (
+                            <li key={reason}>{reason}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      variant="primary"
+                      onClick={handleTalkAboutThis}
+                      className="flex-1 min-w-[140px]"
+                    >
+                      {chosenId === currentCard.id ? (
+                        <>
+                          <Check className="w-4 h-4" /> Saved to talk about
+                        </>
+                      ) : (
+                        <>
+                          <MessageSquare className="w-4 h-4" /> Talk about this
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        playGameSound('cardFlip');
+                        handleDraw(eligible.length === 0, false);
+                      }}
+                      className="flex-1 min-w-[120px]"
+                    >
+                      <RefreshCw className="w-4 h-4" /> Another
+                    </Button>
+                  </div>
+                  {pickCard && (
+                    <div className="pt-1">
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          playGameSound('cardFlip');
+                          handleDraw(eligible.length === 0, true);
+                        }}
+                        className="w-full"
+                      >
+                        Draw random card
+                      </Button>
+                    </div>
                   )}
                 </div>
-              )}
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button
-                  variant="primary"
-                  onClick={handleTalkAboutThis}
-                  className="flex-1 min-w-[140px]"
-                >
-                  {chosenId === currentCard.id ? (
-                    <>
-                      <Check className="w-4 h-4" /> Saved to talk about
-                    </>
-                  ) : (
-                    <>
-                      <MessageSquare className="w-4 h-4" /> Talk about this
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => handleDraw(eligible.length === 0, false)}
-                  className="flex-1 min-w-[120px]"
-                >
-                  <RefreshCw className="w-4 h-4" /> Another
-                </Button>
-              </div>
-              {pickCard && (
-                <div className="pt-1">
-                  <Button
-                    variant="secondary"
-                    onClick={() => handleDraw(eligible.length === 0, true)}
-                    className="w-full"
-                  >
-                    Draw random card
-                  </Button>
-                </div>
-              )}
-            </div>
+              }
+            />
           ) : eligible.length === 0 ? (
             <EmptyState
               icon={<Layers className="w-6 h-6" />}

@@ -1,0 +1,28 @@
+/* Custom bilingual CSS rolling-digit strip (Nocturne tokens only, zero raw colors). */
+
+.lc-digit-window {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.lc-digit-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 420ms var(--motion-ease-slow);
+}
+
+.lc-digit-cell {
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-digit-track {
+    transition: none;
+  }
+}

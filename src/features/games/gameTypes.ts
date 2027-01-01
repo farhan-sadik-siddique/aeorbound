@@ -1,6 +1,17 @@
 import type { Database } from '../../types/database';
 
-export type GameKind = 'buried_treasure' | 'ransom_ludo' | 'our_little_empire' | 'mind_sync';
+export type GameKind =
+  | 'buried_treasure'
+  | 'ransom_ludo'
+  | 'our_little_empire'
+  | 'mind_sync'
+  | 'word_race'
+  | 'dots_boxes'
+  | 'four_in_a_row'
+  | 'mancala'
+  | 'reversi'
+  | 'quarto'
+  | 'chess';
 export type GameStatus = 'setup' | 'active' | 'completed' | 'cancelled';
 export type DigTemperature = 'hit' | 'burning' | 'warm' | 'cool' | 'cold';
 
