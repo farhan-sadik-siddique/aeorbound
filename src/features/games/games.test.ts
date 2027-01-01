@@ -415,5 +415,13 @@ describe('Stage 7 security, layout, and lazy-loading hygiene', () => {
     expect(hubRaw).not.toMatch(/from\s+['"]react-chessboard['"]/);
     const appRaw = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
     expect(appRaw).not.toMatch(/from\s+['"]\.\/features\/games\//);
+    const channelRaw = fs.readFileSync(
+      path.join(ROOT, 'src/features/games/useGamesChannel.ts'),
+      'utf8'
+    );
+    expect(channelRaw).toContain('subscribePrivateChannel');
+    expect(channelRaw).toContain('private: true');
+    expect(channelRaw).toContain('isSubscribed()');
+    expect(hubRaw).toContain("coupleId: isDemo ? '' : coupleId");
   });
 });

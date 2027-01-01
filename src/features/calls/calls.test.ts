@@ -758,6 +758,16 @@ describe('v3.4 screen share tab audio mixing and cleanup', () => {
     expect(screenAudio.stopped).toBe(true);
     expect(screenVideo.stopped).toBe(true);
   });
+
+  it('guards private calls channel with subscribePrivateChannel and waits for SUBSCRIBED before sending call_invite', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(path.resolve(__dirname, 'useCoupleCalls.ts'), 'utf8');
+    expect(src).toContain('subscribePrivateChannel');
+    expect(src).toContain('private: true');
+    expect(src).toContain('isSubscribed()');
+    expect(src).toContain('waitUntilSubscribed(');
+  });
 });
 
 

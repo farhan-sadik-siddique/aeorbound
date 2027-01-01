@@ -152,7 +152,7 @@ export function GamesHubScreen({ coupleId, me, partner, onBack, onStartCall }: G
   }, [loadSessions]);
 
   const { notifySessionUpdated } = useGamesChannel({
-    coupleId,
+    coupleId: isDemo ? '' : coupleId,
     onSignal: () => {
       if (isDemo) return;
       void loadSessions();
