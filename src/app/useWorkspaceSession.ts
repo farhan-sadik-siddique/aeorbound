@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { hasSupabaseConfig, supabase } from '../lib/supabase';
+import { syncRealtimeAuthToken } from '../lib/realtimeAuth';
 import { clearDeviceData } from '../lib/auth/clearDeviceData';
 import { getPendingOutboxCount } from '../lib/offline';
 import {
@@ -132,6 +133,7 @@ export function useWorkspaceSession({
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       if (data.session?.user) {
+        syncRealtimeAuthToken(data.session.access_token);
         setUserId(data.session.user.id);
         void loadWorkspace(data.session.user.id);
       } else {
@@ -142,6 +144,9 @@ export function useWorkspaceSession({
     const { data: sub } = supabase.auth.onAuthStateChange((evt, session) => {
       if (evt === 'SIGNED_OUT') {
         void clearDeviceData();
+      }
+      if (evt === 'SIGNED_IN' || evt === 'TOKEN_REFRESHED') {
+        syncRealtimeAuthToken(session?.access_token);
       }
       if (session?.user) {
         setUserId(session.user.id);

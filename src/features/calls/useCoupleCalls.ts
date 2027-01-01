@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import {
+  subscribePrivateChannel,
+  type PrivateChannelController,
+} from '../../lib/realtimeAuth';
 import { supabase } from '../../lib/supabase';
 import { createCallRecord, fetchTurnCredentials, updateCallStatus } from './callRepo';
 import {
@@ -93,6 +97,7 @@ export function useCoupleCalls({
   const stateRef = useRef(callState);
   const mediaRef = useRef({ muted: false, cameraOff: false, screenSharing: false });
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const channelControllerRef = useRef<PrivateChannelController | null>(null);
   const sessionRef = useRef<WebRtcCallSession | null>(null);
   const ringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,14 +147,17 @@ export function useCoupleCalls({
   }, []);
 
   const sendSignal = useCallback(
-    <T extends BaseCallSignalPayload>(event: CallSignalEvent, payload: T) => {
+    <T extends BaseCallSignalPayload>(event: CallSignalEvent, payload: T): boolean => {
       const channel = channelRef.current;
-      if (!channel) return;
+      if (!channel || !channelControllerRef.current?.isSubscribed()) {
+        return false;
+      }
       void channel.send({
         type: 'broadcast',
         event,
         payload,
       });
+      return true;
     },
     []
   );
@@ -321,6 +329,11 @@ export function useCoupleCalls({
         }
         if (mountedRef.current) setLocalStream(stream);
 
+        const ready =
+          (await channelControllerRef.current?.waitUntilSubscribed(3500)) ?? false;
+        if (stateRef.current.callId !== callId || stateRef.current.phase !== 'outgoing') {
+          return;
+        }
         const invitePayload: CallInvitePayload = {
           callId,
           coupleId,
@@ -329,7 +342,14 @@ export function useCoupleCalls({
           kind,
           expiresAtMs: Date.parse(record.expires_at),
         };
-        sendSignal('call_invite', invitePayload);
+        if (!ready || !sendSignal('call_invite', invitePayload)) {
+          dispatch({
+            type: 'SET_ERROR',
+            callId,
+            errorCode: 'ice_disconnected',
+            errorMessage: 'Signaling channel is reconnecting. Please wait a moment and try again.',
+          });
+        }
 
         ringTimerRef.current = setTimeout(() => {
           ringTimerRef.current = null;
@@ -615,138 +635,153 @@ export function useCoupleCalls({
   useEffect(() => {
     if (!coupleId || !userId) return;
 
-    const channel = supabase.channel(`calls-${coupleId}`, {
-      config: {
-        private: true,
-        broadcast: { self: false },
+    const controller = subscribePrivateChannel({
+      createChannel: () => {
+        const channel = supabase.channel(`calls-${coupleId}`, {
+          config: {
+            private: true,
+            broadcast: { self: false },
+          },
+        });
+
+        channel
+          .on('broadcast', { event: 'call_invite' }, ({ payload }) => {
+            const inv = payload as CallInvitePayload;
+            if (!isSignalForCoupleAndPartner(inv, coupleId, userId)) return;
+            if (!isValidCallKind(inv.kind)) return;
+            if (isInviteStale(inv, Date.now())) return;
+            const current = stateRef.current;
+            if (current.phase !== 'idle' && current.phase !== 'ended') return;
+
+            clearTimers();
+            teardownMedia();
+            dispatch({ type: 'RECEIVE_INCOMING', callId: inv.callId, kind: inv.kind });
+            setCallLogVersion((v) => v + 1);
+
+            ringTimerRef.current = setTimeout(() => {
+              ringTimerRef.current = null;
+              if (stateRef.current.callId === inv.callId && stateRef.current.phase === 'incoming') {
+                finishCallLocally(inv.callId, 'missed');
+              }
+            }, CALL_RING_TIMEOUT_MS);
+          })
+          .on('broadcast', { event: 'call_accept' }, ({ payload }) => {
+            const msg = payload as BaseCallSignalPayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId || stateRef.current.phase !== 'outgoing') {
+              return;
+            }
+            const session = sessionRef.current;
+            if (!session) return;
+
+            if (ringTimerRef.current !== null) {
+              clearTimeout(ringTimerRef.current);
+              ringTimerRef.current = null;
+            }
+            dispatch({ type: 'REMOTE_ACCEPTED', callId: msg.callId });
+            void session
+              .createOffer()
+              .then((offer) => {
+                sendSignal<CallSdpPayload>('call_offer', {
+                  callId: msg.callId,
+                  coupleId,
+                  fromUserId: userId,
+                  sentAt: Date.now(),
+                  sdp: offer,
+                });
+              })
+              .catch(() => {
+                void updateCallStatus({ callId: msg.callId, status: 'failed', setEndedAt: true });
+                finishCallLocally(
+                  msg.callId,
+                  'failed',
+                  'Could not negotiate call connection.',
+                  'negotiation_failed'
+                );
+              });
+          })
+          .on('broadcast', { event: 'call_decline' }, ({ payload }) => {
+            const msg = payload as BaseCallSignalPayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId) return;
+            finishCallLocally(msg.callId, 'declined');
+          })
+          .on('broadcast', { event: 'call_offer' }, ({ payload }) => {
+            const msg = payload as CallSdpPayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId || !msg.sdp) return;
+            const session = sessionRef.current;
+            if (!session) {
+              pendingOfferRef.current = { callId: msg.callId, sdp: msg.sdp };
+              return;
+            }
+            void session
+              .handleOfferAndCreateAnswer(msg.sdp)
+              .then((answer) => {
+                sendSignal<CallSdpPayload>('call_answer', {
+                  callId: msg.callId,
+                  coupleId,
+                  fromUserId: userId,
+                  sentAt: Date.now(),
+                  sdp: answer,
+                });
+              })
+              .catch(() => {
+                dispatch({
+                  type: 'SET_ERROR',
+                  callId: msg.callId,
+                  errorCode: 'negotiation_failed',
+                });
+              });
+          })
+          .on('broadcast', { event: 'call_answer' }, ({ payload }) => {
+            const msg = payload as CallSdpPayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId || !msg.sdp) return;
+            const session = sessionRef.current;
+            if (!session) return;
+            void session.handleAnswer(msg.sdp);
+          })
+          .on('broadcast', { event: 'call_ice' }, ({ payload }) => {
+            const msg = payload as CallIcePayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId || !msg.candidate) return;
+            const session = sessionRef.current;
+            if (!session) {
+              pendingIceRef.current.push({ callId: msg.callId, candidate: msg.candidate });
+              return;
+            }
+            void session.addRemoteIceCandidate(msg.candidate);
+          })
+          .on('broadcast', { event: 'call_media_state' }, ({ payload }) => {
+            const msg = payload as CallMediaStatePayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId || !msg.mediaState) return;
+            dispatch({
+              type: 'SET_REMOTE_MEDIA_STATE',
+              callId: msg.callId,
+              mediaState: msg.mediaState,
+            });
+          })
+          .on('broadcast', { event: 'call_hangup' }, ({ payload }) => {
+            const msg = payload as CallHangupPayload;
+            if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
+            if (stateRef.current.callId !== msg.callId) return;
+            finishCallLocally(msg.callId, msg.reason ?? 'hangup');
+          });
+
+        return channel;
+      },
+      onChannelChange: (channel) => {
+        channelRef.current = channel;
       },
     });
-    channelRef.current = channel;
-
-    channel
-      .on('broadcast', { event: 'call_invite' }, ({ payload }) => {
-        const inv = payload as CallInvitePayload;
-        if (!isSignalForCoupleAndPartner(inv, coupleId, userId)) return;
-        if (!isValidCallKind(inv.kind)) return;
-        if (isInviteStale(inv, Date.now())) return;
-        const current = stateRef.current;
-        if (current.phase !== 'idle' && current.phase !== 'ended') return;
-
-        clearTimers();
-        teardownMedia();
-        dispatch({ type: 'RECEIVE_INCOMING', callId: inv.callId, kind: inv.kind });
-        setCallLogVersion((v) => v + 1);
-
-        ringTimerRef.current = setTimeout(() => {
-          ringTimerRef.current = null;
-          if (stateRef.current.callId === inv.callId && stateRef.current.phase === 'incoming') {
-            finishCallLocally(inv.callId, 'missed');
-          }
-        }, CALL_RING_TIMEOUT_MS);
-      })
-      .on('broadcast', { event: 'call_accept' }, ({ payload }) => {
-        const msg = payload as BaseCallSignalPayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId || stateRef.current.phase !== 'outgoing') return;
-        const session = sessionRef.current;
-        if (!session) return;
-
-        if (ringTimerRef.current !== null) {
-          clearTimeout(ringTimerRef.current);
-          ringTimerRef.current = null;
-        }
-        dispatch({ type: 'REMOTE_ACCEPTED', callId: msg.callId });
-        void session
-          .createOffer()
-          .then((offer) => {
-            sendSignal<CallSdpPayload>('call_offer', {
-              callId: msg.callId,
-              coupleId,
-              fromUserId: userId,
-              sentAt: Date.now(),
-              sdp: offer,
-            });
-          })
-          .catch(() => {
-            void updateCallStatus({ callId: msg.callId, status: 'failed', setEndedAt: true });
-            finishCallLocally(
-              msg.callId,
-              'failed',
-              'Could not negotiate call connection.',
-              'negotiation_failed'
-            );
-          });
-      })
-      .on('broadcast', { event: 'call_decline' }, ({ payload }) => {
-        const msg = payload as BaseCallSignalPayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId) return;
-        finishCallLocally(msg.callId, 'declined');
-      })
-      .on('broadcast', { event: 'call_offer' }, ({ payload }) => {
-        const msg = payload as CallSdpPayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId || !msg.sdp) return;
-        const session = sessionRef.current;
-        if (!session) {
-          pendingOfferRef.current = { callId: msg.callId, sdp: msg.sdp };
-          return;
-        }
-        void session
-          .handleOfferAndCreateAnswer(msg.sdp)
-          .then((answer) => {
-            sendSignal<CallSdpPayload>('call_answer', {
-              callId: msg.callId,
-              coupleId,
-              fromUserId: userId,
-              sentAt: Date.now(),
-              sdp: answer,
-            });
-          })
-          .catch(() => {
-            dispatch({ type: 'SET_ERROR', callId: msg.callId, errorCode: 'negotiation_failed' });
-          });
-      })
-      .on('broadcast', { event: 'call_answer' }, ({ payload }) => {
-        const msg = payload as CallSdpPayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId || !msg.sdp) return;
-        const session = sessionRef.current;
-        if (!session) return;
-        void session.handleAnswer(msg.sdp);
-      })
-      .on('broadcast', { event: 'call_ice' }, ({ payload }) => {
-        const msg = payload as CallIcePayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId || !msg.candidate) return;
-        const session = sessionRef.current;
-        if (!session) {
-          pendingIceRef.current.push({ callId: msg.callId, candidate: msg.candidate });
-          return;
-        }
-        void session.addRemoteIceCandidate(msg.candidate);
-      })
-      .on('broadcast', { event: 'call_media_state' }, ({ payload }) => {
-        const msg = payload as CallMediaStatePayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId || !msg.mediaState) return;
-        dispatch({
-          type: 'SET_REMOTE_MEDIA_STATE',
-          callId: msg.callId,
-          mediaState: msg.mediaState,
-        });
-      })
-      .on('broadcast', { event: 'call_hangup' }, ({ payload }) => {
-        const msg = payload as CallHangupPayload;
-        if (!isSignalForCoupleAndPartner(msg, coupleId, userId)) return;
-        if (stateRef.current.callId !== msg.callId) return;
-        finishCallLocally(msg.callId, msg.reason ?? 'hangup');
-      })
-      .subscribe();
+    channelControllerRef.current = controller;
 
     return () => {
+      channelControllerRef.current = null;
       channelRef.current = null;
-      void supabase.removeChannel(channel);
+      controller.dispose();
     };
   }, [clearTimers, coupleId, finishCallLocally, sendSignal, teardownMedia, userId]);
 

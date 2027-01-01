@@ -178,4 +178,13 @@ describe('WatchTogetherView SSR rendering (EN + BN)', () => {
     expect(html).toContain('স্থানীয় ফাইল সিঙ্ক');
     expect(html).toContain('এখন সিঙ্ক করুন');
   });
+
+  it('guards private watch channel with subscribePrivateChannel and keeps private: true', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(path.resolve(__dirname, 'useWatchChannel.ts'), 'utf8');
+    expect(src).toContain('subscribePrivateChannel');
+    expect(src).toContain('private: true');
+    expect(src).toContain('isSubscribed()');
+  });
 });
